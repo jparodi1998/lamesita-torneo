@@ -28,14 +28,36 @@
     <h1>🎮 ADMIN LMI</h1>
 
     <div id="seccion-setup" class="card">
+ <!-- SECCIÓN PROYECTOR SMART -->
+    <div style="background: #111; padding: 15px; border-radius: 8px; margin-top: 20px; border: 1px dashed #00f0ff;">
+        <h3 style="color: #00f0ff; margin-top: 0; text-align: center; font-family: 'Chakra Petch', sans-serif;">📡 PROYECTOR SMART</h3>
+        
+        <!-- Botón para elegir el archivo -->
+        <input type="file" id="mediaInput" accept="image/*,video/mp4,video/quicktime" style="width: 100%; margin-bottom: 10px; color: white; background: #222; padding: 10px; border-radius: 5px; box-sizing: border-box;">
+        
+        <!-- Botón para enviar -->
+        <button id="btn-enviar-cast" onclick="enviarCast()" style="background: #00f0ff; color: black; padding: 12px; border-radius: 5px; font-weight: bold; width: 100%; margin-bottom: 10px; border: none; cursor: pointer;">
+            📺 ENVIAR A PANTALLA
+        </button>
+        <!-- BARRA DE PROGRESO (Oculta por defecto) -->
+        <div id="progreso-container" style="display: none; width: 100%; background: #222; border-radius: 5px; margin-bottom: 10px; border: 1px solid #555; overflow: hidden; height: 20px;">
+            <div id="progreso-barra" style="width: 0%; height: 100%; background: #00f0ff; transition: width 0.1s; box-shadow: 0 0 10px #00f0ff;"></div>
+        </div>
+        <div id="progreso-texto" style="color: #00f0ff; text-align: center; font-size: 0.9rem; margin-bottom: 10px; display: none; font-family: monospace;">0%</div>
+        <!-- Botón para cancelar y volver al torneo -->
+        <button onclick="detenerCast()" style="background: transparent; color: #ff0055; border: 2px solid #ff0055; padding: 12px; border-radius: 5px; font-weight: bold; width: 100%; cursor: pointer;">
+            ❌ DETENER PROYECCIÓN
+        </button>
+    </div> 
+
         <h3>1. Cargar Jugadores</h3>
         
         <select id="select-siempre">
             <option value="">-- Elegir de los de siempre --</option>
-            <option value="JULIAN1">JULIAN1</option>
-            <option value="JULIAN2">JULIAN2</option>
+            <option value="SUECO">SUECO</option>
+            <option value="JULIAN">JULIAN</option>
             <option value="ADRIAN">ADRIAN</option>
-            <option value="LEO">LEO</option>
+            <option value="LEIN">LEIN</option>
             <option value="RAFA">RAFA</option>
             <option value="PABLO">PABLO</option>
             <option value="EMI">EMI</option>
@@ -44,10 +66,11 @@
             <option value="SANTI">SANTI</option>
             <option value="MIGUEL">MIGUEL</option>
             <option value="EDU">EDU</option>
+            <option value="FEDE">FEDE</option>
         </select>
         <button onclick="agregarDropdown()" style="padding: 10px;">AGREGAR CONOCIDO</button>
 
-        <input type="text" id="input-nuevo" placeholder="O escribir nombre nuevo...">
+        <input type="text" id="input-nuevo" placeholder="O escribir nombre nuevo..."maxlength="12">
         <button onclick="agregarManual()" style="padding: 10px; background: #333; color:#fff;">AGREGAR NUEVO</button>
 
         <h4 style="margin-top: 20px; border-bottom: 1px solid #333; padding-bottom: 5px;">ANOTADOS AHORA:</h4>
@@ -73,7 +96,8 @@
 
         <button onclick="volverAlLobby()" style="background: #ff0055; color: white; padding: 15px; border-radius: 8px; font-weight: bold; width: 100%; margin-top: 10px;">
             ⏹ VOLVER AL LOBBY (Editar Jugadores)
-        </button>   
+        </button>  
+       
 
         <div class="card" style="margin-top: 30px; border-color: #ff0055;">
             <h3 style="color: #ff0055;">🚨 GESTIONAR BAJAS</h3>
@@ -89,7 +113,13 @@
             let res = await fetch('/api/estado');
             estadoActual = await res.json();
             
-            if (estadoActual.estado === 'setup') {
+            // EL TRUCO: Si la pantalla grande está en "casting", el celu muestra de dónde veníamos
+            let estadoCelular = estadoActual.estado;
+            if (estadoCelular === 'casting') {
+                estadoCelular = estadoActual.estado_anterior || 'setup';
+            }
+            
+            if (estadoCelular === 'setup') {
                 document.getElementById('seccion-setup').style.display = 'block';
                 document.getElementById('seccion-juego').style.display = 'none';
                 renderListaJugadores('lista-setup');
@@ -190,9 +220,103 @@
             });
             document.getElementById('contenedor-partidos').innerHTML = html;
         }
+        function enviarCast() {
+            let input = document.getElementById('mediaInput');
+            let boton = document.getElementById('btn-enviar-cast');
+            let barraContainer = document.getElementById('progreso-container');
+            let barra = document.getElementById('progreso-barra');
+            let textoProgreso = document.getElementById('progreso-texto');
+            
+            if(input.files.length === 0) { 
+                alert("⚠️ Por favor seleccioná una foto o video primero."); 
+                return; 
+            }
+            
+            let file = input.files[0];
+            let formData = new FormData();
+            formData.append("file", file);
+            
+            // 1. Preparamos la interfaz visual para la subida
+            boton.disabled = true;
+            boton.innerHTML = "⏳ Transfiriendo...";
+            boton.style.background = "#555";
+            boton.style.color = "#fff";
+            
+            barraContainer.style.display = 'block';
+            textoProgreso.style.display = 'block';
+            barra.style.width = '0%';
+            textoProgreso.innerText = 'Preparando...';
+
+            // 2. Usamos XMLHttpRequest para poder rastrear el progreso
+            let peticion = new XMLHttpRequest();
+            peticion.open('POST', '/api/cast', true);
+
+            // 3. El evento que mueve la barra en tiempo real
+            peticion.upload.addEventListener('progress', function(e) {
+                if (e.lengthComputable) {
+                    let porcentaje = Math.round((e.loaded / e.total) * 100);
+                    let subidoMB = (e.loaded / 1048576).toFixed(1);
+                    let totalMB = (e.total / 1048576).toFixed(1);
+                    
+                    barra.style.width = porcentaje + '%';
+                    textoProgreso.innerText = `Subiendo: ${porcentaje}% (${subidoMB} MB / ${totalMB} MB)`;
+                }
+            });
+
+            // 4. Cuando termina de subir al servidor
+            peticion.onload = function() {
+                if (peticion.status === 200) {
+                    let data = JSON.parse(peticion.responseText);
+                    if (data.error) {
+                        alert("Error: " + data.error);
+                    } else {
+                        // Éxito: Ponemos todo en verde por un par de segundos
+                        boton.innerHTML = "✅ ¡PROYECTANDO!";
+                        boton.style.background = "#00ff66";
+                        boton.style.color = "black";
+                        barra.style.background = "#00ff66";
+                        textoProgreso.innerText = "¡Transferencia Completa!";
+                        textoProgreso.style.color = "#00ff66";
+                    }
+                } else {
+                    alert("Error en el servidor al subir el archivo.");
+                }
+                
+                // A los 2.5 segundos, limpiamos todo y volvemos a la normalidad
+                setTimeout(restaurarInterfaz, 2500);
+            };
+
+            peticion.onerror = function() {
+                alert("Hubo un error de conexión.");
+                restaurarInterfaz();
+            };
+
+            // Disparamos la subida
+            peticion.send(formData);
+            
+            function restaurarInterfaz() {
+                boton.disabled = false;
+                boton.innerHTML = "📺 ENVIAR A PANTALLA";
+                boton.style.background = "#00f0ff";
+                boton.style.color = "black";
+                barra.style.background = "#00f0ff";
+                textoProgreso.style.color = "#00f0ff";
+                barraContainer.style.display = 'none';
+                textoProgreso.style.display = 'none';
+                input.value = ""; 
+            }
+        }
+
+        function detenerCast() {
+            fetch('/api/stop_cast', { method: 'POST' })
+            .then(() => alert("🛑 Proyección detenida. El sistema vuelve a la normalidad."))
+            .catch(err => console.error(err));
+        }
 
         fetchEstado();
         setInterval(fetchEstado, 3000); 
+
+        
     </script>
 </body>
 </html>

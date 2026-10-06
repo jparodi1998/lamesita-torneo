@@ -122,7 +122,11 @@
     </div>
 
     <div id="flash-cortina"><div class="cartel-epico" id="texto-cortina">¡NUEVA RONDA!</div></div>
-
+<!-- PANTALLA DE CASTING MÁXIMA PRIORIDAD -->
+<div id="pantalla-cast" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #000; z-index: 20000; justify-content: center; align-items: center;">
+    <img id="cast-img" style="width: 100vw; height: 100vh; display: none; object-fit: fill; margin: 0; padding: 0;">
+<video id="cast-video" autoplay loop style="width: 100vw; height: 100vh; display: none; object-fit: fill; margin: 0; padding: 0;"></video>
+</div>
     <header>
         <div class="logo-container">
             <!-- Llamada al Logo de La Mesita -->
@@ -251,10 +255,42 @@
                 // El ticker ahora se mueve solo por CSS, acá solo le actualizamos el texto
                 document.getElementById('ticker-texto').innerText = data.ticker_msg;
 
-                if (data.estado === 'setup') {
+                // 1. ESTADO: CASTING (PROYECTOR LOCAL)
+                if (data.estado === 'casting') {
+                    document.getElementById('pantalla-setup').style.display = 'none';
+                    document.getElementById('pantalla-juego').style.display = 'none';
+                    document.getElementById('pantalla-cast').style.display = 'flex';
+                    
+                    let img = document.getElementById('cast-img');
+                    let vid = document.getElementById('cast-video');
+                    
+                    if (data.cast_type === 'image') {
+                        vid.style.display = 'none'; 
+                        vid.pause();
+                        if (!img.src.includes(data.cast_url)) img.src = data.cast_url;
+                        img.style.display = 'block';
+                    } else {
+                        img.style.display = 'none';
+                        if (!vid.src.includes(data.cast_url)) {
+                            vid.src = data.cast_url;
+                            vid.play();
+                        }
+                        vid.style.display = 'block';
+                    }
+                    estadoActualStr = 'casting';
+                
+                // 2. ESTADO: SETUP (LOBBY / QR)
+                } else if (data.estado === 'setup') {
+                    document.getElementById('pantalla-cast').style.display = 'none';
+                    document.getElementById('cast-video').pause(); // Frenamos video oculto
                     renderizarSetup(data);
                     estadoActualStr = 'setup';
+                
+                // 3. ESTADO: JUGANDO (TORNEO EN CURSO)
                 } else {
+                    document.getElementById('pantalla-cast').style.display = 'none';
+                    document.getElementById('cast-video').pause(); // Frenamos video oculto
+                    
                     if (estadoActualStr === 'setup' || (estadoActualStr === 'jugando' && !document.getElementById('ronda-titulo').innerText.includes(data.numero_ronda))) {
                         mostrarCortinaEpica(data.numero_ronda);
                         setTimeout(() => { renderizarJuego(data); }, 300);
