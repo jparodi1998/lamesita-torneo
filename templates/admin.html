@@ -48,16 +48,19 @@
         <button onclick="detenerCast()" style="background: transparent; color: #ff0055; border: 2px solid #ff0055; padding: 12px; border-radius: 5px; font-weight: bold; width: 100%; cursor: pointer;">
             ❌ DETENER PROYECCIÓN
         </button>
+
+    
+
     </div> 
 
         <h3>1. Cargar Jugadores</h3>
         
         <select id="select-siempre">
             <option value="">-- Elegir de los de siempre --</option>
-            <option value="SUECO">SUECO</option>
-            <option value="JULIAN">JULIAN</option>
+            <option value="JULIAN1">JULIAN1</option>
+            <option value="JULIAN2">JULIAN2</option>
             <option value="ADRIAN">ADRIAN</option>
-            <option value="LEIN">LEIN</option>
+            <option value="LEO">LEO</option>
             <option value="RAFA">RAFA</option>
             <option value="PABLO">PABLO</option>
             <option value="EMI">EMI</option>
@@ -70,11 +73,19 @@
         </select>
         <button onclick="agregarDropdown()" style="padding: 10px;">AGREGAR CONOCIDO</button>
 
-        <input type="text" id="input-nuevo" placeholder="O escribir nombre nuevo..."maxlength="12">
+        <input type="text" id="input-nuevo" placeholder="O escribir nombre nuevo..."maxlength="8">
         <button onclick="agregarManual()" style="padding: 10px; background: #333; color:#fff;">AGREGAR NUEVO</button>
 
         <h4 style="margin-top: 20px; border-bottom: 1px solid #333; padding-bottom: 5px;">ANOTADOS AHORA:</h4>
         <div class="lista-jugadores" id="lista-setup"></div>
+
+        <h4 style="margin-top: 20px; border-bottom: 1px solid #333; padding-bottom: 5px;">🏓 MESAS HABILITADAS:</h4>
+        <select id="select-mesas" style="margin-bottom: 20px; background: #222; color: #00f0ff; border: 1px solid #00f0ff; padding: 12px; border-radius: 5px; width: 100%; font-size: 1rem;">
+            <option value="4" selected>4 Mesas (Por defecto)</option>
+            <option value="3">3 Mesas</option>
+            <option value="2">2 Mesas</option>
+            <option value="1">1 Mesa</option>
+        </select>
 
         <button onclick="iniciarTorneo()" style="margin-top: 20px; padding: 20px; font-size: 1.3rem;">🔥 INICIAR JORNADA</button>
     </div>
@@ -98,38 +109,81 @@
             ⏹ VOLVER AL LOBBY (Editar Jugadores)
         </button>  
        
-
-        <div class="card" style="margin-top: 30px; border-color: #ff0055;">
-            <h3 style="color: #ff0055;">🚨 GESTIONAR BAJAS</h3>
-            <p style="font-size: 0.8rem; color: #888;">Si alguien se va temprano, eliminalo acá.</p>
-            <div class="lista-jugadores" id="lista-jugando"></div>
-        </div>
     </div>
+
+    <!-- SECCIÓN FINALIZADO -->
+    <div id="seccion-finalizado" class="card" style="display: none; text-align: center;">
+        <h2 style="color: #00ff66; font-size: 2rem; margin-top: 10px;">🏆 JORNADA FINALIZADA</h2>
+        <p style="color: #888; font-size: 0.9rem;">Tabla de posiciones final:</p>
+        
+        <div id="tabla-posiciones" style="margin-top: 20px; text-align: left;"></div>
+        
+        <button onclick="volverAlLobby()" style="background: #00f0ff; color: black; padding: 15px; border-radius: 8px; font-weight: bold; width: 100%; margin-top: 30px;">
+            🔄 CREAR NUEVO TORNEO
+        </button>
+    </div>
+
 
     <script>
         let estadoActual = null;
+        let rondaRenderizada = -1; // NUEVA VARIABLE: Recuerda qué ronda dibujamos
 
         async function fetchEstado() {
-            let res = await fetch('/api/estado');
-            estadoActual = await res.json();
-            
-            // EL TRUCO: Si la pantalla grande está en "casting", el celu muestra de dónde veníamos
-            let estadoCelular = estadoActual.estado;
-            if (estadoCelular === 'casting') {
-                estadoCelular = estadoActual.estado_anterior || 'setup';
-            }
-            
-            if (estadoCelular === 'setup') {
-                document.getElementById('seccion-setup').style.display = 'block';
-                document.getElementById('seccion-juego').style.display = 'none';
-                renderListaJugadores('lista-setup');
-            } else {
-                document.getElementById('seccion-setup').style.display = 'none';
-                document.getElementById('seccion-juego').style.display = 'block';
-                document.getElementById('titulo-ronda-activa').innerText = `RONDA ${estadoActual.numero_ronda}`;
-                document.getElementById('input-ticker').value = estadoActual.ticker_msg;
-                renderizarPartidosAdmin();
-                renderListaJugadores('lista-jugando');
+            try {
+                let res = await fetch('/api/estado');
+                estadoActual = await res.json(); // <-- Actualizamos la memoria global del celular
+                
+                let estadoCelular = estadoActual.estado;
+                
+                // Si la tele está proyectando un video, el celular se queda donde estaba
+                if (estadoCelular === 'casting') {
+                    estadoCelular = estadoActual.estado_anterior || 'setup';
+                }
+                
+                if (estadoCelular === 'setup') {
+                    document.getElementById('seccion-setup').style.display = 'block';
+                    document.getElementById('seccion-juego').style.display = 'none';
+                    document.getElementById('seccion-finalizado').style.display = 'none';
+                    renderListaJugadores('lista-setup');
+                    rondaRenderizada = -1; // Reseteamos la memoria contra parpadeos
+                } 
+                else if (estadoCelular === 'finalizado') {
+                    document.getElementById('seccion-setup').style.display = 'none';
+                    document.getElementById('seccion-juego').style.display = 'none';
+                    document.getElementById('seccion-finalizado').style.display = 'block';
+                    
+                    // Armamos la tabla de posiciones chiquita para el celular
+                    let htmlTabla = "";
+                    estadoActual.posiciones.forEach((pos, idx) => {
+                        let corona = idx === 0 ? "👑" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : ""));
+                        htmlTabla += `
+                        <div style="background: #111; padding: 10px; margin-bottom: 5px; border-radius: 5px; display: flex; justify-content: space-between;">
+                            <strong style="color: ${idx === 0 ? '#00ff66' : '#fff'};">${idx + 1}. ${corona} ${pos.jugador}</strong>
+                            <span style="color: #00f0ff;">${pos.stats.victorias} V (${pos.stats.sets_favor} Sets)</span>
+                        </div>`;
+                    });
+                    document.getElementById('tabla-posiciones').innerHTML = htmlTabla;
+                } 
+                else {
+                    // Estado Jugando
+                    document.getElementById('seccion-setup').style.display = 'none';
+                    document.getElementById('seccion-juego').style.display = 'block';
+                    document.getElementById('seccion-finalizado').style.display = 'none';
+                    
+                    let numeroRondaVisual = estadoActual.ronda_actual_idx + 1;
+                    document.getElementById('titulo-ronda-activa').innerText = `RONDA ${numeroRondaVisual}`;
+                    document.getElementById('input-ticker').value = estadoActual.ticker_msg || "";
+                    
+                    // Solo re-dibujamos los partidos si avanzamos de ronda (evita que se borren los selectores)
+                    if (rondaRenderizada !== estadoActual.ronda_actual_idx) {
+                        renderizarPartidosAdmin();
+                        rondaRenderizada = estadoActual.ronda_actual_idx;
+                    }
+                    
+                    renderListaJugadores('lista-jugando');
+                }
+            } catch(e) {
+                console.error("Error en fetchEstado admin:", e);
             }
         }
 
@@ -185,8 +239,19 @@
         }
 
         async function iniciarTorneo() {
-            let res = await fetch('/api/iniciar', { method: 'POST' });
-            if (res.status === 400) alert("Cargá mínimo 2 jugadores loco");
+            // Leemos cuántas mesas se eligieron
+            let maxMesas = parseInt(document.getElementById('select-mesas').value) || 4;
+
+            let res = await fetch('/api/iniciar', { 
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                // Mandamos el dato al servidor
+                body: JSON.stringify({ max_mesas: maxMesas })
+            });
+            
+            if (res.status === 400) {
+                alert("Cargá mínimo 2 jugadores loco");
+            }
             fetchEstado();
         }
 
@@ -205,21 +270,112 @@
             });
         }
 
+        // FUNCIÓN NUEVA: Envía los sets a Python
+        async function guardarResultado(mesa) {
+            let res1 = document.getElementById(`res1-${mesa}`).value;
+            let res2 = document.getElementById(`res2-${mesa}`).value;
+
+            if(res1 === "" || res2 === "") {
+                alert("⚠️ Seleccioná los sets de ambos jugadores primero.");
+                return;
+            }
+
+            await fetch('/api/guardar_resultado', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    mesa: mesa,
+                    res1: parseInt(res1),
+                    res2: parseInt(res2)
+                })
+            });
+
+            // Feedback visual: Ponemos el botón verde por 2 segundos
+            let btn = document.getElementById(`btn-res-${mesa}`);
+            btn.innerHTML = "✅ GUARDADO";
+            btn.style.background = "#00ff66";
+            btn.style.color = "black";
+            setTimeout(() => { 
+                btn.innerHTML = "💾 GUARDAR SETS"; 
+                btn.style.background = "#333"; 
+                btn.style.color = "white"; 
+            }, 2000);
+        }
+
+        // VERSIÓN ACTUALIZADA: Dibuja los inputs opcionales de 0, 1 y 2 sets
         function renderizarPartidosAdmin() {
             let html = "";
             estadoActual.ronda_actual.partidos.forEach((p) => {
+                let val1 = p.res1 !== undefined ? p.res1 : "";
+                let val2 = p.res2 !== undefined ? p.res2 : "";
+
                 html += `
-                    <div class="partido">
+                    <div class="partido" id="tarjeta-mesa-${p.mesa}">
                         <div class="mesa-titulo">MESA ${p.mesa}</div>
-                        <div class="vs-fila">
-                            <span style="color: #00f0ff;">${p.jugador1}</span>
-                            <span style="color: #ff0055; font-size: 1rem;">VS</span>
-                            <span style="color: #00f0ff;">${p.jugador2}</span>
+                        
+                        <div class="vs-fila" style="margin: 5px 0;">
+                            <!-- Jugador 1 -->
+                            <div style="text-align: center; flex: 1;">
+                                <div style="color: #00f0ff; margin-bottom: 5px; font-size: 1.2rem;">${p.jugador1}</div>
+                                <select id="res1-${p.mesa}" onchange="guardarResultado(${p.mesa})" style="width: 60px; text-align: center; padding: 8px; font-size: 1.2rem; border-radius: 5px; background: #222; color: white; border: 1px solid #555;">
+                                    <option value="" ${val1===""?"selected":""}>-</option>
+                                    <option value="0" ${val1===0?"selected":""}>0</option>
+                                    <option value="1" ${val1===1?"selected":""}>1</option>
+                                    <option value="2" ${val1===2?"selected":""}>2</option>
+                                </select>
+                            </div>
+
+                            <span style="color: #ff0055; font-size: 1rem; padding: 0 10px;">VS</span>
+
+                            <!-- Jugador 2 -->
+                            <div style="text-align: center; flex: 1;">
+                                <div style="color: #00f0ff; margin-bottom: 5px; font-size: 1.2rem;">${p.jugador2}</div>
+                                <select id="res2-${p.mesa}" onchange="guardarResultado(${p.mesa})" style="width: 60px; text-align: center; padding: 8px; font-size: 1.2rem; border-radius: 5px; background: #222; color: white; border: 1px solid #555;">
+                                    <option value="" ${val2===""?"selected":""}>-</option>
+                                    <option value="0" ${val2===0?"selected":""}>0</option>
+                                    <option value="1" ${val2===1?"selected":""}>1</option>
+                                    <option value="2" ${val2===2?"selected":""}>2</option>
+                                </select>
+                            </div>
                         </div>
+                        <!-- FEEDBACK VISUAL INVISIBLE POR DEFECTO -->
+                        <div id="feedback-${p.mesa}" style="text-align: center; color: #00ff66; font-size: 0.8rem; margin-top: 5px; opacity: 0; transition: opacity 0.3s;">Guardado ✓</div>
                     </div>`;
             });
             document.getElementById('contenedor-partidos').innerHTML = html;
         }
+
+        // Modificamos guardarResultado para que dé feedback visual sutil en vez de usar el botón
+        async function guardarResultado(mesa) {
+            let res1 = document.getElementById(`res1-${mesa}`).value;
+            let res2 = document.getElementById(`res2-${mesa}`).value;
+
+            // Mandamos los datos aunque falte uno (se guarda lo que hay)
+            await fetch('/api/guardar_resultado', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    mesa: mesa,
+                    res1: res1 !== "" ? parseInt(res1) : "",
+                    res2: res2 !== "" ? parseInt(res2) : ""
+                })
+            });
+
+            // Animación suave de "Guardado ✓"
+            let feedback = document.getElementById(`feedback-${mesa}`);
+            let tarjeta = document.getElementById(`tarjeta-mesa-${mesa}`);
+            
+            tarjeta.style.borderColor = "#00ff66";
+            feedback.style.opacity = "1";
+            
+            setTimeout(() => { 
+                tarjeta.style.borderColor = "transparent";
+                tarjeta.style.borderLeft = "4px solid #00f0ff";
+                feedback.style.opacity = "0"; 
+            }, 1500);
+        }
+
+
         function enviarCast() {
             let input = document.getElementById('mediaInput');
             let boton = document.getElementById('btn-enviar-cast');

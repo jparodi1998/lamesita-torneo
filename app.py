@@ -6,6 +6,9 @@ import socket
 import logging
 from flask import Flask, render_template, request, jsonify
 from werkzeug.utils import secure_filename
+import time
+from flask import request, jsonify
+
 
 # Silenciamos la consola para no saturar
 log = logging.getLogger('werkzeug')
@@ -85,19 +88,26 @@ def generar_fixture_perfecto(jugadores, max_mesas=4):
         partidos_sobrantes = []
         
         for p1, p2 in partidos_totales:
-            # Condición de oro: Que queden mesas libres Y ninguno esté jugando ya en esta ronda
+            # Condición de oro: Que queden mesas libres Y ninguno esté jugando ya
             if len(partidos_ronda) < max_mesas and p1 not in jugadores_ocupados and p2 not in jugadores_ocupados:
+                # Armamos el partido SIN número de mesa todavía
                 partidos_ronda.append({
-                    "mesa": len(partidos_ronda) + 1,
                     "jugador1": p1,
                     "jugador2": p2
                 })
                 jugadores_ocupados.add(p1)
                 jugadores_ocupados.add(p2)
             else:
-                # Este partido se reserva para la ronda siguiente
                 partidos_sobrantes.append((p1, p2))
         
+        # --- LA MAGIA DE LA ROTACIÓN ---
+        # Mezclamos los partidos elegidos al azar para destruir la monotonía
+        random.shuffle(partidos_ronda)
+        
+        # Recién ahora les asignamos las mesas (1, 2, 3...)
+        for i, p in enumerate(partidos_ronda):
+            p["mesa"] = i + 1
+            
         # Los que no entraron en jugadores_ocupados, descansan esta ronda
         descansan_ronda = [j for j in jugadores if j not in jugadores_ocupados]
         
@@ -107,10 +117,12 @@ def generar_fixture_perfecto(jugadores, max_mesas=4):
             "descansan": descansan_ronda
         })
         
-        # El remanente de partidos pasa a ser la lista a procesar en el próximo bucle
+        # El remanente pasa a ser la lista a procesar en la próxima ronda
         partidos_totales = partidos_sobrantes
         
     return fixture_completo
+        
+    
 
 def actualizar_rondas_desde_fixture():
     idx = estado_global['ronda_actual_idx']
@@ -152,32 +164,15 @@ def agregar_jugador():
 
 @app.route('/api/quitar_jugador', methods=['POST'])
 def quitar_jugador():
+    # CANDADO: Solo permitimos borrar si estamos en el lobby (setup)
+    if estado_global['estado'] != 'setup':
+        return jsonify({"error": "No se puede quitar jugadores en pleno torneo"}), 403
+
     data = request.get_json(silent=True) or {}
     jugador = data.get('jugador', '').strip()
     
     if jugador in estado_global['jugadores']:
         estado_global['jugadores'].remove(jugador)
-        
-        # Si sacamos a un jugador a mitad del torneo, no rompemos el algoritmo.
-        # Lo reemplazamos por un "FANTASMA" en los partidos futuros para darle descanso a su rival.
-        if estado_global['estado'] == 'jugando':
-            for ronda in estado_global['fixture'][estado_global['ronda_actual_idx']:]:
-                partidos_validos = []
-                for partido in ronda['partidos']:
-                    if partido['jugador1'] == jugador:
-                        ronda['descansan'].append(partido['jugador2'])
-                    elif partido['jugador2'] == jugador:
-                        ronda['descansan'].append(partido['jugador1'])
-                    else:
-                        partidos_validos.append(partido)
-                
-                # Reasignar números de mesas para que no queden huecos (Ej: Mesa 1, Mesa 3)
-                for i, p in enumerate(partidos_validos):
-                    p['mesa'] = i + 1
-                    
-                ronda['partidos'] = partidos_validos
-                
-            actualizar_rondas_desde_fixture()
             
     return jsonify({"status": "ok"})
 
@@ -190,28 +185,75 @@ def volver_lobby():
 @app.route('/api/iniciar', methods=['POST'])
 def iniciar():
     if len(estado_global['jugadores']) < 2:
-        return jsonify({"error": "Mínimo 2 jugadores"}), 400
+        return jsonify({"error": "Faltan jugadores"}), 400
     
-    # 1. Generamos TODA la estructura del torneo matemáticamente
-    estado_global['fixture'] = generar_fixture_perfecto(estado_global['jugadores'])
+    # 1. Leemos el pedido del celular, si no manda nada, ponemos 4 por defecto
+    data = request.get_json(silent=True) or {}
+    try:
+        mesas_seleccionadas = int(data.get('max_mesas', 4))
+        # Por seguridad, forzamos a que esté entre 1 y 4
+        if mesas_seleccionadas < 1 or mesas_seleccionadas > 4:
+            mesas_seleccionadas = 4
+    except ValueError:
+        mesas_seleccionadas = 4
+        
+    # 2. Generamos el fixture pasándole el límite de mesas
+    estado_global['fixture'] = generar_fixture_perfecto(estado_global['jugadores'], max_mesas=mesas_seleccionadas)
     
-    # 2. Seteamos los estados iniciales
     estado_global['estado'] = 'jugando'
     estado_global['ronda_actual_idx'] = 0
-    actualizar_rondas_desde_fixture()
+    
+    # Acá llamás a la función que tenés para cargar la primera ronda
+    # (puede llamarse actualizar_rondas_desde_fixture() o algo similar según tu código)
+    if estado_global['fixture']:
+        estado_global['ronda_actual'] = estado_global['fixture'][0]
     
     return jsonify({"status": "ok"})
 
+
 @app.route('/api/avanzar', methods=['POST'])
-def avanzar_ronda():
+def avanzar():
     if estado_global['estado'] == 'jugando':
-        max_rondas = len(estado_global['fixture'])
+        estado_global['ronda_actual_idx'] += 1
+        idx = estado_global['ronda_actual_idx']
         
-        if max_rondas > 0:
-            # Suma 1 a la ronda actual, pero si llega al máximo, vuelve a 0 (Ronda 1)
-            estado_global['ronda_actual_idx'] = (estado_global['ronda_actual_idx'] + 1) % max_rondas
-            actualizar_rondas_desde_fixture()
+        # Si todavía hay rondas, avanzamos normal
+        if idx < len(estado_global['fixture']):
+            estado_global['ronda_actual'] = estado_global['fixture'][idx]
+        else:
+            # SI NO HAY MÁS RONDAS: Terminó la jornada
+            estado_global['estado'] = 'finalizado'
+            estado_global['posiciones'] = calcular_posiciones(estado_global['fixture'])
             
+    return jsonify({"status": "ok"})
+
+@app.route('/api/guardar_resultado', methods=['POST'])
+def guardar_resultado():
+    data = request.get_json(silent=True) or {}
+    mesa = data.get('mesa')
+    res1 = data.get('res1')
+    res2 = data.get('res2')
+
+    if estado_global['estado'] == 'jugando' and 'ronda_actual' in estado_global:
+        for p in estado_global['ronda_actual']['partidos']:
+            if p['mesa'] == mesa:
+                p['res1'] = res1
+                p['res2'] = res2
+                
+                # Por las dudas, borramos el ganador previo si se están editando los sets
+                p['ganador'] = None
+                
+                # LA SOLUCIÓN: Solo comparamos si AMBOS son números (int)
+                if isinstance(res1, int) and isinstance(res2, int):
+                    if res1 > res2:
+                        p['ganador'] = p['jugador1']
+                    elif res2 > res1:
+                        p['ganador'] = p['jugador2']
+                break
+        
+        idx = estado_global.get('ronda_actual_idx', 0)
+        estado_global['fixture'][idx] = estado_global['ronda_actual']
+
     return jsonify({"status": "ok"})
 
 @app.route('/api/ticker', methods=['POST'])
@@ -281,6 +323,32 @@ def stop_cast():
         estado_global['cast_url'] = ""
         
     return jsonify({"status": "ok"})
+
+
+def calcular_posiciones(fixture):
+    tabla = {}
+    for ronda in fixture:
+        for p in ronda['partidos']:
+            j1 = p.get('jugador1')
+            j2 = p.get('jugador2')
+            
+            if j1 not in tabla: tabla[j1] = {'victorias': 0, 'sets_favor': 0}
+            if j2 not in tabla: tabla[j2] = {'victorias': 0, 'sets_favor': 0}
+            
+            # Sumamos los sets (si existen y son números)
+            try:
+                if p.get('res1') not in ["", None]: tabla[j1]['sets_favor'] += int(p['res1'])
+                if p.get('res2') not in ["", None]: tabla[j2]['sets_favor'] += int(p['res2'])
+            except:
+                pass
+            
+            # Sumamos las victorias
+            if p.get('ganador') == j1: tabla[j1]['victorias'] += 1
+            elif p.get('ganador') == j2: tabla[j2]['victorias'] += 1
+
+    # Ordenamos 1º por victorias, 2º por diferencia de sets a favor
+    ordenada = sorted(tabla.items(), key=lambda x: (x[1]['victorias'], x[1]['sets_favor']), reverse=True)
+    return [{"jugador": k, "stats": v} for k, v in ordenada]
 
 if __name__ == '__main__':
     ip_real = estado_global['ip_local']
