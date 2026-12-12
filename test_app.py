@@ -472,3 +472,91 @@ def test_habituales_y_apodos(client, tmp_path):
     res_del = client.post('/api/habituales/eliminar', json={'jugador': 'MARCOS'})
     assert res_del.status_code == 200
     assert 'MARCOS' not in estado_global['habituales']
+
+
+# TEST 21: Formato de sets configurable (al mejor de 3 / al mejor de 5) y tabla parcial en TV
+def test_formato_sets_y_tabla_parcial(client):
+    estado_global['jugadores'] = ["ADRIAN", "EMI", "LEO", "GABI"]
+    res = client.post('/api/iniciar', json={'max_mesas': 2, 'max_sets': 3})
+    assert res.status_code == 200
+    assert estado_global['max_sets'] == 3
+    assert estado_global['mostrar_tabla'] is False
+
+    # Guardamos un resultado al mejor de 5 (3 - 2)
+    partido = estado_global['ronda_actual']['partidos'][0]
+    client.post('/api/guardar_resultado', json={'mesa': partido['mesa'], 'res1': 3, 'res2': 2})
+    assert partido['ganador'] == partido['jugador1']
+
+    # Activamos la tabla parcial en TV
+    r_on = client.post('/api/toggle_tabla')
+    assert r_on.status_code == 200
+    assert estado_global['mostrar_tabla'] is True
+    assert estado_global['posiciones'][0]['jugador'] == partido['jugador1']
+    assert estado_global['posiciones'][0]['stats']['sets_favor'] == 3
+
+    # Al avanzar de ronda, la tabla se oculta automáticamente para mostrar la nueva ronda
+    client.post('/api/avanzar')
+    assert estado_global['mostrar_tabla'] is False
+
+
+# TEST 22: Remezclar seguro en Ronda 1 y en Ronda 2+ (sin repetir jamás partidos ya jugados)
+def test_remezclar_seguro_en_cualquier_ronda(client):
+    estado_global['jugadores'] = ["A", "B", "C", "D", "E", "F"]
+    client.post('/api/iniciar', json={'max_mesas': 3})
+
+    # Remezcla en Ronda 1 (sin resultados): mantiene los 15 cruces únicos
+    r1 = client.post('/api/remezclar')
+    assert r1.status_code == 200
+    cruces_r1 = [
+        tuple(sorted([p['jugador1'], p['jugador2']]))
+        for r in estado_global['fixture']
+        for p in r['partidos']
+    ]
+    assert len(cruces_r1) == 15 and len(set(cruces_r1)) == 15
+
+    # Avanzamos a Ronda 3 (Rondas 1 y 2 ya jugadas) y remezclamos
+    client.post('/api/avanzar')
+    client.post('/api/avanzar')
+    rondas_pasadas_antes = [
+        [dict(p) for p in estado_global['fixture'][0]['partidos']],
+        [dict(p) for p in estado_global['fixture'][1]['partidos']],
+    ]
+
+    r3 = client.post('/api/remezclar')
+    assert r3.status_code == 200
+    assert estado_global['fixture'][0]['partidos'] == rondas_pasadas_antes[0]
+    assert estado_global['fixture'][1]['partidos'] == rondas_pasadas_antes[1]
+
+    # En todo el fixture completo: cero repeticiones y los 15 cruces completos
+    cruces_despues = [
+        tuple(sorted([p['jugador1'], p['jugador2']]))
+        for r in estado_global['fixture']
+        for p in r['partidos']
+    ]
+    assert len(cruces_despues) == 15
+    assert len(set(cruces_despues)) == 15
+
+    # Si ya se cargó un resultado en la ronda actual, la ronda actual también queda intacta
+    mesa = estado_global['ronda_actual']['partidos'][0]['mesa']
+    client.post('/api/guardar_resultado', json={'mesa': mesa, 'res1': 2, 'res2': 0})
+    ronda_actual_antes = [dict(p) for p in estado_global['ronda_actual']['partidos']]
+
+    client.post('/api/remezclar')
+    assert estado_global['ronda_actual']['partidos'] == ronda_actual_antes
+    cruces_finales = [
+        tuple(sorted([p['jugador1'], p['jugador2']]))
+        for r in estado_global['fixture']
+        for p in r['partidos']
+    ]
+    assert len(cruces_finales) == 15 and len(set(cruces_finales)) == 15
+
+
+# TEST 23: Verificar que la fuente local Barlow Condensed exista para operar 100% offline
+def test_fuente_local_offline_presente():
+    for fname in (
+        'BarlowCondensed-700-latin.woff2',
+        'BarlowCondensed-800-latin.woff2',
+    ):
+        ruta = os.path.join('static', 'fonts', fname)
+        assert os.path.exists(ruta), f"Falta fuente offline: {ruta}"
+        assert os.path.getsize(ruta) > 5000

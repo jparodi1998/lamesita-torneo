@@ -14,7 +14,7 @@ El sistema automatiza el armado de fixtures round-robin ("todos contra todos") a
 
 - **Backend:** Python 3 (3.14+) con Flask y Werkzeug.
 - **Frontend:** HTML5, CSS3 moderno (aceleración por GPU con transformaciones CSS), JavaScript Vanilla (sin frameworks pesados ni dependencias de compilación).
-- **Librerías Frontend:** `QRious` servido localmente desde `static/js/qrious.min.js` para generación de códigos QR dinámicos 100% offline.
+- **Librerías y Recursos Frontend:** `QRious` servido localmente desde `static/js/qrious.min.js` y tipografía `Barlow Condensed` (pesos `700`/`800`) en `static/fonts/` para operación 100% offline.
 - **Computer Vision:** Web APIs (`navigator.mediaDevices.getUserMedia`) nativas en `pantalla.html`. (OpenCV/NumPy solo requeridos para el script legado `prueba_gestos.py`).
 - **Testing:** Pytest con `FlaskClient`.
 
@@ -34,6 +34,7 @@ C:\Gestor de Partidos\
 │   └── admin.html          # Panel de administración responsive para celulares/tablets
 └── static/
     ├── Logo-LMI.png        # Logo oficial del club
+    ├── fonts/              # Tipografía local Barlow Condensed (.woff2) 100% offline
     ├── js/
     │   └── qrious.min.js   # Librería local para generación de códigos QR offline
     └── uploads/            # Directorio temporal de archivos proyectados vía Proyector Smart (Cast)
@@ -128,8 +129,10 @@ El servidor mantiene el estado de la jornada en curso únicamente en memoria RAM
 | `POST` | `/api/habituales/guardar` | Crea o actualiza un jugador habitual y su apodo en `jugadores.json` | `{"jugador": "NOMBRE", "apodo": "..."}` |
 | `POST` | `/api/habituales/eliminar` | Quita un jugador del catálogo de habituales (`jugadores.json`) | `{"jugador": "NOMBRE"}` |
 | `POST` | `/api/volver_lobby` | Retorna al estado `setup` preservando la lista de jugadores | - |
-| `POST` | `/api/iniciar` | Inicia el torneo y genera el fixture | `{"max_mesas": 1..4}` |
+| `POST` | `/api/iniciar` | Inicia el torneo y genera el fixture | `{"max_mesas": 1..4, "max_sets": 2..3}` |
 | `POST` | `/api/nueva_vuelta` | Genera una nueva vuelta remezclada con los mismos jugadores y mesas | - |
+| `POST` | `/api/remezclar` | Remezcla el fixture completo (en Ronda 1) o solo cruces pendientes (en Ronda 2+) sin repetir partidos ya jugados | - |
+| `POST` | `/api/toggle_tabla` | Muestra u oculta la tabla de posiciones parcial en vivo en `pantalla.html` | `{"mostrar": true/false}` (opcional) |
 | `POST` | `/api/avanzar` | Avanza de ronda, finaliza la vuelta, o inicia nueva vuelta si estaba finalizado sin puntos | - |
 | `POST` | `/api/retroceder` | Retrocede a la ronda anterior (o vuelve a la última ronda desde `finalizado`) | - |
 | `POST` | `/api/guardar_resultado` | Registra sets de una mesa de la ronda activa | `{"mesa": 1, "res1": 2, "res2": 1}` |

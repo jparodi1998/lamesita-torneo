@@ -5,6 +5,39 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LMI ADMIN</title>
     <style>
+        @font-face {
+            font-family: 'Barlow Condensed';
+            font-style: normal;
+            font-weight: 700;
+            font-display: swap;
+            src: url('/static/fonts/BarlowCondensed-700-latin-ext.woff2') format('woff2');
+            unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+        }
+        @font-face {
+            font-family: 'Barlow Condensed';
+            font-style: normal;
+            font-weight: 700;
+            font-display: swap;
+            src: url('/static/fonts/BarlowCondensed-700-latin.woff2') format('woff2');
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+        @font-face {
+            font-family: 'Barlow Condensed';
+            font-style: normal;
+            font-weight: 800;
+            font-display: swap;
+            src: url('/static/fonts/BarlowCondensed-800-latin-ext.woff2') format('woff2');
+            unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+        }
+        @font-face {
+            font-family: 'Barlow Condensed';
+            font-style: normal;
+            font-weight: 800;
+            font-display: swap;
+            src: url('/static/fonts/BarlowCondensed-800-latin.woff2') format('woff2');
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+
         :root {
             --bg-arena: #050811;
             --bg-surface: #0a1020;
@@ -17,9 +50,10 @@
             --accent-orange: #ff6a00;
         }
         body { font-family: 'Ubuntu', 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg-arena); color: #fff; padding: 16px; margin: 0; }
-        h1 { color: #ffffff; text-align: center; font-size: 1.55rem; font-weight: 900; text-transform: uppercase; letter-spacing: 2px; margin-top: 4px; }
+        h1 { font-family: 'Barlow Condensed', system-ui, sans-serif; color: #ffffff; text-align: center; font-size: 2rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; margin: 4px 0 14px 0; }
         h1 span { color: var(--accent-cyan); }
-        h3 { margin-top: 0; font-weight: 900; }
+        h3, h4 { font-family: 'Barlow Condensed', system-ui, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; }
+        h3 { margin-top: 0; font-size: 1.35rem; font-weight: 800; }
         .card { background: var(--bg-card); padding: 16px; border-radius: 12px; margin-bottom: 16px; border: 1.5px solid var(--border-subtle); }
         input[type="text"], input[type="file"], select { width: 100%; padding: 12px; background: var(--bg-arena); color: #ffffff; border: 1.5px solid #2b4270; border-radius: 8px; box-sizing: border-box; font-family: inherit; font-size: 1rem; margin-bottom: 10px; }
         input[type="text"]:focus, select:focus { outline: none; border-color: var(--accent-cyan); }
@@ -28,9 +62,17 @@
         button:disabled { opacity: 0.4; cursor: not-allowed; }
         .btn-red { background: var(--accent-red); color: #fff; }
         .btn-green { background: var(--accent-green); color: #04101f; }
+        .btn-gold { background: var(--accent-gold); color: #04101f; }
         .btn-secondary { background: #1a2a4a; color: #fff; border: 1.5px solid #2b4270; }
         .btn-row { display: flex; gap: 10px; margin-top: 12px; }
         .btn-row button { flex: 1; margin-bottom: 0; font-size: 0.98rem; padding: 14px 10px; }
+
+        .ronda-futura-box { background: var(--bg-arena); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+        .ronda-futura-titulo { font-family: 'Barlow Condensed', system-ui, sans-serif; color: var(--accent-cyan); font-size: 1.15rem; font-weight: 800; letter-spacing: 0.06em; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+        .ronda-futura-partido { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 0.95rem; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .ronda-futura-partido:last-of-type { border-bottom: none; }
+        .mini-mesa-pill { background: var(--m-color, var(--accent-cyan)); color: #04101f; font-family: 'Barlow Condensed', system-ui, sans-serif; font-weight: 800; font-size: 0.85rem; padding: 1px 7px; border-radius: 4px; letter-spacing: 0.05em; }
+        .ronda-futura-banca { color: var(--accent-gold); font-size: 0.85rem; font-weight: 700; margin-top: 6px; }
 
         .lista-jugadores { display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px; }
         .jugador-item { display: flex; justify-content: space-between; align-items: center; background: var(--bg-arena); padding: 11px 12px; border-radius: 8px; border: 1px solid var(--border-subtle); border-left: 4px solid var(--accent-cyan); gap: 8px; font-weight: 700; }
@@ -153,11 +195,17 @@
         <div class="lista-jugadores" id="lista-setup"></div>
 
         <h4 style="margin-top: 18px; border-bottom: 1px solid #333; padding-bottom: 5px;">🏓 MESAS HABILITADAS:</h4>
-        <select id="select-mesas" style="margin-bottom: 16px; background: #222; color: #00f0ff;">
+        <select id="select-mesas" style="margin-bottom: 14px; background: #222; color: #00f0ff;">
             <option value="4" selected>4 Mesas (Por defecto)</option>
             <option value="3">3 Mesas</option>
             <option value="2">2 Mesas</option>
             <option value="1">1 Mesa</option>
+        </select>
+
+        <h4 style="margin-top: 10px; border-bottom: 1px solid #333; padding-bottom: 5px;">🏆 FORMATO DE SETS (Si cargan puntos):</h4>
+        <select id="select-sets" style="margin-bottom: 16px; background: #222; color: #ffbb00;">
+            <option value="2" selected>Al mejor de 3 (hasta 2 sets)</option>
+            <option value="3">Al mejor de 5 (hasta 3 sets)</option>
         </select>
 
         <button onclick="iniciarTorneo()" style="margin-top: 8px; padding: 18px; font-size: 1.25rem;">🔥 INICIAR JORNADA</button>
@@ -183,8 +231,22 @@
             <button class="btn-red" onclick="avanzarRonda()">⏭️ SIGUIENTE</button>
         </div>
 
+        <div class="btn-row">
+            <button id="btn-remezclar" class="btn-secondary" onclick="remezclarFixture()">🎲 REMEZCLAR</button>
+            <button id="btn-toggle-tabla" class="btn-gold" onclick="toggleTablaTV()" style="display: none;">📊 TABLA EN TV</button>
+        </div>
+
+        <!-- DESPLEGABLE DE PRÓXIMAS RONDAS -->
+        <details id="panel-proximas-rondas" class="panel-desplegable" style="margin-top: 14px;">
+            <summary>
+                <span>📅 PRÓXIMAS RONDAS</span>
+                <span id="badge-proximas-cant" style="font-size: 0.85rem; color: #9fb3d9;"></span>
+            </summary>
+            <div class="panel-body" id="lista-proximas-rondas"></div>
+        </details>
+
         <!-- SUMAR / RETIRAR JUGADORES EN VIVO -->
-        <details id="panel-en-vivo" class="panel-desplegable" style="margin-top: 16px;">
+        <details id="panel-en-vivo" class="panel-desplegable" style="margin-top: 14px;">
             <summary>
                 <span>➕ SUMAR / RETIRAR JUGADOR EN VIVO</span>
                 <span id="badge-cant-activos" style="font-size: 0.8rem; color: #aaa;"></span>
@@ -300,6 +362,21 @@
                     document.getElementById('btn-retroceder').disabled = (estadoActual.ronda_actual_idx <= 0);
                     document.getElementById('badge-cant-activos').innerText = `${(estadoActual.jugadores || []).length} activos`;
 
+                    // Botón de tabla parcial en TV (aparece apenas se carga algún resultado)
+                    const btnTabla = document.getElementById('btn-toggle-tabla');
+                    if (estadoActual.hay_resultados || estadoActual.mostrar_tabla) {
+                        btnTabla.style.display = 'block';
+                        if (estadoActual.mostrar_tabla) {
+                            btnTabla.textContent = '🏓 VOLVER A MESAS';
+                            btnTabla.className = 'btn-green';
+                        } else {
+                            btnTabla.textContent = '📊 TABLA EN TV';
+                            btnTabla.className = 'btn-gold';
+                        }
+                    } else {
+                        btnTabla.style.display = 'none';
+                    }
+
                     const inputTicker = document.getElementById('input-ticker');
                     const tickerServidor = estadoActual.ticker_msg || "";
                     if (tickerServidor !== ultimoTickerServidor && document.activeElement !== inputTicker) {
@@ -308,12 +385,14 @@
                     }
 
                     const partidos = (estadoActual.ronda_actual && estadoActual.ronda_actual.partidos) || [];
-                    const nuevaClave = `${numVuelta}|${estadoActual.ronda_actual_idx}|` + partidos.map(p => `${p.mesa}:${p.jugador1}-${p.jugador2}`).join(',');
+                    const maxSets = estadoActual.max_sets || 2;
+                    const nuevaClave = `${numVuelta}|${estadoActual.ronda_actual_idx}|${maxSets}|` + partidos.map(p => `${p.mesa}:${p.jugador1}-${p.jugador2}`).join(',');
                     if (clavePartidosRenderizados !== nuevaClave) {
                         renderizarPartidosAdmin();
                         clavePartidosRenderizados = nuevaClave;
                     }
 
+                    renderProximasRondasAdmin();
                     renderPanelEnVivo();
                 }
             } catch (e) {
@@ -645,11 +724,12 @@
 
         async function iniciarTorneo() {
             let maxMesas = parseInt(document.getElementById('select-mesas').value, 10) || 4;
+            let maxSets = parseInt(document.getElementById('select-sets').value, 10) || 2;
 
             let res = await fetch('/api/iniciar', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ max_mesas: maxMesas })
+                body: JSON.stringify({ max_mesas: maxMesas, max_sets: maxSets })
             });
 
             if (res.status === 400) {
@@ -661,6 +741,63 @@
         async function iniciarNuevaVuelta() {
             await fetch('/api/nueva_vuelta', { method: 'POST' });
             fetchEstado();
+        }
+
+        async function remezclarFixture() {
+            await fetch('/api/remezclar', { method: 'POST' });
+            clavePartidosRenderizados = "";
+            fetchEstado();
+        }
+
+        async function toggleTablaTV() {
+            await fetch('/api/toggle_tabla', { method: 'POST' });
+            fetchEstado();
+        }
+
+        function renderProximasRondasAdmin() {
+            const fixture = (estadoActual && estadoActual.fixture) || [];
+            const idxActual = (estadoActual && estadoActual.ronda_actual_idx) || 0;
+            const futuras = fixture.slice(idxActual + 1);
+
+            const badge = document.getElementById('badge-proximas-cant');
+            const cont = document.getElementById('lista-proximas-rondas');
+
+            if (futuras.length === 0) {
+                badge.textContent = 'Última ronda';
+                cont.innerHTML = "<p class='nota-suave' style='margin-bottom:0;'>Esta es la última ronda de la vuelta.</p>";
+                return;
+            }
+
+            badge.textContent = futuras.length === 1 ? '1 ronda restante' : `${futuras.length} rondas restantes`;
+
+            let html = "";
+            futuras.forEach((ronda, offset) => {
+                const numRonda = idxActual + 2 + offset;
+                const partidosHtml = (ronda.partidos || []).map(p => {
+                    const numMesa = Math.max(1, Math.min(4, p.mesa || 1));
+                    return `
+                        <div class="ronda-futura-partido mesa-${numMesa}">
+                            <span class="mini-mesa-pill">M${p.mesa}</span>
+                            <span>${escapeHtml(p.jugador1)} <span style="color:#ff0055;">vs</span> ${escapeHtml(p.jugador2)}</span>
+                        </div>`;
+                }).join('');
+
+                const desc = ronda.descansan || [];
+                const bancaHtml = desc.length > 0
+                    ? `<div class="ronda-futura-banca">Descansan: ${desc.map(escapeHtml).join(', ')}</div>`
+                    : '';
+
+                html += `
+                    <div class="ronda-futura-box">
+                        <div class="ronda-futura-titulo">
+                            <span>RONDA ${numRonda}</span>
+                            <span style="font-size:0.85rem; color:#9fb3d9;">${(ronda.partidos || []).length} mesa(s)</span>
+                        </div>
+                        ${partidosHtml}
+                        ${bancaHtml}
+                    </div>`;
+            });
+            cont.innerHTML = html;
         }
 
         async function avanzarRonda() {
@@ -686,9 +823,18 @@
             setTimeout(() => { btnTicker.textContent = "ENVIAR A PANTALLA"; }, 1200);
         }
 
+        function generarOpcionesSets(valorActual, maxSets) {
+            let opts = `<option value="" ${valorActual===""?"selected":""}>-</option>`;
+            for (let s = 0; s <= maxSets; s++) {
+                opts += `<option value="${s}" ${valorActual===s?"selected":""}>${s}</option>`;
+            }
+            return opts;
+        }
+
         function renderizarPartidosAdmin() {
             let html = "";
             const partidos = (estadoActual && estadoActual.ronda_actual && estadoActual.ronda_actual.partidos) || [];
+            const maxSets = (estadoActual && estadoActual.max_sets) || 2;
             partidos.forEach((p) => {
                 let val1 = p.res1 !== undefined && p.res1 !== null ? p.res1 : "";
                 let val2 = p.res2 !== undefined && p.res2 !== null ? p.res2 : "";
@@ -700,24 +846,18 @@
 
                         <div class="vs-fila" style="margin: 5px 0;">
                             <div style="text-align: center; flex: 1;">
-                                <div style="color: #ffffff; margin-bottom: 6px; font-size: 1.2rem; font-weight: 900;">${escapeHtml(p.jugador1)}</div>
+                                <div style="font-family: 'Barlow Condensed', system-ui, sans-serif; color: #ffffff; margin-bottom: 6px; font-size: 1.5rem; font-weight: 800; letter-spacing: 0.04em;">${escapeHtml(p.jugador1)}</div>
                                 <select id="res1-${p.mesa}" class="score-select" onchange="guardarResultado(${p.mesa})">
-                                    <option value="" ${val1===""?"selected":""}>-</option>
-                                    <option value="0" ${val1===0?"selected":""}>0</option>
-                                    <option value="1" ${val1===1?"selected":""}>1</option>
-                                    <option value="2" ${val1===2?"selected":""}>2</option>
+                                    ${generarOpcionesSets(val1, maxSets)}
                                 </select>
                             </div>
 
                             <span style="color: #ff1744; font-size: 1.05rem; font-weight: 900; padding: 0 10px;">VS</span>
 
                             <div style="text-align: center; flex: 1;">
-                                <div style="color: #ffffff; margin-bottom: 6px; font-size: 1.2rem; font-weight: 900;">${escapeHtml(p.jugador2)}</div>
+                                <div style="font-family: 'Barlow Condensed', system-ui, sans-serif; color: #ffffff; margin-bottom: 6px; font-size: 1.5rem; font-weight: 800; letter-spacing: 0.04em;">${escapeHtml(p.jugador2)}</div>
                                 <select id="res2-${p.mesa}" class="score-select" onchange="guardarResultado(${p.mesa})">
-                                    <option value="" ${val2===""?"selected":""}>-</option>
-                                    <option value="0" ${val2===0?"selected":""}>0</option>
-                                    <option value="1" ${val2===1?"selected":""}>1</option>
-                                    <option value="2" ${val2===2?"selected":""}>2</option>
+                                    ${generarOpcionesSets(val2, maxSets)}
                                 </select>
                             </div>
                         </div>

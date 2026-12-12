@@ -116,6 +116,8 @@ def crear_estado_inicial(habituales=None):
         "habituales": hab,
         "apodos": dict(hab),
         "max_mesas": 4,
+        "max_sets": 2,
+        "mostrar_tabla": False,
         "numero_vuelta": 1,
         "hay_resultados": False,
         "fixture": [],
@@ -124,7 +126,7 @@ def crear_estado_inicial(habituales=None):
         "proxima_ronda": None,
         "numero_ronda": 0,
         "posiciones": [],
-        "ticker_msg": "BIENVENIDOS A LA MESITA ARENA /// MANTENER LA LIMPIEZA DEL SALÓN",
+        "ticker_msg": "BIENVENIDOS A LA MESITA /// MANTENER LA LIMPIEZA DEL SALÓN",
         "ip_local": get_ip()
     }
 
@@ -132,12 +134,17 @@ def crear_estado_inicial(habituales=None):
 estado_global = crear_estado_inicial(cargar_habituales())
 
 
-def hay_resultados_cargados(fixture):
-    for ronda in (fixture or []):
-        for p in ronda.get('partidos', []):
-            if p.get('res1') not in ("", None) or p.get('res2') not in ("", None) or p.get('ganador'):
-                return True
+def ronda_tiene_resultados(ronda):
+    if not ronda:
+        return False
+    for p in ronda.get('partidos', []):
+        if p.get('res1') not in ("", None) or p.get('res2') not in ("", None) or p.get('ganador'):
+            return True
     return False
+
+
+def hay_resultados_cargados(fixture):
+    return any(ronda_tiene_resultados(r) for r in (fixture or []))
 
 
 def limpiar_uploads_huerfanos():
@@ -406,31 +413,19 @@ def generar_fixture_perfecto(jugadores, max_mesas=4):
     return empaquetar_partidos_en_rondas(jugadores, partidos_totales, max_mesas=max_mesas)
 
 
-def reconstruir_rondas_futuras():
-    """Recalcula solo las rondas futuras (ronda_actual_idx + 1 en adelante) para reflejar
-    altas o bajas en vivo sin repetir ningún cruce ya disputado ni romper la ronda en curso."""
+def reconstruir_desde_indice(indice_inicio):
+    """Conserva las rondas anteriores a indice_inicio y re-empaqueta únicamente los cruces
+    aún no disputados entre los jugadores activos, garantizando cero repeticiones."""
     fixture = estado_global.get('fixture') or []
-    idx = estado_global.get('ronda_actual_idx', 0)
     jugadores = list(estado_global.get('jugadores') or [])
     max_mesas = estado_global.get('max_mesas', 4)
 
-    if not fixture or idx >= len(fixture):
-        return
-
-    rondas_conservadas = fixture[:idx + 1]
+    indice_inicio = max(0, min(indice_inicio, len(fixture)))
+    rondas_conservadas = fixture[:indice_inicio]
     cruces_realizados = set()
     mesas_usadas = {j: {} for j in jugadores}
     descansos = {j: 0 for j in jugadores}
     racha_descanso = {j: 0 for j in jugadores}
-
-    # Sincronizamos la banca de la ronda actual para que refleje los jugadores presentes
-    jugadores_activos_set = set(jugadores)
-    ronda_actual = rondas_conservadas[-1]
-    jugando_ahora = set()
-    for p in ronda_actual['partidos']:
-        jugando_ahora.add(p['jugador1'])
-        jugando_ahora.add(p['jugador2'])
-    ronda_actual['descansan'] = [j for j in jugadores if j not in jugando_ahora]
 
     for ronda in rondas_conservadas:
         ocupados_ronda = set()
@@ -463,6 +458,7 @@ def reconstruir_rondas_futuras():
                     partidos_pendientes.append((p1, p2))
                 else:
                     partidos_pendientes.append((p2, p1))
+    random.shuffle(partidos_pendientes)
 
     nuevas_futuras = empaquetar_partidos_en_rondas(
         jugadores=jugadores,
@@ -476,7 +472,30 @@ def reconstruir_rondas_futuras():
 
     estado_global['fixture'] = rondas_conservadas + nuevas_futuras
     estado_global['hay_resultados'] = hay_resultados_cargados(estado_global['fixture'])
+    if estado_global['fixture'] and estado_global['ronda_actual_idx'] >= len(estado_global['fixture']):
+        estado_global['ronda_actual_idx'] = len(estado_global['fixture']) - 1
     actualizar_rondas_desde_fixture()
+
+
+def reconstruir_rondas_futuras():
+    """Recalcula solo las rondas futuras (ronda_actual_idx + 1 en adelante) para reflejar
+    altas o bajas en vivo sin repetir ningún cruce ya disputado ni romper la ronda en curso."""
+    fixture = estado_global.get('fixture') or []
+    idx = estado_global.get('ronda_actual_idx', 0)
+    jugadores = list(estado_global.get('jugadores') or [])
+
+    if not fixture or idx >= len(fixture):
+        return
+
+    # Sincronizamos la banca de la ronda actual para que refleje los jugadores presentes
+    ronda_actual = fixture[idx]
+    jugando_ahora = set()
+    for p in ronda_actual['partidos']:
+        jugando_ahora.add(p['jugador1'])
+        jugando_ahora.add(p['jugador2'])
+    ronda_actual['descansan'] = [j for j in jugadores if j not in jugando_ahora]
+
+    reconstruir_desde_indice(idx + 1)
 
 
 def actualizar_rondas_desde_fixture():
@@ -501,6 +520,7 @@ def iniciar_nueva_vuelta_interna(incrementar_vuelta=True):
     estado_global['ronda_actual_idx'] = 0
     estado_global['posiciones'] = []
     estado_global['hay_resultados'] = False
+    estado_global['mostrar_tabla'] = False
     if incrementar_vuelta:
         estado_global['numero_vuelta'] = estado_global.get('numero_vuelta', 1) + 1
     else:
@@ -637,6 +657,7 @@ def volver_lobby():
         estado_global['cast_type'] = ""
 
     estado_global['estado'] = 'setup'
+    estado_global['mostrar_tabla'] = False
     return jsonify({"status": "ok"})
 
 
@@ -653,7 +674,15 @@ def iniciar():
     except (ValueError, TypeError):
         mesas_seleccionadas = 4
 
+    try:
+        sets_seleccionados = int(data.get('max_sets', 2))
+        if sets_seleccionados not in (2, 3):
+            sets_seleccionados = 2
+    except (ValueError, TypeError):
+        sets_seleccionados = 2
+
     estado_global['max_mesas'] = mesas_seleccionadas
+    estado_global['max_sets'] = sets_seleccionados
     iniciar_nueva_vuelta_interna(incrementar_vuelta=False)
 
     return jsonify({"status": "ok"})
@@ -668,9 +697,55 @@ def nueva_vuelta():
     return jsonify({"status": "ok"})
 
 
+@app.route('/api/remezclar', methods=['POST'])
+def remezclar():
+    if estado_global['estado'] != 'jugando' or len(estado_global['jugadores']) < 2:
+        return jsonify({"error": "No hay una jornada activa para remezclar"}), 400
+
+    idx = estado_global.get('ronda_actual_idx', 0)
+    fixture = estado_global.get('fixture') or []
+    ronda_actual = fixture[idx] if 0 <= idx < len(fixture) else None
+
+    if idx == 0 and not ronda_tiene_resultados(ronda_actual):
+        # En Ronda 1 sin sets cargados, remezclamos todo el fixture completo
+        estado_global['fixture'] = generar_fixture_perfecto(
+            estado_global['jugadores'],
+            max_mesas=estado_global.get('max_mesas', 4)
+        )
+        actualizar_rondas_desde_fixture()
+    elif not ronda_tiene_resultados(ronda_actual):
+        # En Ronda 2+ sin sets en la ronda actual: preservamos pasadas y remezclamos desde la actual
+        reconstruir_desde_indice(idx)
+    else:
+        # Si ya hay resultados en la ronda actual: preservamos la actual y remezclamos solo las futuras
+        reconstruir_rondas_futuras()
+
+    estado_global['mostrar_tabla'] = False
+    return jsonify({"status": "ok"})
+
+
+@app.route('/api/toggle_tabla', methods=['POST'])
+def toggle_tabla():
+    if estado_global['estado'] != 'jugando':
+        estado_global['mostrar_tabla'] = False
+        return jsonify({"status": "ok", "mostrar_tabla": False})
+
+    data = request.get_json(silent=True) or {}
+    if 'mostrar' in data:
+        estado_global['mostrar_tabla'] = bool(data['mostrar'])
+    else:
+        estado_global['mostrar_tabla'] = not estado_global.get('mostrar_tabla', False)
+
+    if estado_global['mostrar_tabla']:
+        estado_global['posiciones'] = calcular_posiciones(estado_global['fixture'])
+
+    return jsonify({"status": "ok", "mostrar_tabla": estado_global['mostrar_tabla']})
+
+
 @app.route('/api/avanzar', methods=['POST'])
 def avanzar():
     if estado_global['estado'] == 'jugando':
+        estado_global['mostrar_tabla'] = False
         estado_global['ronda_actual_idx'] += 1
         idx = estado_global['ronda_actual_idx']
 
@@ -694,6 +769,7 @@ def retroceder():
     if not fixture:
         return jsonify({"status": "ok"})
 
+    estado_global['mostrar_tabla'] = False
     if estado_global['estado'] == 'finalizado':
         estado_global['estado'] = 'jugando'
         estado_global['ronda_actual_idx'] = len(fixture) - 1
@@ -730,6 +806,7 @@ def guardar_resultado():
         if 0 <= idx < len(estado_global['fixture']):
             estado_global['fixture'][idx] = estado_global['ronda_actual']
         estado_global['hay_resultados'] = hay_resultados_cargados(estado_global['fixture'])
+        estado_global['posiciones'] = calcular_posiciones(estado_global['fixture'])
 
     return jsonify({"status": "ok"})
 

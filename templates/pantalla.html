@@ -6,6 +6,39 @@
     <title>LA MESITA - Arena Principal</title>
     <script src="/static/js/qrious.min.js"></script>
     <style>
+        @font-face {
+            font-family: 'Barlow Condensed';
+            font-style: normal;
+            font-weight: 700;
+            font-display: swap;
+            src: url('/static/fonts/BarlowCondensed-700-latin-ext.woff2') format('woff2');
+            unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+        }
+        @font-face {
+            font-family: 'Barlow Condensed';
+            font-style: normal;
+            font-weight: 700;
+            font-display: swap;
+            src: url('/static/fonts/BarlowCondensed-700-latin.woff2') format('woff2');
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+        @font-face {
+            font-family: 'Barlow Condensed';
+            font-style: normal;
+            font-weight: 800;
+            font-display: swap;
+            src: url('/static/fonts/BarlowCondensed-800-latin-ext.woff2') format('woff2');
+            unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+        }
+        @font-face {
+            font-family: 'Barlow Condensed';
+            font-style: normal;
+            font-weight: 800;
+            font-display: swap;
+            src: url('/static/fonts/BarlowCondensed-800-latin.woff2') format('woff2');
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+
         :root {
             --bg-arena: #050811;
             --bg-surface: rgba(10, 15, 28, 0.94);
@@ -32,7 +65,7 @@
                 linear-gradient(90deg, rgba(0, 240, 255, 0.055) 1px, transparent 1px);
             background-size: 40px 40px;
             color: var(--text-main);
-            font-family: 'Chakra Petch', 'Ubuntu', 'Segoe UI', 'Liberation Sans', system-ui, -apple-system, sans-serif;
+            font-family: 'Barlow Condensed', 'Ubuntu', 'Segoe UI', 'Liberation Sans', system-ui, sans-serif;
             height: 100vh;
             width: 100vw;
             display: flex;
@@ -321,9 +354,9 @@
         }
 
         .jugador-nombre {
-            font-weight: 900;
+            font-weight: 800;
             font-style: normal;
-            line-height: 1.05;
+            line-height: 1;
             letter-spacing: 0.03em;
             white-space: nowrap;
             color: #ffffff;
@@ -737,25 +770,26 @@
         function calcularTamanioLetra(nombre, cantMesas, tieneScore) {
             const len = (nombre || "").length;
             const enHorizontalDoble = (window.innerWidth > window.innerHeight && window.innerWidth >= 1000 && cantMesas === 4);
-            const factorAncho = enHorizontalDoble ? 0.56 : 1.0;
+            const factorAncho = enHorizontalDoble ? 0.58 : 1.0;
             const factorScore = tieneScore ? 0.90 : 1.0;
 
+            // Barlow Condensed es alta y estilizada: permite nombres aún más grandes y nítidos en vertical
             let vwBase;
-            if (len <= 5) vwBase = 7.2;
-            else if (len <= 7) vwBase = 6.3;
-            else if (len <= 8) vwBase = 5.7;
-            else if (len <= 9) vwBase = 5.1;
-            else if (len <= 10) vwBase = 4.6;
-            else if (len <= 11) vwBase = 4.2;
-            else vwBase = 3.9;
+            if (len <= 5) vwBase = 8.4;
+            else if (len <= 7) vwBase = 7.5;
+            else if (len <= 8) vwBase = 6.8;
+            else if (len <= 9) vwBase = 6.1;
+            else if (len <= 10) vwBase = 5.5;
+            else if (len <= 11) vwBase = 5.0;
+            else vwBase = 4.6;
 
             if (cantMesas <= 2 && window.innerHeight > window.innerWidth) {
-                vwBase *= 1.06;
+                vwBase *= 1.08;
             }
 
             const vwFinal = (vwBase * factorAncho * factorScore).toFixed(2);
-            const minRem = (enHorizontalDoble ? 1.5 : 1.75).toFixed(2);
-            const maxRem = (cantMesas <= 2 ? 5.6 : 4.7).toFixed(2);
+            const minRem = (enHorizontalDoble ? 1.8 : 2.1).toFixed(2);
+            const maxRem = (cantMesas <= 2 ? 6.5 : 5.4).toFixed(2);
             return `clamp(${minRem}rem, ${vwFinal}vw, ${maxRem}rem)`;
         }
 
@@ -771,12 +805,13 @@
         let qrGenerado = false;
         let estadoActualStr = "";
         let hayResultadosActual = false;
+        let mostrarTablaActual = false;
         let ultimaClaveRonda = null;
         let castUrlActual = "";
         let ultimoDataCache = null;
 
         window.addEventListener('resize', () => {
-            if (ultimoDataCache && estadoActualStr === 'jugando') {
+            if (ultimoDataCache && estadoActualStr === 'jugando' && !mostrarTablaActual) {
                 renderizarJuego(ultimoDataCache, false);
             }
         });
@@ -932,6 +967,46 @@
             }
         }
 
+        function renderizarTablaPosiciones(posiciones) {
+            let htmlPodio = "";
+            (posiciones || []).forEach((pos, idx) => {
+                const corona = idx === 0 ? "👑" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : ""));
+                const color = idx === 0 ? "#00ff66" : (idx === 1 ? "#00f0ff" : (idx === 2 ? "#ffbb00" : "#ffffff"));
+                const fontSize = idx === 0 ? "clamp(2.2rem, 4.8vw, 3.8rem)" : (idx < 3 ? "clamp(1.8rem, 3.8vw, 3rem)" : "clamp(1.45rem, 2.9vw, 2.3rem)");
+
+                htmlPodio += `
+                <div class="podio-row" style="border-left-color: ${color};">
+                    <span style="color: ${color}; font-size: ${fontSize}; font-weight: 800; text-transform: uppercase;">${idx + 1}. ${corona} ${escapeHtml(pos.jugador)}</span>
+                    <span style="color: #ffffff; font-size: clamp(1.6rem, 3.4vw, 2.7rem); font-weight: 800; white-space: nowrap;">${pos.stats.victorias} V <span style="font-size: 0.65em; color: #9fb3d9;">(${pos.stats.sets_favor} Sets)</span></span>
+                </div>`;
+            });
+            return htmlPodio;
+        }
+
+        function renderizarTablaParcial(data) {
+            document.getElementById('pantalla-cast').style.display = 'none';
+            detenerVideoCast();
+            document.getElementById('pantalla-setup').style.display = 'none';
+            document.getElementById('pantalla-juego').style.display = 'none';
+            document.getElementById('pantalla-finalizado').style.display = 'flex';
+
+            const numeroVuelta = data.numero_vuelta || 1;
+            const numeroRondaHumano = (data.ronda_actual_idx !== undefined ? data.ronda_actual_idx + 1 : 1);
+            const totalRondas = (data.fixture || []).length;
+            const prefijoVuelta = numeroVuelta > 1 ? `V${numeroVuelta} · ` : "";
+
+            const rondaPill = document.getElementById('ronda-pill');
+            rondaPill.style.display = 'block';
+            rondaPill.innerText = totalRondas
+                ? `${prefijoVuelta}RONDA ${numeroRondaHumano} / ${totalRondas}`
+                : `${prefijoVuelta}RONDA ${numeroRondaHumano}`;
+
+            const titulo = document.getElementById('titulo-finalizado');
+            titulo.style.color = '#00f0ff';
+            titulo.innerText = '📊 POSICIONES EN VIVO 📊';
+            document.getElementById('podio-container').innerHTML = renderizarTablaPosiciones(data.posiciones);
+        }
+
         function renderizarFinalizado(data) {
             document.getElementById('ronda-pill').style.display = 'none';
             document.getElementById('pantalla-cast').style.display = 'none';
@@ -947,20 +1022,7 @@
             if (data.hay_resultados) {
                 titulo.style.color = '#00ff66';
                 titulo.innerText = '🏆 POSICIONES FINALES 🏆';
-
-                let htmlPodio = "";
-                (data.posiciones || []).forEach((pos, idx) => {
-                    const corona = idx === 0 ? "👑" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : ""));
-                    const color = idx === 0 ? "#00ff66" : (idx === 1 ? "#00f0ff" : (idx === 2 ? "#ffbb00" : "#ffffff"));
-                    const fontSize = idx === 0 ? "clamp(2rem, 4.4vw, 3.6rem)" : (idx < 3 ? "clamp(1.6rem, 3.4vw, 2.8rem)" : "clamp(1.3rem, 2.6vw, 2.1rem)");
-
-                    htmlPodio += `
-                    <div class="podio-row" style="border-left-color: ${color};">
-                        <span style="color: ${color}; font-size: ${fontSize}; font-weight: 900; text-transform: uppercase;">${idx + 1}. ${corona} ${escapeHtml(pos.jugador)}</span>
-                        <span style="color: #ffffff; font-size: clamp(1.5rem, 3.2vw, 2.5rem); font-weight: 900; white-space: nowrap;">${pos.stats.victorias} V <span style="font-size: 0.65em; color: #9fb3d9;">(${pos.stats.sets_favor} Sets)</span></span>
-                    </div>`;
-                });
-                contenedor.innerHTML = htmlPodio;
+                contenedor.innerHTML = renderizarTablaPosiciones(data.posiciones);
             } else {
                 titulo.style.color = '#00f0ff';
                 titulo.innerText = numeroVuelta > 1
@@ -987,6 +1049,7 @@
                 ultimoDataCache = data;
 
                 hayResultadosActual = Boolean(data.hay_resultados);
+                mostrarTablaActual = Boolean(data.mostrar_tabla);
                 document.getElementById('ticker-texto').innerText = data.ticker_msg || "¡BIENVENIDOS A LA MESITA!";
 
                 if (data.estado === 'casting') {
@@ -1039,7 +1102,10 @@
                     const claveRonda = `${numeroVuelta}-${numeroRondaHumano}`;
                     const cambioDeRonda = (ultimaClaveRonda !== claveRonda);
 
-                    if (estadoActualStr === 'setup' || estadoActualStr === 'finalizado' || (estadoActualStr !== 'casting' && cambioDeRonda)) {
+                    if (data.mostrar_tabla) {
+                        ultimaClaveRonda = claveRonda;
+                        renderizarTablaParcial(data);
+                    } else if (estadoActualStr === 'setup' || estadoActualStr === 'finalizado' || (estadoActualStr !== 'casting' && cambioDeRonda)) {
                         ultimaClaveRonda = claveRonda;
                         mostrarCortinaEpica(numeroRondaHumano, numeroVuelta);
                         setTimeout(() => { renderizarJuego(data, true); }, 280);
@@ -1096,7 +1162,7 @@
             }
             framesOmitidos = 0;
 
-            const sensorHabilitado = (estadoActualStr === 'jugando') || (estadoActualStr === 'finalizado' && !hayResultadosActual);
+            const sensorHabilitado = (estadoActualStr === 'jugando' && !mostrarTablaActual) || (estadoActualStr === 'finalizado' && !hayResultadosActual);
             if (!sensorHabilitado || cooldownCamara) {
                 resetearHudGesto();
                 requestAnimationFrame(chequearBrillo);
