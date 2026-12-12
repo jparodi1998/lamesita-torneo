@@ -24,11 +24,10 @@ El sistema automatiza el armado de fixtures round-robin ("todos contra todos") a
 
 ```
 C:\Gestor de Partidos\
-├── .gitignore              # Ignora cachés, estado.json y archivos temporales de uploads
-├── app.py                  # Servidor Flask principal, API REST, persistencia, fixture y posiciones
+├── .gitignore              # Ignora cachés, jugadores.json y archivos temporales de uploads
+├── app.py                  # Servidor Flask principal, API REST, fixture y posiciones
 ├── test_app.py             # Suite de pruebas unitarias y de integración (pytest)
 ├── prueba_gestos.py        # [LEGADO] Sensor óptico basado en OpenCV
-├── estado.json             # [RUNTIME] Respaldo automático del torneo actual (no versionado)
 ├── jugadores.json          # [RUNTIME] Catálogo editable de jugadores habituales y apodos (no versionado)
 ├── templates/
 │   ├── pantalla.html       # Interfaz visual para TV/Proyector (marcador en vivo, podio, zócalo, QR y detección óptica)
@@ -80,8 +79,8 @@ Detecta cuando se cubre la lente de la cámara web durante 2 segundos consecutiv
 
 ## Arquitectura y Lógica de Negocio
 
-### 1. Estado Global Centralizado (`estado_global`) y Persistencia
-El servidor mantiene el estado completo en memoria RAM dentro de `app.py` y lo persiste automáticamente de forma atómica en `estado.json` (`guardar_estado()` / `cargar_estado()`) ante cada modificación (desactivado en modo `TESTING` salvo ruta explícita). El catálogo editable de habituales y apodos se persiste aparte en `jugadores.json` (`cargar_habituales()` / `guardar_habituales()`, inicializado desde `HABITUALES_DEFAULT`):
+### 1. Estado Global Centralizado (`estado_global`) y Catálogo Persistente
+El servidor mantiene el estado de la jornada en curso únicamente en memoria RAM dentro de `app.py`, de modo que al cerrar y volver a iniciar `python app.py` siempre arranca limpio en modo `setup` (y limpia temporales de `static/uploads/`). El catálogo editable de habituales y apodos sí se persiste en `jugadores.json` (`cargar_habituales()` / `guardar_habituales()`, inicializado desde `HABITUALES_DEFAULT`):
 - `estado`: `"setup"`, `"jugando"`, `"finalizado"`, `"casting"`.
 - `jugadores`: Lista de nombres de jugadores activos (truncados a 12 caracteres máx., en mayúsculas).
 - `habituales` / `apodos`: Diccionarios de habituales del club y apodos activos enviados a `pantalla.html` en tiempo real.
@@ -89,7 +88,6 @@ El servidor mantiene el estado completo en memoria RAM dentro de `app.py` y lo p
 - `ronda_actual_idx`, `numero_vuelta`, `hay_resultados`, `max_mesas`: Seguimiento de la ronda activa, vuelta en curso y si se cargaron puntos (modo torneo) o no (modo libre).
 - `ticker_msg`: Mensaje de texto para el zócalo rotativo inferior.
 - `cast_url` / `cast_type`: Media activo proyectado.
-- Al reiniciar el servidor, se restaura el torneo en curso, se recalcula `ip_local` y, si el archivo de casting ya no existe, se revierte automáticamente a `estado_anterior`.
 
 ### 2. Algoritmo de Fixture (`generar_fixture_perfecto` y `reconstruir_rondas_futuras`)
 - Genera todos los cruces únicos round-robin posibles usando el algoritmo de rotación con jugador "FANTASMA" cuando la cantidad es impar.

@@ -31,7 +31,6 @@ def get_ip():
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATES_DIR = os.path.join(BASE_DIR, 'templates')
 UPLOAD_FOLDER = os.path.join(BASE_DIR, 'static', 'uploads')
-STATE_FILE = os.path.join(BASE_DIR, 'estado.json')
 PLAYERS_FILE = os.path.join(BASE_DIR, 'jugadores.json')
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
@@ -59,6 +58,7 @@ HABITUALES_DEFAULT = {
 app = Flask(__name__, template_folder=TEMPLATES_DIR, static_folder=os.path.join(BASE_DIR, 'static'))
 # Límite de 100 MB para evitar saturar disco/RAM en hardware limitado
 app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024
+app.config['TEMPLATES_AUTO_RELOAD'] = True
 
 
 def normalizar_nombre(nombre):
@@ -140,64 +140,17 @@ def hay_resultados_cargados(fixture):
     return False
 
 
-def guardar_estado(ruta=None):
-    # En pruebas unitarias evitamos escribir el estado.json real salvo que se pase una ruta explícita
-    if ruta is None and app.config.get('TESTING'):
-        return
-
-    destino = ruta or STATE_FILE
-    tmp_path = f"{destino}.tmp"
+def limpiar_uploads_huerfanos():
+    """Limpia archivos temporales de proyecciones anteriores al iniciar el servidor."""
     try:
-        with open(tmp_path, 'w', encoding='utf-8') as f:
-            json.dump(estado_global, f, ensure_ascii=False, indent=2)
-        os.replace(tmp_path, destino)
+        for nombre in os.listdir(UPLOAD_FOLDER):
+            if nombre == '.gitkeep':
+                continue
+            ruta = os.path.join(UPLOAD_FOLDER, nombre)
+            if os.path.isfile(ruta):
+                os.remove(ruta)
     except Exception as e:
-        print(f"Error guardando estado: {e}")
-
-
-def cargar_estado(ruta=None):
-    origen = ruta or STATE_FILE
-    if not os.path.exists(origen):
-        return False
-
-    try:
-        with open(origen, 'r', encoding='utf-8') as f:
-            datos = json.load(f)
-        if not isinstance(datos, dict):
-            return False
-
-        habituales_disco = cargar_habituales()
-        base = crear_estado_inicial(habituales_disco)
-        for k in base:
-            if k in datos:
-                base[k] = datos[k]
-
-        # Sincronizamos habituales desde disco (o desde el estado guardado si no hay archivo)
-        if os.path.exists(PLAYERS_FILE):
-            base['habituales'] = habituales_disco
-            apodos_combinados = dict(datos.get('apodos') or {})
-            apodos_combinados.update(habituales_disco)
-            base['apodos'] = apodos_combinados
-
-        base['hay_resultados'] = hay_resultados_cargados(base.get('fixture'))
-        base['ip_local'] = get_ip()
-
-        # Si el servidor se cerró durante un casting cuyo archivo ya no existe, restauramos el estado anterior
-        if base['estado'] == 'casting':
-            cast_url = base.get('cast_url') or ""
-            filename = cast_url.split('/')[-1] if cast_url else ""
-            filepath = os.path.join(UPLOAD_FOLDER, filename) if filename else ""
-            if not filename or not os.path.exists(filepath):
-                base['estado'] = base.get('estado_anterior', 'setup')
-                base['cast_url'] = ""
-                base['cast_type'] = ""
-
-        estado_global.clear()
-        estado_global.update(base)
-        return True
-    except Exception as e:
-        print(f"Error cargando estado previo: {e}")
-        return False
+        print(f"Error limpiando uploads temporales: {e}")
 
 
 def eliminar_archivo_cast():
@@ -587,7 +540,6 @@ def guardar_habitual():
     estado_global['habituales'][nombre] = apodo
     estado_global['apodos'][nombre] = apodo
     guardar_habituales(estado_global['habituales'])
-    guardar_estado()
     return jsonify({"status": "ok", "jugador": nombre, "apodo": apodo})
 
 
@@ -599,7 +551,6 @@ def eliminar_habitual():
     if nombre in estado_global['habituales']:
         del estado_global['habituales'][nombre]
         guardar_habituales(estado_global['habituales'])
-        guardar_estado()
 
     return jsonify({"status": "ok"})
 
@@ -630,9 +581,6 @@ def agregar_jugador():
         # Si ya estamos jugando, sumamos sus cruces pendientes sin tocar las rondas ya jugadas
         if estado_global['estado'] == 'jugando':
             reconstruir_rondas_futuras()
-        guardar_estado()
-    elif apodo_enviado or guardar_hab:
-        guardar_estado()
 
     return jsonify({"status": "ok"})
 
@@ -648,7 +596,6 @@ def quitar_jugador():
 
     if jugador in estado_global['jugadores']:
         estado_global['jugadores'].remove(jugador)
-        guardar_estado()
 
     return jsonify({"status": "ok"})
 
@@ -679,7 +626,6 @@ def retirar_en_juego():
         ]
 
     reconstruir_rondas_futuras()
-    guardar_estado()
     return jsonify({"status": "ok"})
 
 
@@ -691,7 +637,6 @@ def volver_lobby():
         estado_global['cast_type'] = ""
 
     estado_global['estado'] = 'setup'
-    guardar_estado()
     return jsonify({"status": "ok"})
 
 
@@ -710,7 +655,6 @@ def iniciar():
 
     estado_global['max_mesas'] = mesas_seleccionadas
     iniciar_nueva_vuelta_interna(incrementar_vuelta=False)
-    guardar_estado()
 
     return jsonify({"status": "ok"})
 
@@ -721,7 +665,6 @@ def nueva_vuelta():
         return jsonify({"error": "Faltan jugadores"}), 400
 
     iniciar_nueva_vuelta_interna(incrementar_vuelta=True)
-    guardar_estado()
     return jsonify({"status": "ok"})
 
 
@@ -737,12 +680,10 @@ def avanzar():
             estado_global['estado'] = 'finalizado'
             estado_global['hay_resultados'] = hay_resultados_cargados(estado_global['fixture'])
             estado_global['posiciones'] = calcular_posiciones(estado_global['fixture'])
-        guardar_estado()
     elif estado_global['estado'] == 'finalizado' and not hay_resultados_cargados(estado_global.get('fixture')):
         # Modo libre (sin puntos): tapar la cámara o avanzar arranca automáticamente una nueva vuelta
         if len(estado_global['jugadores']) >= 2:
             iniciar_nueva_vuelta_interna(incrementar_vuelta=True)
-            guardar_estado()
 
     return jsonify({"status": "ok"})
 
@@ -757,11 +698,9 @@ def retroceder():
         estado_global['estado'] = 'jugando'
         estado_global['ronda_actual_idx'] = len(fixture) - 1
         actualizar_rondas_desde_fixture()
-        guardar_estado()
     elif estado_global['estado'] == 'jugando' and estado_global['ronda_actual_idx'] > 0:
         estado_global['ronda_actual_idx'] -= 1
         actualizar_rondas_desde_fixture()
-        guardar_estado()
 
     return jsonify({"status": "ok"})
 
@@ -791,7 +730,6 @@ def guardar_resultado():
         if 0 <= idx < len(estado_global['fixture']):
             estado_global['fixture'][idx] = estado_global['ronda_actual']
         estado_global['hay_resultados'] = hay_resultados_cargados(estado_global['fixture'])
-        guardar_estado()
 
     return jsonify({"status": "ok"})
 
@@ -800,7 +738,6 @@ def guardar_resultado():
 def actualizar_ticker():
     data = request.get_json(silent=True) or {}
     estado_global['ticker_msg'] = data.get('ticker', '')
-    guardar_estado()
     return jsonify({"status": "ok"})
 
 
@@ -831,7 +768,6 @@ def cast_media():
     estado_global['estado'] = 'casting'
     estado_global['cast_url'] = f'/static/uploads/{filename}'
     estado_global['cast_type'] = media_type
-    guardar_estado()
 
     return jsonify({"status": "ok", "cast_url": estado_global['cast_url']})
 
@@ -843,7 +779,6 @@ def stop_cast():
         estado_global['estado'] = estado_global.get('estado_anterior', 'setup')
         estado_global['cast_url'] = ""
         estado_global['cast_type'] = ""
-        guardar_estado()
 
     return jsonify({"status": "ok"})
 
@@ -878,11 +813,8 @@ def calcular_posiciones(fixture):
     return [{"jugador": k, "stats": v} for k, v in ordenada]
 
 
-# Restauramos el último estado guardado al iniciar (si existe)
-cargar_estado()
-
-
 if __name__ == '__main__':
+    limpiar_uploads_huerfanos()
     ip_real = estado_global['ip_local']
     print("🚀 INICIANDO SISTEMA LMI...")
     print(f"📱 ADMIN (Celu):  http://{ip_real}:5050/admin")

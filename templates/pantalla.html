@@ -2,225 +2,695 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LA MESITA - Arena Principal</title>
     <script src="/static/js/qrious.min.js"></script>
     <style>
-        :root { --bg-arena: #050811; --accent-cyan: #00f0ff; --accent-red: #ff0055; --accent-gold: #ffaa00; --accent-green: #00ff66; --text-main: #ffffff; }
+        :root {
+            --bg-arena: #050811;
+            --bg-surface: rgba(10, 15, 28, 0.94);
+            --bg-card: rgba(12, 18, 34, 0.92);
+            --border-subtle: rgba(0, 240, 255, 0.28);
+            --accent-cyan: #00f0ff;
+            --accent-red: #ff0055;
+            --accent-gold: #ffbb00;
+            --accent-green: #00ff66;
+            --accent-orange: #ff6a00;
+            --text-main: #ffffff;
+            --text-soft: #d7e6ff;
+        }
+
+        * { box-sizing: border-box; }
 
         body {
             margin: 0;
-            padding: 30px 40px 0 40px;
+            padding: 0;
             background-color: var(--bg-arena);
             /* Cuadrícula Arcade Estática (Costo de CPU: 0%) */
             background-image:
-                linear-gradient(rgba(0, 240, 255, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0, 240, 255, 0.05) 1px, transparent 1px);
+                linear-gradient(rgba(0, 240, 255, 0.055) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 240, 255, 0.055) 1px, transparent 1px);
             background-size: 40px 40px;
             color: var(--text-main);
-            font-family: 'Chakra Petch', 'Orbitron', 'Roboto Mono', monospace;
+            font-family: 'Chakra Petch', 'Ubuntu', 'Segoe UI', 'Liberation Sans', system-ui, -apple-system, sans-serif;
             height: 100vh;
-            box-sizing: border-box;
+            width: 100vw;
             display: flex;
             flex-direction: column;
             overflow: hidden;
         }
 
+        /* ============================================================
+           HEADER COMPACTO MIX ARCADE + BROADCAST
+           ============================================================ */
         header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 2px solid var(--accent-cyan);
-            padding-bottom: 15px;
-            margin-bottom: 15px;
+            gap: 14px;
+            background: var(--bg-surface);
+            border-bottom: 3px solid var(--accent-cyan);
+            padding: clamp(10px, 1.2vh, 18px) clamp(16px, 2.4vw, 32px);
+            flex-shrink: 0;
             z-index: 10;
         }
-        .wifi-info {
-            margin-top: 15px;
-            padding-top: 15px;
-            border-top: 1px dashed var(--accent-cyan);
-            font-family: 'Chakra Petch', sans-serif;
-            font-size: 1.3rem;
-            color: #ccc;
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+        }
+        .club-logo {
+            height: clamp(46px, 4.8vh, 72px);
+            width: auto;
+            object-fit: contain;
+        }
+        .brand-title {
+            font-size: clamp(1.6rem, 3vw, 2.7rem);
+            font-weight: 900;
+            margin: 0;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--accent-cyan);
+            white-space: nowrap;
+        }
+
+        #ronda-pill {
+            display: none;
+            background: var(--accent-red);
+            color: #ffffff;
+            font-size: clamp(1.45rem, 3.1vw, 2.7rem);
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: clamp(5px, 0.7vh, 10px) clamp(16px, 2.4vw, 30px);
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+
+        #reloj-digital {
+            font-size: clamp(1.25rem, 2.3vw, 2rem);
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            color: var(--accent-cyan);
+            letter-spacing: 0.06em;
+            background: #0a0f1c;
+            border: 2px solid var(--accent-cyan);
+            padding: 6px 14px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .live-dot {
+            display: inline-block;
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: var(--accent-red);
+            margin-right: 10px;
+            animation: blink 1.5s infinite steps(2);
+        }
+        @keyframes blink { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+        /* ============================================================
+           PANTALLA LOBBY / SETUP
+           ============================================================ */
+        #pantalla-setup {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: clamp(22px, 3vh, 44px);
+            padding: clamp(18px, 3vh, 40px) clamp(18px, 3vw, 40px);
+        }
+
+        .qr-gigante {
+            background: var(--bg-surface);
+            border: 2px solid var(--accent-cyan);
+            padding: clamp(20px, 2.6vh, 34px);
+            border-radius: 12px;
             text-align: center;
-            line-height: 1.6;
+            max-width: 92%;
+        }
+        .qr-gigante canvas {
+            border-radius: 6px;
+            display: block;
+            margin: 0 auto;
+        }
+        .qr-url {
+            font-size: clamp(1.3rem, 2.6vw, 2.1rem);
+            color: var(--accent-cyan);
+            margin-top: 16px;
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            word-break: break-all;
+        }
+        .wifi-info {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px dashed var(--accent-cyan);
+            font-size: clamp(1.25rem, 2.4vw, 1.85rem);
+            font-weight: 700;
+            color: var(--text-soft);
+            line-height: 1.55;
         }
         .wifi-info .resalto {
             color: var(--accent-gold);
             font-weight: 900;
-            letter-spacing: 2px;
+            letter-spacing: 0.06em;
         }
-        .logo-container { display: flex; align-items: center; gap: 20px; }
-        .club-logo { width: 90px; height: auto; object-fit: contain; }
 
-        h1 { font-family: 'Chakra Petch', sans-serif; font-size: 3rem; margin: 0; letter-spacing: 4px; text-transform: uppercase; color: var(--accent-cyan); text-shadow: 0 0 10px rgba(0, 240, 255, 0.3); }
-
-        #reloj-digital { font-family: 'Chakra Petch', sans-serif; font-size: 2.2rem; color: var(--accent-cyan); letter-spacing: 2px; background: #111; border: 1px solid var(--accent-cyan); padding: 8px 18px; border-radius: 8px; display: flex; align-items: center; }
-
-        /* Animación ultra liviana del punto rojo */
-        .live-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--accent-red); margin-right: 12px; animation: blink 1.5s infinite steps(2); }
-        @keyframes blink { 0% { opacity: 1; } 100% { opacity: 0; } }
-
-        #pantalla-setup { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 40px; }
-        .qr-gigante { background: rgba(17, 17, 17, 0.9); border: 2px solid var(--accent-cyan); padding: 20px; border-radius: 16px; text-align: center; }
-        .qr-url { font-family: 'Chakra Petch', sans-serif; font-size: 1.5rem; color: var(--accent-cyan); margin-top: 15px; font-weight: bold; letter-spacing: 2px; }
-
-        #roster-preview { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; max-width: 80%; }
-        .roster-tag { background: rgba(17, 17, 17, 0.9); border: 1px solid var(--accent-cyan); color: #fff; padding: 10px 25px; border-radius: 8px; font-family: 'Chakra Petch', sans-serif; font-size: 1.5rem; font-weight: bold; text-transform: uppercase; animation: popIn 0.3s ease-out; }
-        @keyframes popIn { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-
-        #pantalla-juego { display: none; flex: 1; flex-direction: column; }
-        .sub-header { display: flex; justify-content: center; align-items: center; margin-bottom: 10px; }
-        #ronda-titulo { font-family: 'Chakra Petch', sans-serif; font-size: 3.2rem; font-weight: 700; text-transform: uppercase; letter-spacing: 4px; color: var(--accent-red); }
-
-        #contenedor-principal { flex: 1; display: flex; flex-direction: column; overflow-y: auto; padding-right: 10px; }
-        .arena-principal { width: 100%; display: grid; grid-template-columns: 1fr; gap: 22px; margin: auto 0; }
-
-        /* Entrada en cascada acelerada por hardware */
-        .mesa-card { background: rgba(12, 16, 29, 0.9); border: 2px solid var(--accent-cyan); border-radius: 16px; padding: 30px; display: flex; flex-direction: column; justify-content: center; position: relative; min-height: 120px; opacity: 0; transform: translateX(-30px); animation: slideIn 0.4s cubic-bezier(0.25, 1, 0.5, 1) forwards; }
-        .mesa-card:nth-child(1) { animation-delay: 0.1s; }
-        .mesa-card:nth-child(2) { animation-delay: 0.2s; }
-        .mesa-card:nth-child(3) { animation-delay: 0.3s; }
-        .mesa-card:nth-child(4) { animation-delay: 0.4s; }
-        .mesa-card.sin-animacion { opacity: 1; transform: none; animation: none; }
-        .mesa-card.mesa-terminada { border-color: var(--accent-green); background: rgba(8, 24, 18, 0.92); }
-        @keyframes slideIn { to { opacity: 1; transform: translateX(0); } }
-
-        .mesa-badge {
-            position: absolute;
-            top: -20px;
-            left: 30px;
-            background: var(--accent-cyan);
-            color: #000;
-            font-family: 'Chakra Petch', sans-serif;
+        #roster-preview {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 14px;
+            max-width: 92%;
+        }
+        .roster-tag {
+            background: var(--bg-card);
+            border: 2px solid var(--accent-cyan);
+            color: #ffffff;
+            padding: 10px 24px;
+            border-radius: 8px;
+            font-size: clamp(1.4rem, 2.6vw, 2.1rem);
             font-weight: 900;
-            padding: 6px 30px;
-            font-size: 1.8rem;
-            letter-spacing: 2px;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            animation: popIn 0.25s ease-out;
         }
-        .mesa-terminada .mesa-badge { background: var(--accent-green); }
-
-        .terminado-badge {
-            position: absolute;
-            top: -18px;
-            right: 30px;
-            background: var(--accent-green);
-            color: #000;
-            font-family: 'Chakra Petch', sans-serif;
-            font-weight: 900;
-            padding: 5px 20px;
-            font-size: 1.25rem;
-            letter-spacing: 2px;
-            border-radius: 4px;
+        @keyframes popIn {
+            0% { transform: scale(0.85); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
         }
 
-        .enfrentamiento {
+        /* ============================================================
+           PANTALLA DE JUEGO — MÁXIMO ESPACIO PARA LAS MESAS
+           ============================================================ */
+        #pantalla-juego {
+            display: none;
+            flex: 1;
+            min-height: 0;
+            flex-direction: column;
+            padding: clamp(12px, 1.5vh, 22px) clamp(16px, 2.2vw, 30px) clamp(8px, 1vh, 14px) clamp(16px, 2.2vw, 30px);
+            gap: clamp(10px, 1.2vh, 16px);
+        }
+
+        #contenedor-principal {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .arena-principal {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: clamp(12px, 1.5vh, 22px);
+        }
+        .arena-principal[data-mesas="1"] { grid-template-rows: 1fr; }
+        .arena-principal[data-mesas="2"] { grid-template-rows: repeat(2, 1fr); }
+        .arena-principal[data-mesas="3"] { grid-template-rows: repeat(3, 1fr); }
+        .arena-principal[data-mesas="4"] { grid-template-rows: repeat(4, 1fr); }
+
+        /* Colores arcade vibrantes por mesa */
+        .mesa-1 { --mesa-color: #00f0ff; --mesa-border: rgba(0, 240, 255, 0.55); --mesa-text: #04101f; }
+        .mesa-2 { --mesa-color: #ffbb00; --mesa-border: rgba(255, 187, 0, 0.55); --mesa-text: #04101f; }
+        .mesa-3 { --mesa-color: #00ff66; --mesa-border: rgba(0, 255, 102, 0.55); --mesa-text: #04101f; }
+        .mesa-4 { --mesa-color: #ff6a00; --mesa-border: rgba(255, 106, 0, 0.6); --mesa-text: #04101f; }
+
+        .mesa-card {
+            background: var(--bg-card);
+            border: 2px solid var(--mesa-border, var(--border-subtle));
+            border-left: 10px solid var(--mesa-color, var(--accent-cyan));
+            border-radius: 10px;
+            padding: clamp(10px, 1.4vh, 22px) clamp(16px, 2.2vw, 28px);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 0;
+            opacity: 0;
+            transform: translateY(18px);
+            animation: cardSlideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .mesa-card:nth-child(1) { animation-delay: 0.04s; }
+        .mesa-card:nth-child(2) { animation-delay: 0.11s; }
+        .mesa-card:nth-child(3) { animation-delay: 0.18s; }
+        .mesa-card:nth-child(4) { animation-delay: 0.25s; }
+        .mesa-card.sin-animacion {
+            opacity: 1;
+            transform: none;
+            animation: none;
+        }
+        @keyframes cardSlideIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .mesa-card.mesa-terminada {
+            background: rgba(8, 34, 22, 0.94);
+            border-color: var(--accent-green);
+            border-left-color: var(--accent-green);
+        }
+
+        .mesa-top {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-top: 10px;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .mesa-badge {
+            background: var(--mesa-color, var(--accent-cyan));
+            color: var(--mesa-text, #04101f);
+            font-weight: 900;
+            padding: clamp(3px, 0.5vh, 7px) clamp(14px, 2vw, 24px);
+            font-size: clamp(1.1rem, 2.2vw, 1.8rem);
+            letter-spacing: 0.1em;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+        .mesa-terminada .mesa-badge {
+            background: var(--accent-green);
+            color: #04101f;
+        }
+
+        .terminado-badge {
+            background: var(--accent-green);
+            color: #04101f;
+            font-weight: 900;
+            padding: clamp(3px, 0.5vh, 7px) clamp(12px, 1.8vw, 20px);
+            font-size: clamp(1rem, 1.9vw, 1.55rem);
+            letter-spacing: 0.08em;
+            border-radius: 4px;
+            text-transform: uppercase;
+            animation: badgePop 0.26s ease-out;
+        }
+        @keyframes badgePop {
+            0% { transform: scale(0.85); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Enfrentamiento LADO A LADO — alto contraste, tipografía recta y gruesa */
+        .enfrentamiento {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: clamp(8px, 1.4vw, 20px);
             width: 100%;
         }
+
         .jugador-box {
-            width: 40%;
+            flex: 1;
             min-width: 0;
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
+            text-align: center;
         }
 
         .jugador-nombre {
-            font-size: 4.2rem;
             font-weight: 900;
+            font-style: normal;
+            line-height: 1.05;
+            letter-spacing: 0.03em;
             white-space: nowrap;
-            letter-spacing: 1px;
-            font-style: italic;
+            color: #ffffff;
             width: 100%;
-            max-width: 100%;
-            text-align: center;
-            padding: 0 5px;
-            box-sizing: border-box;
-        }
-        .jugador-nombre.ganador-nombre { color: var(--accent-green); }
-        .jugador-apodo {
-            font-family: 'Chakra Petch', sans-serif;
-            font-size: 1.4rem;
-            color: var(--accent-gold);
-            letter-spacing: 3px;
+            overflow: hidden;
+            text-overflow: ellipsis;
             text-transform: uppercase;
-            margin-top: -5px;
         }
-        .vs { font-family: 'Chakra Petch', sans-serif; font-weight: 700; color: var(--accent-red); font-size: 2.2rem; text-align: center; }
+        .jugador-nombre.ganador-nombre {
+            color: var(--accent-green);
+        }
+
+        .jugador-apodo {
+            font-size: clamp(1.05rem, 2.1vw, 1.85rem);
+            font-weight: 800;
+            color: var(--accent-gold);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-top: clamp(3px, 0.5vh, 8px);
+            white-space: nowrap;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .vs {
+            font-weight: 900;
+            color: var(--accent-red);
+            font-size: clamp(1.7rem, 3.4vw, 2.9rem);
+            letter-spacing: 0.1em;
+            flex-shrink: 0;
+            padding: 0 6px;
+        }
 
         .marcador-vivo {
-            display: flex;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 12px;
-            background: rgba(0, 0, 0, 0.75);
-            border: 2px solid var(--accent-cyan);
-            border-radius: 12px;
-            padding: 8px 20px;
-            font-family: 'Chakra Petch', sans-serif;
+            gap: clamp(8px, 1.2vw, 16px);
+            background: #050811;
+            border: 2.5px solid var(--accent-cyan);
+            border-radius: 8px;
+            padding: clamp(5px, 0.8vh, 11px) clamp(14px, 2vw, 24px);
+            flex-shrink: 0;
+            animation: badgePop 0.25s ease-out;
         }
-        .mesa-terminada .marcador-vivo { border-color: var(--accent-green); }
-        .score-num { font-size: 3.2rem; font-weight: 900; color: #fff; min-width: 38px; text-align: center; }
-        .score-num.score-ganador { color: var(--accent-green); }
-        .score-sep { font-size: 2.4rem; font-weight: 700; color: var(--accent-red); }
-
-        /* Cortina Épica optimizada (Fade simple) */
-        #flash-cortina { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 9999; background: var(--accent-red); display: flex; justify-content: center; align-items: center; pointer-events: none; opacity: 0; transition: opacity 0.3s ease; }
-        #flash-cortina.activo { opacity: 1; }
-        .cartel-epico { font-family: 'Chakra Petch', sans-serif; font-size: 7rem; font-weight: 700; color: #ffffff; text-transform: uppercase; letter-spacing: 8px; transform: scale(0.8); transition: transform 0.3s ease; text-align: center; }
-        #flash-cortina.activo .cartel-epico { transform: scale(1); }
-
-        footer { border-top: 2px solid #333; padding-top: 15px; margin-top: 20px; display: flex; flex-direction: column; align-items: center; font-size: 1.2rem; gap: 12px; }
-        .tag-descanso { display: inline-flex; align-items: center; background: #111; border: 1px solid #444; color: #aaa; padding: 4px 14px; border-radius: 6px; font-family: 'Chakra Petch', sans-serif; font-weight: 700; margin: 0 6px; }
-        #proxima-info { font-weight: 700; color: var(--accent-cyan); background: #111; padding: 10px 20px; border-radius: 8px; border: 1px solid var(--accent-cyan); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; }
-        .mesa-proxima-tag { background: #222; padding: 4px 10px; border-radius: 4px; white-space: nowrap; font-family: 'Chakra Petch', sans-serif; }
-
-        /* Pantalla Fin de Vuelta Libre */
-        .vuelta-libre-box {
-            background: rgba(12, 16, 29, 0.92);
-            border: 3px solid var(--accent-cyan);
-            border-radius: 20px;
-            padding: 45px 60px;
+        .mesa-terminada .marcador-vivo {
+            border-color: var(--accent-green);
+        }
+        .score-num {
+            font-size: clamp(2.1rem, 4.6vw, 4rem);
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+            color: #ffffff;
+            line-height: 1;
+            min-width: 1ch;
             text-align: center;
-            max-width: 900px;
         }
-        .vuelta-libre-sub { font-size: 2rem; color: #ddd; margin: 15px 0 30px 0; letter-spacing: 2px; }
-        .vuelta-libre-hint { font-size: 1.8rem; color: var(--accent-gold); font-weight: 900; letter-spacing: 2px; border-top: 1px dashed var(--accent-cyan); padding-top: 25px; }
+        .score-num.score-ganador { color: var(--accent-green); }
+        .score-sep {
+            font-size: clamp(1.6rem, 3.4vw, 3rem);
+            font-weight: 900;
+            color: var(--accent-red);
+            line-height: 1;
+        }
 
-        /* Ticker Animado Liviano (translate3d usa la GPU) */
-        .ticker-wrap { width: 100vw; margin-left: -40px; background: #000; border-top: 2px solid var(--accent-cyan); border-bottom: 2px solid var(--accent-cyan); padding: 8px 0; overflow: hidden; margin-top: auto; z-index: 10; white-space: nowrap; }
-        .ticker { display: inline-block; padding-left: 100%; font-family: 'Chakra Petch', sans-serif; color: var(--accent-cyan); font-weight: 700; font-size: 1.2rem; letter-spacing: 3px; text-transform: uppercase; animation: ticker-scroll 25s linear infinite; }
-        @keyframes ticker-scroll { 0% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(-100%, 0, 0); } }
+        /* ============================================================
+           FOOTER COMPACTO Y LEGIBLE (SIN OCUPAR ESPACIO DE MÁS)
+           ============================================================ */
+        footer {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-shrink: 0;
+            border-top: 2px solid rgba(0, 240, 255, 0.35);
+            padding-top: 8px;
+        }
 
-        #indicador-gesto { position: fixed; top: 100px; left: 50%; transform: translateX(-50%); background: #111; border: 2px solid var(--accent-cyan); padding: 10px 20px; border-radius: 8px; z-index: 10000; display: none; flex-direction: column; align-items: center; gap: 8px; }
-        #indicador-texto { font-family: 'Chakra Petch', sans-serif; color: var(--accent-cyan); font-weight: bold; font-size: 1.2rem; letter-spacing: 2px; }
-        #indicador-barra { width: 250px; height: 12px; background: #222; border-radius: 6px; overflow: hidden; }
-        #indicador-progreso { width: 0%; height: 100%; background: var(--accent-red); transition: width 0.1s linear; }
+        /* Se oculta automáticamente cuando nadie descansa */
+        #descansan-info {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 4px 10px;
+            background: rgba(255, 187, 0, 0.08);
+            border-left: 4px solid var(--accent-gold);
+            border-radius: 6px;
+        }
+        .banca-label {
+            font-weight: 900;
+            color: var(--accent-gold);
+            font-size: clamp(1rem, 1.9vw, 1.45rem);
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            margin-right: 4px;
+        }
+        .tag-descanso {
+            display: inline-flex;
+            align-items: center;
+            background: #ffffff;
+            color: #050811;
+            padding: 3px 12px;
+            border-radius: 5px;
+            font-weight: 900;
+            font-size: clamp(1rem, 1.9vw, 1.4rem);
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        #proxima-info {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 6px 10px;
+            padding: 4px 8px;
+            background: rgba(10, 15, 28, 0.85);
+            border-radius: 6px;
+        }
+        .proxima-titulo {
+            font-weight: 900;
+            color: var(--accent-cyan);
+            font-size: clamp(0.98rem, 1.8vw, 1.35rem);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+        .mesa-proxima-tag {
+            background: rgba(255, 255, 255, 0.08);
+            border-left: 3px solid var(--mesa-color, var(--accent-cyan));
+            color: #ffffff;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-weight: 800;
+            font-size: clamp(0.98rem, 1.8vw, 1.35rem);
+            white-space: nowrap;
+        }
+        .mesa-proxima-num {
+            color: var(--mesa-color, var(--accent-cyan));
+            font-weight: 900;
+            margin-right: 5px;
+        }
+        .proxima-banca {
+            font-weight: 800;
+            color: var(--accent-gold);
+            font-size: clamp(0.95rem, 1.7vw, 1.3rem);
+            white-space: nowrap;
+        }
+
+        /* ============================================================
+           PANTALLA FINALIZADO / VUELTA COMPLETADA
+           ============================================================ */
+        #pantalla-finalizado {
+            display: none;
+            flex: 1;
+            min-height: 0;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: clamp(20px, 3vh, 44px) clamp(20px, 3vw, 44px);
+            overflow-y: auto;
+        }
+        #titulo-finalizado {
+            font-size: clamp(2.2rem, 5.2vw, 4.4rem);
+            font-weight: 900;
+            text-align: center;
+            margin: 0 0 clamp(24px, 3vh, 44px) 0;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+        #podio-container {
+            width: 100%;
+            max-width: 960px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            animation: cardSlideIn 0.35s ease-out forwards;
+        }
+        .podio-row {
+            width: 100%;
+            background: var(--bg-card);
+            border: 2px solid var(--border-subtle);
+            border-left: 12px solid var(--accent-cyan);
+            border-radius: 10px;
+            padding: clamp(14px, 2vh, 22px) clamp(18px, 2.8vw, 34px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+        }
+        .vuelta-libre-box {
+            background: var(--bg-card);
+            border: 2px solid var(--accent-cyan);
+            border-radius: 14px;
+            padding: clamp(28px, 4vh, 52px) clamp(24px, 4vw, 56px);
+            text-align: center;
+            width: 100%;
+            max-width: 880px;
+        }
+        .vuelta-libre-sub {
+            font-size: clamp(1.4rem, 3vw, 2.3rem);
+            font-weight: 800;
+            color: #ffffff;
+            margin: 0 0 26px 0;
+        }
+        .vuelta-libre-hint {
+            font-size: clamp(1.25rem, 2.6vw, 2rem);
+            color: var(--accent-gold);
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            border-top: 1px dashed var(--accent-cyan);
+            padding-top: 22px;
+            line-height: 1.4;
+        }
+
+        /* ============================================================
+           ZÓCALO INFERIOR ARCADE CLÁSICO (NEGRO + LÍNEAS CIAN)
+           ============================================================ */
+        .ticker-wrap {
+            width: 100%;
+            background: #000000;
+            border-top: 2px solid var(--accent-cyan);
+            border-bottom: 2px solid var(--accent-cyan);
+            color: var(--accent-cyan);
+            padding: clamp(6px, 0.8vh, 10px) 0;
+            overflow: hidden;
+            flex-shrink: 0;
+            z-index: 10;
+            white-space: nowrap;
+        }
+        .ticker {
+            display: inline-block;
+            padding-left: 100%;
+            font-weight: 800;
+            font-size: clamp(1.05rem, 1.9vw, 1.45rem);
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            animation: ticker-scroll 26s linear infinite;
+        }
+        @keyframes ticker-scroll {
+            0% { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-100%, 0, 0); }
+        }
+
+        /* ============================================================
+           BARRIDO ARCADE-BROADCAST ("STINGER") ENTRE RONDAS
+           ============================================================ */
+        #flash-cortina {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background-color: var(--bg-arena);
+            background-image:
+                linear-gradient(rgba(0, 240, 255, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 240, 255, 0.08) 1px, transparent 1px);
+            background-size: 40px 40px;
+            border-top: 8px solid var(--accent-cyan);
+            border-bottom: 8px solid var(--accent-red);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 16px;
+            pointer-events: none;
+            opacity: 0;
+            transform: translateX(-100%);
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+        }
+        #flash-cortina.activo {
+            opacity: 1;
+            transform: translateX(0);
+        }
+        .cortina-sub {
+            font-size: clamp(1.4rem, 3vw, 2.4rem);
+            font-weight: 900;
+            color: var(--accent-cyan);
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+        }
+        .cartel-epico {
+            font-size: clamp(3.2rem, 8.5vw, 7rem);
+            font-weight: 900;
+            color: #ffffff;
+            background: var(--accent-red);
+            padding: 14px 44px;
+            border-radius: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            text-align: center;
+        }
+
+        /* INDICADOR DE GESTO DE CÁMARA */
+        #indicador-gesto {
+            position: fixed;
+            top: clamp(72px, 8.5vh, 110px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0a0f1c;
+            border: 2px solid var(--accent-cyan);
+            padding: 12px 22px;
+            border-radius: 8px;
+            z-index: 10000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        #indicador-texto {
+            color: var(--accent-cyan);
+            font-weight: 900;
+            font-size: 1.25rem;
+            letter-spacing: 0.08em;
+        }
+        #indicador-barra {
+            width: 260px;
+            height: 12px;
+            background: #1b2436;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        #indicador-progreso {
+            width: 0%;
+            height: 100%;
+            background: var(--accent-red);
+            transition: width 0.1s linear;
+        }
+
+        /* ============================================================
+           AJUSTES PARA MONITORES HORIZONTALES
+           ============================================================ */
+        @media (orientation: landscape) and (min-width: 1000px) {
+            .arena-principal[data-mesas="4"] {
+                grid-template-columns: repeat(2, 1fr);
+                grid-template-rows: repeat(2, 1fr);
+            }
+            .arena-principal[data-mesas="3"] {
+                grid-template-columns: 1fr;
+                grid-template-rows: repeat(3, 1fr);
+            }
+        }
     </style>
 </head>
 <body>
     <div id="indicador-gesto">
-        <div id="indicador-texto">DETECTANDO GESTO...</div>
+        <div id="indicador-texto">AVANZANDO RONDA...</div>
         <div id="indicador-barra"><div id="indicador-progreso"></div></div>
     </div>
 
-    <div id="flash-cortina"><div class="cartel-epico" id="texto-cortina">¡NUEVA RONDA!</div></div>
+    <div id="flash-cortina">
+        <div class="cortina-sub">LA MESITA</div>
+        <div class="cartel-epico" id="texto-cortina">RONDA 1</div>
+    </div>
 
-    <!-- PANTALLA DE CASTING MÁXIMA PRIORIDAD (Mantiene relación de aspecto sin deformar) -->
-    <div id="pantalla-cast" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #000; z-index: 20000; justify-content: center; align-items: center;">
+    <!-- PANTALLA DE CASTING MÁXIMA PRIORIDAD -->
+    <div id="pantalla-cast" style="display: none; position: fixed; inset: 0; background: #000; z-index: 20000; justify-content: center; align-items: center;">
         <img id="cast-img" alt="Proyección" style="width: 100vw; height: 100vh; display: none; object-fit: contain; margin: 0; padding: 0;">
         <video id="cast-video" autoplay loop muted playsinline style="width: 100vw; height: 100vh; display: none; object-fit: contain; margin: 0; padding: 0;"></video>
     </div>
 
     <header>
         <div class="logo-container">
-            <img src="/static/Logo-LMI.png" class="club-logo" alt="LMI" onerror="this.src=''; this.alt='LMI';">
-            <h1>Arena</h1>
+            <img src="/static/Logo-LMI.png" class="club-logo" alt="LMI" onerror="this.style.display='none';">
+            <h1 class="brand-title">LA MESITA</h1>
         </div>
+        <div id="ronda-pill">RONDA 1</div>
         <div id="reloj-digital"><span class="live-dot"></span><span id="reloj-texto">00:00:00</span></div>
     </header>
 
@@ -238,24 +708,18 @@
     </div>
 
     <div id="pantalla-juego">
-        <div class="sub-header">
-            <div id="ronda-titulo">RONDA -</div>
-        </div>
         <div id="contenedor-principal"></div>
         <footer>
-            <div id="descansan-info">Descansan: -</div>
-            <div id="proxima-info">Próxima fecha: -</div>
+            <div id="descansan-info"></div>
+            <div id="proxima-info"></div>
         </footer>
     </div>
 
-    <!-- PANTALLA DE PODIO FINAL / VUELTA COMPLETADA -->
-    <div id="pantalla-finalizado" style="display: none; flex: 1; flex-direction: column; justify-content: center; align-items: center;">
-        <h1 id="titulo-finalizado" style="color: #00ff66; font-size: 4.5rem; text-shadow: 0 0 20px #00ff66; margin-bottom: 40px; text-transform: uppercase;">🏆 POSICIONES FINALES 🏆</h1>
-
-        <div id="podio-container" style="width: 100%; display: flex; flex-direction: column; align-items: center; gap: 18px;"></div>
+    <div id="pantalla-finalizado">
+        <h1 id="titulo-finalizado">🏆 POSICIONES FINALES 🏆</h1>
+        <div id="podio-container"></div>
     </div>
 
-    <!-- Ticker Animado (Acelerado por GPU) -->
     <div class="ticker-wrap"><div class="ticker" id="ticker-texto">CONECTANDO SISTEMA...</div></div>
 
     <video id="webcam" autoplay muted playsinline style="display:none;"></video>
@@ -270,15 +734,29 @@
                 .replace(/'/g, '&#39;');
         }
 
-        function calcularTamanioLetra(nombre) {
-            if (!nombre) return "4.2rem";
-            const len = nombre.length;
-            if (len <= 7) return "4.2rem";
-            if (len === 8) return "4.1rem";
-            if (len === 9) return "3.8rem";
-            if (len === 10) return "3.7rem";
-            if (len === 11) return "3.5rem";
-            return "3.3rem";
+        function calcularTamanioLetra(nombre, cantMesas, tieneScore) {
+            const len = (nombre || "").length;
+            const enHorizontalDoble = (window.innerWidth > window.innerHeight && window.innerWidth >= 1000 && cantMesas === 4);
+            const factorAncho = enHorizontalDoble ? 0.56 : 1.0;
+            const factorScore = tieneScore ? 0.90 : 1.0;
+
+            let vwBase;
+            if (len <= 5) vwBase = 7.2;
+            else if (len <= 7) vwBase = 6.3;
+            else if (len <= 8) vwBase = 5.7;
+            else if (len <= 9) vwBase = 5.1;
+            else if (len <= 10) vwBase = 4.6;
+            else if (len <= 11) vwBase = 4.2;
+            else vwBase = 3.9;
+
+            if (cantMesas <= 2 && window.innerHeight > window.innerWidth) {
+                vwBase *= 1.06;
+            }
+
+            const vwFinal = (vwBase * factorAncho * factorScore).toFixed(2);
+            const minRem = (enHorizontalDoble ? 1.5 : 1.75).toFixed(2);
+            const maxRem = (cantMesas <= 2 ? 5.6 : 4.7).toFixed(2);
+            return `clamp(${minRem}rem, ${vwFinal}vw, ${maxRem}rem)`;
         }
 
         function actualizarReloj() {
@@ -295,6 +773,13 @@
         let hayResultadosActual = false;
         let ultimaClaveRonda = null;
         let castUrlActual = "";
+        let ultimoDataCache = null;
+
+        window.addEventListener('resize', () => {
+            if (ultimoDataCache && estadoActualStr === 'jugando') {
+                renderizarJuego(ultimoDataCache, false);
+            }
+        });
 
         function detenerVideoCast() {
             const vid = document.getElementById('cast-video');
@@ -313,23 +798,25 @@
                 ? `¡VUELTA ${numeroVuelta}!`
                 : `RONDA ${numeroRonda}`;
             cortina.classList.add('activo');
-            setTimeout(() => { cortina.classList.remove('activo'); }, 800);
+            setTimeout(() => { cortina.classList.remove('activo'); }, 750);
         }
 
         function renderizarSetup(data) {
+            document.getElementById('ronda-pill').style.display = 'none';
             document.getElementById('pantalla-setup').style.display = 'flex';
             document.getElementById('pantalla-juego').style.display = 'none';
             document.getElementById('pantalla-finalizado').style.display = 'none';
 
             if (!qrGenerado && data.ip_local) {
                 let adminUrl = `http://${data.ip_local}:5050/admin`;
-                new QRious({ element: document.getElementById('qr-admin'), value: adminUrl, size: 250, background: '#ffffff', foreground: '#000000', padding: 10 });
+                const qrSize = window.innerHeight > window.innerWidth ? 300 : 250;
+                new QRious({ element: document.getElementById('qr-admin'), value: adminUrl, size: qrSize, background: '#ffffff', foreground: '#000000', padding: 12 });
                 document.getElementById('qr-texto-url').innerText = adminUrl;
                 qrGenerado = true;
             }
 
             let rosterHtml = (data.jugadores || []).map(j => `<div class="roster-tag">${escapeHtml(j)}</div>`).join('');
-            if (rosterHtml === "") rosterHtml = '<div style="color: #888; font-style: italic;">Esperando jugadores...</div>';
+            if (rosterHtml === "") rosterHtml = '<div style="color: #9fb3d9; font-size: 1.5rem; font-weight: 700;">Esperando jugadores...</div>';
             document.getElementById('roster-preview').innerHTML = rosterHtml;
         }
 
@@ -341,104 +828,112 @@
             const numeroVuelta = data.numero_vuelta || 1;
             const numeroRondaHumano = (data.ronda_actual_idx !== undefined ? data.ronda_actual_idx + 1 : 1);
             const totalRondas = (data.fixture || []).length;
-            const prefijoVuelta = numeroVuelta > 1 ? `VUELTA ${numeroVuelta} · ` : "";
-            document.getElementById('ronda-titulo').innerText = totalRondas
+            const prefijoVuelta = numeroVuelta > 1 ? `V${numeroVuelta} · ` : "";
+
+            const rondaPill = document.getElementById('ronda-pill');
+            rondaPill.style.display = 'block';
+            rondaPill.innerText = totalRondas
                 ? `${prefijoVuelta}RONDA ${numeroRondaHumano} / ${totalRondas}`
                 : `${prefijoVuelta}RONDA ${numeroRondaHumano}`;
 
             const apodos = data.apodos || {};
             const claseAnim = animar ? "" : " sin-animacion";
+            const partidos = (data.ronda_actual && data.ronda_actual.partidos) || [];
+            const cantMesas = Math.max(1, Math.min(4, partidos.length));
 
-            let htmlPartidos = '<div class="arena-principal">';
-            if (data.ronda_actual && data.ronda_actual.partidos) {
-                data.ronda_actual.partidos.forEach(p => {
-                    const apodo1Txt = apodos[p.jugador1];
-                    const apodo2Txt = apodos[p.jugador2];
-                    const apodo1 = apodo1Txt ? `<div class="jugador-apodo">"${escapeHtml(apodo1Txt)}"</div>` : "";
-                    const apodo2 = apodo2Txt ? `<div class="jugador-apodo">"${escapeHtml(apodo2Txt)}"</div>` : "";
+            let htmlPartidos = `<div class="arena-principal" data-mesas="${cantMesas}">`;
+            partidos.forEach(p => {
+                const numMesa = Math.max(1, Math.min(4, p.mesa || 1));
+                const apodo1Txt = apodos[p.jugador1];
+                const apodo2Txt = apodos[p.jugador2];
+                const apodo1 = apodo1Txt ? `<div class="jugador-apodo">"${escapeHtml(apodo1Txt)}"</div>` : "";
+                const apodo2 = apodo2Txt ? `<div class="jugador-apodo">"${escapeHtml(apodo2Txt)}"</div>` : "";
 
-                    const size1 = calcularTamanioLetra(p.jugador1);
-                    const size2 = calcularTamanioLetra(p.jugador2);
+                const tieneRes1 = (p.res1 !== undefined && p.res1 !== null && p.res1 !== "");
+                const tieneRes2 = (p.res2 !== undefined && p.res2 !== null && p.res2 !== "");
+                const tieneScore = tieneRes1 || tieneRes2;
+                const terminado = Boolean(p.ganador);
 
-                    const tieneRes1 = (p.res1 !== undefined && p.res1 !== null && p.res1 !== "");
-                    const tieneRes2 = (p.res2 !== undefined && p.res2 !== null && p.res2 !== "");
-                    const tieneScore = tieneRes1 || tieneRes2;
-                    const terminado = Boolean(p.ganador);
+                const size1 = calcularTamanioLetra(p.jugador1, cantMesas, tieneScore);
+                const size2 = calcularTamanioLetra(p.jugador2, cantMesas, tieneScore);
 
-                    const claseCard = `mesa-card${claseAnim}${terminado ? ' mesa-terminada' : ''}`;
-                    const claseJ1 = `jugador-nombre${p.ganador === p.jugador1 ? ' ganador-nombre' : ''}`;
-                    const claseJ2 = `jugador-nombre${p.ganador === p.jugador2 ? ' ganador-nombre' : ''}`;
-                    const badgeTerminado = terminado ? `<div class="terminado-badge">TERMINADO ✓</div>` : "";
+                const claseCard = `mesa-card mesa-${numMesa}${claseAnim}${terminado ? ' mesa-terminada' : ''}`;
+                const claseJ1 = `jugador-nombre${p.ganador === p.jugador1 ? ' ganador-nombre' : ''}`;
+                const claseJ2 = `jugador-nombre${p.ganador === p.jugador2 ? ' ganador-nombre' : ''}`;
+                const badgeTerminado = terminado ? `<div class="terminado-badge">TERMINADO ✓</div>` : "";
 
-                    let centroHtml = `<div class="vs">VS</div>`;
-                    if (tieneScore) {
-                        const s1 = tieneRes1 ? escapeHtml(p.res1) : "-";
-                        const s2 = tieneRes2 ? escapeHtml(p.res2) : "-";
-                        const c1 = p.ganador === p.jugador1 ? " score-ganador" : "";
-                        const c2 = p.ganador === p.jugador2 ? " score-ganador" : "";
-                        centroHtml = `
-                            <div class="marcador-vivo">
-                                <span class="score-num${c1}">${s1}</span>
-                                <span class="score-sep">-</span>
-                                <span class="score-num${c2}">${s2}</span>
-                            </div>`;
-                    }
+                let centroHtml = `<div class="vs">VS</div>`;
+                if (tieneScore) {
+                    const s1 = tieneRes1 ? escapeHtml(p.res1) : "-";
+                    const s2 = tieneRes2 ? escapeHtml(p.res2) : "-";
+                    const c1 = p.ganador === p.jugador1 ? " score-ganador" : "";
+                    const c2 = p.ganador === p.jugador2 ? " score-ganador" : "";
+                    centroHtml = `
+                        <div class="marcador-vivo">
+                            <span class="score-num${c1}">${s1}</span>
+                            <span class="score-sep">-</span>
+                            <span class="score-num${c2}">${s2}</span>
+                        </div>`;
+                }
 
-                    htmlPartidos += `
-                        <div class="${claseCard}">
+                htmlPartidos += `
+                    <div class="${claseCard}">
+                        <div class="mesa-top">
                             <div class="mesa-badge">MESA ${p.mesa}</div>
                             ${badgeTerminado}
-                            <div class="enfrentamiento">
-                                <div class="jugador-box">
-                                    <div class="${claseJ1}" style="font-size: ${size1};">${escapeHtml(p.jugador1)}</div>
-                                    ${apodo1}
-                                </div>
-                                ${centroHtml}
-                                <div class="jugador-box">
-                                    <div class="${claseJ2}" style="font-size: ${size2};">${escapeHtml(p.jugador2)}</div>
-                                    ${apodo2}
-                                </div>
+                        </div>
+                        <div class="enfrentamiento">
+                            <div class="jugador-box">
+                                <div class="${claseJ1}" style="font-size: ${size1};">${escapeHtml(p.jugador1)}</div>
+                                ${apodo1}
                             </div>
-                        </div>`;
-                });
-            }
+                            ${centroHtml}
+                            <div class="jugador-box">
+                                <div class="${claseJ2}" style="font-size: ${size2};">${escapeHtml(p.jugador2)}</div>
+                                ${apodo2}
+                            </div>
+                        </div>
+                    </div>`;
+            });
             htmlPartidos += '</div>';
 
             document.getElementById('contenedor-principal').innerHTML = htmlPartidos;
 
-            // FOOTER (Banca Actual)
-            if (data.ronda_actual) {
-                let descansan = data.ronda_actual.descansan;
-                let dTexto = (descansan && descansan.length > 0)
-                    ? descansan.map(j => `<span class="tag-descanso" style="color: #fff; border-color: var(--accent-gold); font-size: 1.3rem; padding: 6px 16px;">${escapeHtml(j)}</span>`).join('')
-                    : '<span style="color:#555;">NINGUNO</span>';
-                document.getElementById('descansan-info').innerHTML = `<span style="font-weight: 900; color: var(--accent-gold); margin-right:10px; font-size: 1.4rem;">BANCA ACTUAL:</span> ${dTexto}`;
+            // BANCA ACTUAL COMPACTA (se oculta si no descansa nadie para dar más lugar a las mesas)
+            const descansanEl = document.getElementById('descansan-info');
+            const descansan = (data.ronda_actual && data.ronda_actual.descansan) || [];
+            if (descansan.length > 0) {
+                const dTexto = descansan.map(j => `<span class="tag-descanso">${escapeHtml(j)}</span>`).join('');
+                descansanEl.innerHTML = `<span class="banca-label">DESCANSAN:</span>${dTexto}`;
+                descansanEl.style.display = 'flex';
+            } else {
+                descansanEl.innerHTML = '';
+                descansanEl.style.display = 'none';
             }
 
-            // LÓGICA DE PRÓXIMA RONDA
-            let proximaRonda = data.fixture ? data.fixture[data.ronda_actual_idx + 1] : null;
-            document.getElementById('proxima-info').style.borderColor = '#333';
-
+            // PRÓXIMA RONDA COMPACTA Y CLARA
+            const proximaEl = document.getElementById('proxima-info');
+            const proximaRonda = data.fixture ? data.fixture[data.ronda_actual_idx + 1] : null;
             if (proximaRonda && proximaRonda.partidos && proximaRonda.partidos.length > 0) {
-                let proxNum = data.ronda_actual_idx + 2;
-                let prox = `<span style="color: #777;">PRÓXIMA RONDA (${proxNum}):</span> `;
+                const proxNum = data.ronda_actual_idx + 2;
+                const descansanProx = proximaRonda.descansan || [];
+                const bancaProxHtml = descansanProx.length > 0
+                    ? `<span class="proxima-banca">· BANCA: ${descansanProx.map(escapeHtml).join(', ')}</span>`
+                    : '';
 
-                proximaRonda.partidos.forEach(p => {
-                    prox += `<span class="mesa-proxima-tag" style="color: #999; border: 1px solid #333; background: #1a1a1a;">Mesa ${p.mesa}: ${escapeHtml(p.jugador1)} vs ${escapeHtml(p.jugador2)}</span>`;
-                });
+                const tarjetasProx = proximaRonda.partidos.map(p => {
+                    const mNum = Math.max(1, Math.min(4, p.mesa || 1));
+                    return `<span class="mesa-proxima-tag mesa-${mNum}"><span class="mesa-proxima-num">M${p.mesa}</span>${escapeHtml(p.jugador1)} vs ${escapeHtml(p.jugador2)}</span>`;
+                }).join('');
 
-                let descansanProx = proximaRonda.descansan;
-                if (descansanProx && descansanProx.length > 0) {
-                    prox += `<span style="margin-left: 15px; color: #666; font-weight: bold;">A LA BANCA:</span>`;
-                    prox += descansanProx.map(j => `<span class="tag-descanso" style="border-color: #333; color: #777; background: #111;">${escapeHtml(j)}</span>`).join('');
-                }
-                document.getElementById('proxima-info').innerHTML = prox;
+                proximaEl.innerHTML = `<span class="proxima-titulo">PRÓXIMA (${proxNum}):</span>${tarjetasProx}${bancaProxHtml}`;
             } else {
-                document.getElementById('proxima-info').innerHTML = `<span style="color: #444;">Última ronda de la vuelta</span>`;
+                proximaEl.innerHTML = `<span class="proxima-titulo" style="color: var(--accent-gold);">ÚLTIMA RONDA DE LA VUELTA</span>`;
             }
         }
 
         function renderizarFinalizado(data) {
+            document.getElementById('ronda-pill').style.display = 'none';
             document.getElementById('pantalla-cast').style.display = 'none';
             detenerVideoCast();
             document.getElementById('pantalla-setup').style.display = 'none';
@@ -451,26 +946,23 @@
 
             if (data.hay_resultados) {
                 titulo.style.color = '#00ff66';
-                titulo.style.textShadow = '0 0 20px #00ff66';
                 titulo.innerText = '🏆 POSICIONES FINALES 🏆';
 
                 let htmlPodio = "";
                 (data.posiciones || []).forEach((pos, idx) => {
-                    let corona = idx === 0 ? "👑" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : ""));
-                    let color = idx === 0 ? "#00ff66" : (idx === 1 ? "#00f0ff" : (idx === 2 ? "#ff0055" : "#fff"));
-                    let fontSize = idx === 0 ? "3.8rem" : (idx < 3 ? "2.8rem" : "2rem");
-                    let glow = idx === 0 ? `box-shadow: 0 0 30px ${color};` : "";
+                    const corona = idx === 0 ? "👑" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : ""));
+                    const color = idx === 0 ? "#00ff66" : (idx === 1 ? "#00f0ff" : (idx === 2 ? "#ffbb00" : "#ffffff"));
+                    const fontSize = idx === 0 ? "clamp(2rem, 4.4vw, 3.6rem)" : (idx < 3 ? "clamp(1.6rem, 3.4vw, 2.8rem)" : "clamp(1.3rem, 2.6vw, 2.1rem)");
 
                     htmlPodio += `
-                    <div style="background: #111; padding: 18px 40px; border-radius: 15px; border-left: 15px solid ${color}; display: flex; justify-content: space-between; align-items: center; width: 80%; max-width: 1000px; ${glow}">
-                        <span style="color: ${color}; font-size: ${fontSize}; font-weight: bold; text-transform: uppercase;">${idx + 1}. ${corona} ${escapeHtml(pos.jugador)}</span>
-                        <span style="color: #fff; font-size: 2.4rem; font-weight: bold;">${pos.stats.victorias} V <span style="font-size: 1.5rem; color: #888;">(${pos.stats.sets_favor} Sets)</span></span>
+                    <div class="podio-row" style="border-left-color: ${color};">
+                        <span style="color: ${color}; font-size: ${fontSize}; font-weight: 900; text-transform: uppercase;">${idx + 1}. ${corona} ${escapeHtml(pos.jugador)}</span>
+                        <span style="color: #ffffff; font-size: clamp(1.5rem, 3.2vw, 2.5rem); font-weight: 900; white-space: nowrap;">${pos.stats.victorias} V <span style="font-size: 0.65em; color: #9fb3d9;">(${pos.stats.sets_favor} Sets)</span></span>
                     </div>`;
                 });
                 contenedor.innerHTML = htmlPodio;
             } else {
                 titulo.style.color = '#00f0ff';
-                titulo.style.textShadow = '0 0 20px #00f0ff';
                 titulo.innerText = numeroVuelta > 1
                     ? `🎉 ¡VUELTA ${numeroVuelta} COMPLETADA! 🎉`
                     : '🎉 ¡VUELTA COMPLETADA! 🎉';
@@ -492,9 +984,10 @@
 
                 if (nuevoJsonString === ultimoJsonString) return;
                 ultimoJsonString = nuevoJsonString;
+                ultimoDataCache = data;
 
                 hayResultadosActual = Boolean(data.hay_resultados);
-                document.getElementById('ticker-texto').innerText = data.ticker_msg || "¡BIENVENIDOS A LA MESITA ARENA!";
+                document.getElementById('ticker-texto').innerText = data.ticker_msg || "¡BIENVENIDOS A LA MESITA!";
 
                 if (data.estado === 'casting') {
                     document.getElementById('pantalla-setup').style.display = 'none';
@@ -549,7 +1042,7 @@
                     if (estadoActualStr === 'setup' || estadoActualStr === 'finalizado' || (estadoActualStr !== 'casting' && cambioDeRonda)) {
                         ultimaClaveRonda = claveRonda;
                         mostrarCortinaEpica(numeroRondaHumano, numeroVuelta);
-                        setTimeout(() => { renderizarJuego(data, true); }, 300);
+                        setTimeout(() => { renderizarJuego(data, true); }, 280);
                     } else {
                         ultimaClaveRonda = claveRonda;
                         renderizarJuego(data, false);
@@ -603,7 +1096,6 @@
             }
             framesOmitidos = 0;
 
-            // Activo durante el juego y también al finalizar una vuelta libre (sin puntos) para lanzar la siguiente
             const sensorHabilitado = (estadoActualStr === 'jugando') || (estadoActualStr === 'finalizado' && !hayResultadosActual);
             if (!sensorHabilitado || cooldownCamara) {
                 resetearHudGesto();
@@ -617,7 +1109,6 @@
                 let sumaLuma = 0;
                 let muestras = 0;
 
-                // Muestreamos 1 de cada 4 píxeles sobre el canvas reducido 64x48 (768 píxeles)
                 for (let i = 0; i < data.length; i += 16) {
                     sumaLuma += (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
                     muestras++;

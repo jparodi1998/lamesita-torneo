@@ -8,8 +8,6 @@ from app import (
     calcular_posiciones,
     estado_global,
     crear_estado_inicial,
-    guardar_estado,
-    cargar_estado,
     guardar_habituales,
     cargar_habituales,
     UPLOAD_FOLDER,
@@ -286,25 +284,15 @@ def test_api_cast_y_stop_cast(client):
     assert not os.path.exists(archivo2)
 
 
-# TEST 15: Persistencia en disco (guardar y restaurar estado JSON)
-def test_persistencia_estado_json(client, tmp_path):
-    ruta_estado = str(tmp_path / "estado_test.json")
-    estado_global['jugadores'] = ["ADRIAN", "EMI", "LEO"]
-    client.post('/api/iniciar', json={'max_mesas': 1})
-    client.post('/api/ticker', json={'ticker': 'FINAL EN VIVO'})
-
-    guardar_estado(ruta=ruta_estado)
-    fixture_esperado = estado_global['fixture']
-
-    estado_global.clear()
-    estado_global.update(crear_estado_inicial())
-    assert estado_global['jugadores'] == []
-
-    assert cargar_estado(ruta=ruta_estado) is True
-    assert estado_global['estado'] == 'jugando'
-    assert estado_global['jugadores'] == ["ADRIAN", "EMI", "LEO"]
-    assert estado_global['ticker_msg'] == 'FINAL EN VIVO'
-    assert estado_global['fixture'] == fixture_esperado
+# TEST 15: Estado inicial siempre arranca limpio en modo setup (sin restaurar jornadas viejas)
+def test_inicio_limpio_en_setup():
+    estado_nuevo = crear_estado_inicial()
+    assert estado_nuevo['estado'] == 'setup'
+    assert estado_nuevo['jugadores'] == []
+    assert estado_nuevo['fixture'] == []
+    assert estado_nuevo['hay_resultados'] is False
+    assert estado_nuevo['numero_vuelta'] == 1
+    assert len(estado_nuevo['habituales']) > 0
 
 
 # TEST 16: Descansos equitativos ronda a ronda y sin descansos consecutivos evitables
