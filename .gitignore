@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# Estado en tiempo de ejecución, catálogo local y archivos proyectados
+estado.json
+estado.json.tmp
+jugadores.json
+jugadores.json.tmp
+static/uploads/*
+!static/uploads/.gitkeep
+
+# Sistema operativo / IDE
+.DS_Store
+Thumbs.db

@@ -4,222 +4,625 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LMI ADMIN</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Inter', sans-serif; background: #111; color: #fff; padding: 20px; margin: 0; }
-        h1 { color: #00f0ff; text-align: center; font-size: 1.5rem; text-transform: uppercase; letter-spacing: 2px; }
-        .card { background: #222; padding: 15px; border-radius: 10px; margin-bottom: 20px; border: 1px solid #333; }
-        input, select { width: 100%; padding: 12px; background: #000; color: #00f0ff; border: 1px solid #00f0ff; border-radius: 5px; box-sizing: border-box; font-family: inherit; font-size: 1rem; margin-bottom: 10px; }
-        button { width: 100%; padding: 15px; background: #00f0ff; color: #000; border: none; border-radius: 5px; font-weight: bold; font-size: 1.1rem; cursor: pointer; text-transform: uppercase; margin-bottom: 10px; }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #111; color: #fff; padding: 16px; margin: 0; }
+        h1 { color: #00f0ff; text-align: center; font-size: 1.5rem; text-transform: uppercase; letter-spacing: 2px; margin-top: 4px; }
+        h3 { margin-top: 0; }
+        .card { background: #222; padding: 15px; border-radius: 10px; margin-bottom: 16px; border: 1px solid #333; }
+        input[type="text"], input[type="file"], select { width: 100%; padding: 11px; background: #000; color: #00f0ff; border: 1px solid #00f0ff; border-radius: 5px; box-sizing: border-box; font-family: inherit; font-size: 1rem; margin-bottom: 10px; }
+        button { width: 100%; padding: 14px; background: #00f0ff; color: #000; border: none; border-radius: 5px; font-weight: bold; font-size: 1.05rem; cursor: pointer; text-transform: uppercase; margin-bottom: 10px; }
         button:active { opacity: 0.8; transform: scale(0.98); }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
         .btn-red { background: #ff0055; color: #fff; }
-        
-        .lista-jugadores { display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px; }
-        .jugador-item { display: flex; justify-content: space-between; align-items: center; background: #000; padding: 10px; border-radius: 5px; border-left: 3px solid #00f0ff; }
-        .btn-quitar { background: #ff0055; color: white; width: 35px; padding: 5px; margin: 0; border-radius: 5px; }
+        .btn-green { background: #00ff66; color: #000; }
+        .btn-secondary { background: #333; color: #fff; border: 1px solid #555; }
+        .btn-row { display: flex; gap: 10px; margin-top: 12px; }
+        .btn-row button { flex: 1; margin-bottom: 0; font-size: 0.95rem; padding: 14px 10px; }
 
-        .partido { background: #000; padding: 10px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid #00f0ff; }
-        .mesa-titulo { font-size: 0.9rem; color: #888; margin-bottom: 10px; }
-        .vs-fila { display: flex; justify-content: space-around; align-items: center; font-size: 1.5rem; font-weight: bold; margin: 15px 0; }
+        .lista-jugadores { display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px; }
+        .jugador-item { display: flex; justify-content: space-between; align-items: center; background: #000; padding: 10px; border-radius: 5px; border-left: 3px solid #00f0ff; gap: 8px; }
+        .jugador-apodo-mini { color: #ffaa00; font-size: 0.85rem; margin-left: 6px; }
+        .btn-quitar { background: #ff0055; color: white; width: auto; min-width: 36px; padding: 6px 10px; margin: 0; border-radius: 5px; font-size: 0.85rem; }
+
+        /* Chips de asistencia rápida */
+        .chips-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+        .chip-btn {
+            width: auto;
+            margin: 0;
+            padding: 9px 13px;
+            border-radius: 20px;
+            font-size: 0.92rem;
+            background: #111;
+            color: #aaa;
+            border: 1px solid #444;
+            text-transform: uppercase;
+        }
+        .chip-btn.activo {
+            background: #00f0ff;
+            color: #000;
+            border-color: #00f0ff;
+            box-shadow: 0 0 8px rgba(0, 240, 255, 0.35);
+        }
+
+        .checkbox-fila { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 0.92rem; color: #ccc; cursor: pointer; }
+        .checkbox-fila input { width: auto; margin: 0; }
+
+        .partido { background: #000; padding: 10px; border-radius: 8px; margin-bottom: 10px; border: 1px solid transparent; border-left: 4px solid #00f0ff; }
+        .mesa-titulo { font-size: 0.9rem; color: #888; margin-bottom: 8px; }
+        .vs-fila { display: flex; justify-content: space-around; align-items: center; font-size: 1.5rem; font-weight: bold; margin: 10px 0; }
+
+        details.panel-desplegable { background: #181818; padding: 14px; border-radius: 10px; margin-bottom: 14px; border: 1px dashed #00f0ff; }
+        details.panel-desplegable.panel-gold { border-color: #ffaa00; }
+        details.panel-desplegable summary { color: #00f0ff; font-weight: bold; font-size: 1rem; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+        details.panel-desplegable.panel-gold summary { color: #ffaa00; }
+        details.panel-desplegable summary::-webkit-details-marker { display: none; }
+        .cast-badge { display: none; background: #ff0055; color: #fff; font-size: 0.75rem; padding: 3px 8px; border-radius: 4px; letter-spacing: 1px; }
+        .panel-body { margin-top: 14px; }
+
+        .habitual-row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; background: #111; padding: 8px; border-radius: 6px; border: 1px solid #2b2b2b; }
+        .habitual-nombre { min-width: 92px; font-weight: bold; font-size: 0.9rem; color: #00f0ff; overflow: hidden; text-overflow: ellipsis; }
+        .habitual-input { flex: 1; margin: 0 !important; padding: 7px 8px !important; font-size: 0.9rem !important; color: #ffaa00 !important; border-color: #444 !important; }
+        .btn-mini { width: auto; margin: 0; padding: 8px 10px; font-size: 0.85rem; }
+        .nota-suave { color: #888; font-size: 0.85rem; margin: 0 0 10px 0; }
     </style>
 </head>
 <body>
 
     <h1>🎮 ADMIN LMI</h1>
 
-    <div id="seccion-setup" class="card">
- <!-- SECCIÓN PROYECTOR SMART -->
-    <div style="background: #111; padding: 15px; border-radius: 8px; margin-top: 20px; border: 1px dashed #00f0ff;">
-        <h3 style="color: #00f0ff; margin-top: 0; text-align: center; font-family: 'Chakra Petch', sans-serif;">📡 PROYECTOR SMART</h3>
-        
-        <!-- Botón para elegir el archivo -->
-        <input type="file" id="mediaInput" accept="image/*,video/mp4,video/quicktime" style="width: 100%; margin-bottom: 10px; color: white; background: #222; padding: 10px; border-radius: 5px; box-sizing: border-box;">
-        
-        <!-- Botón para enviar -->
-        <button id="btn-enviar-cast" onclick="enviarCast()" style="background: #00f0ff; color: black; padding: 12px; border-radius: 5px; font-weight: bold; width: 100%; margin-bottom: 10px; border: none; cursor: pointer;">
-            📺 ENVIAR A PANTALLA
-        </button>
-        <!-- BARRA DE PROGRESO (Oculta por defecto) -->
-        <div id="progreso-container" style="display: none; width: 100%; background: #222; border-radius: 5px; margin-bottom: 10px; border: 1px solid #555; overflow: hidden; height: 20px;">
-            <div id="progreso-barra" style="width: 0%; height: 100%; background: #00f0ff; transition: width 0.1s; box-shadow: 0 0 10px #00f0ff;"></div>
+    <!-- SECCIÓN PROYECTOR SMART (Disponible en cualquier momento) -->
+    <details id="panel-cast" class="panel-desplegable">
+        <summary>
+            <span>📡 PROYECTOR SMART</span>
+            <span id="cast-badge-activo" class="cast-badge">EN VIVO</span>
+        </summary>
+        <div class="panel-body">
+            <input type="file" id="mediaInput" accept="image/*,video/mp4,video/webm,video/quicktime" style="color: white; background: #222;">
+
+            <button id="btn-enviar-cast" onclick="enviarCast()" style="padding: 12px;">
+                📺 ENVIAR A PANTALLA
+            </button>
+
+            <div id="progreso-container" style="display: none; width: 100%; background: #222; border-radius: 5px; margin-bottom: 10px; border: 1px solid #555; overflow: hidden; height: 20px;">
+                <div id="progreso-barra" style="width: 0%; height: 100%; background: #00f0ff; transition: width 0.1s; box-shadow: 0 0 10px #00f0ff;"></div>
+            </div>
+            <div id="progreso-texto" style="color: #00f0ff; text-align: center; font-size: 0.9rem; margin-bottom: 10px; display: none; font-family: monospace;">0%</div>
+
+            <button onclick="detenerCast()" style="background: transparent; color: #ff0055; border: 2px solid #ff0055; padding: 12px; margin-bottom: 0;">
+                ❌ DETENER PROYECCIÓN
+            </button>
         </div>
-        <div id="progreso-texto" style="color: #00f0ff; text-align: center; font-size: 0.9rem; margin-bottom: 10px; display: none; font-family: monospace;">0%</div>
-        <!-- Botón para cancelar y volver al torneo -->
-        <button onclick="detenerCast()" style="background: transparent; color: #ff0055; border: 2px solid #ff0055; padding: 12px; border-radius: 5px; font-weight: bold; width: 100%; cursor: pointer;">
-            ❌ DETENER PROYECCIÓN
-        </button>
+    </details>
 
-    
+    <!-- SECCIÓN CLUB Y APODOS (Editable en cualquier momento) -->
+    <details id="panel-club" class="panel-desplegable panel-gold">
+        <summary>
+            <span>👥 CLUB Y APODOS</span>
+            <span style="font-size: 0.8rem; color: #aaa;">Editar</span>
+        </summary>
+        <div class="panel-body">
+            <p class="nota-suave">Editá apodos en vivo o agregá jugadores habituales del club. Se guarda automáticamente.</p>
+            <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+                <input type="text" id="club-nuevo-nombre" placeholder="Nombre..." maxlength="12" style="margin-bottom: 0; flex: 1;">
+                <input type="text" id="club-nuevo-apodo" placeholder="Apodo..." maxlength="24" style="margin-bottom: 0; flex: 1;">
+            </div>
+            <button onclick="guardarNuevoHabitual()" class="btn-secondary" style="padding: 10px; font-size: 0.9rem; margin-bottom: 14px;">
+                ➕ GUARDAR EN HABITUALES
+            </button>
+            <div id="lista-habituales-editor"></div>
+        </div>
+    </details>
 
-    </div> 
+    <!-- SECCIÓN SETUP (LOBBY) -->
+    <div id="seccion-setup" class="card">
+        <h3>1. ¿Quiénes juegan hoy?</h3>
+        <p class="nota-suave">Tocá los nombres para sumar o quitar al instante:</p>
+        <div id="chips-habituales" class="chips-grid"></div>
 
-        <h3>1. Cargar Jugadores</h3>
-        
-        <select id="select-siempre">
-            <option value="">-- Elegir de los de siempre --</option>
-            <option value="JULIAN1">JULIAN1</option>
-            <option value="JULIAN2">JULIAN2</option>
-            <option value="ADRIAN">ADRIAN</option>
-            <option value="LEO">LEO</option>
-            <option value="RAFA">RAFA</option>
-            <option value="PABLO">PABLO</option>
-            <option value="EMI">EMI</option>
-            <option value="LUIGGI">LUIGGI</option>
-            <option value="GABI">GABI</option>
-            <option value="SANTI">SANTI</option>
-            <option value="MIGUEL">MIGUEL</option>
-            <option value="EDU">EDU</option>
-            <option value="FEDE">FEDE</option>
-        </select>
-        <button onclick="agregarDropdown()" style="padding: 10px;">AGREGAR CONOCIDO</button>
+        <h4 style="margin: 14px 0 8px 0; border-bottom: 1px solid #333; padding-bottom: 5px;">O AGREGAR JUGADOR NUEVO:</h4>
+        <input type="text" id="input-nuevo" placeholder="Nombre (máx. 12 letras)..." maxlength="12">
+        <input type="text" id="input-nuevo-apodo" placeholder="Apodo opcional..." maxlength="24">
+        <label class="checkbox-fila">
+            <input type="checkbox" id="check-guardar-habitual">
+            Guardar también en "Los de siempre"
+        </label>
+        <button onclick="agregarManual()" style="padding: 10px; background: #333; color: #fff;">➕ AGREGAR JUGADOR</button>
 
-        <input type="text" id="input-nuevo" placeholder="O escribir nombre nuevo..."maxlength="8">
-        <button onclick="agregarManual()" style="padding: 10px; background: #333; color:#fff;">AGREGAR NUEVO</button>
-
-        <h4 style="margin-top: 20px; border-bottom: 1px solid #333; padding-bottom: 5px;">ANOTADOS AHORA:</h4>
+        <h4 style="margin-top: 18px; border-bottom: 1px solid #333; padding-bottom: 5px;">
+            ANOTADOS HOY (<span id="contador-anotados">0</span>):
+        </h4>
         <div class="lista-jugadores" id="lista-setup"></div>
 
-        <h4 style="margin-top: 20px; border-bottom: 1px solid #333; padding-bottom: 5px;">🏓 MESAS HABILITADAS:</h4>
-        <select id="select-mesas" style="margin-bottom: 20px; background: #222; color: #00f0ff; border: 1px solid #00f0ff; padding: 12px; border-radius: 5px; width: 100%; font-size: 1rem;">
+        <h4 style="margin-top: 18px; border-bottom: 1px solid #333; padding-bottom: 5px;">🏓 MESAS HABILITADAS:</h4>
+        <select id="select-mesas" style="margin-bottom: 16px; background: #222; color: #00f0ff;">
             <option value="4" selected>4 Mesas (Por defecto)</option>
             <option value="3">3 Mesas</option>
             <option value="2">2 Mesas</option>
             <option value="1">1 Mesa</option>
         </select>
 
-        <button onclick="iniciarTorneo()" style="margin-top: 20px; padding: 20px; font-size: 1.3rem;">🔥 INICIAR JORNADA</button>
+        <button onclick="iniciarTorneo()" style="margin-top: 8px; padding: 18px; font-size: 1.25rem;">🔥 INICIAR JORNADA</button>
     </div>
 
+    <!-- SECCIÓN JUEGO -->
     <div id="seccion-juego" style="display: none;">
-        
+
         <div class="card">
             <h3>📡 Zócalo Deportivo</h3>
             <input type="text" id="input-ticker" placeholder="Escribí una noticia...">
-            <button onclick="actualizarTicker()" style="padding: 10px; font-size: 0.9rem;">ENVIAR A PANTALLA</button>
+            <button id="btn-ticker" onclick="actualizarTicker()" style="padding: 10px; font-size: 0.9rem; margin-bottom: 0;">ENVIAR A PANTALLA</button>
         </div>
 
         <div class="card">
-            <h3 id="titulo-ronda-activa" style="color: #ff0055;">RONDA ACTIVA</h3>
+            <h3 id="titulo-ronda-activa" style="color: #ff0055; margin-bottom: 4px;">RONDA ACTIVA</h3>
+            <p class="nota-suave">Cargar sets es opcional (solo si quieren modo torneo con podio).</p>
             <div id="contenedor-partidos"></div>
         </div>
 
-        <button class="btn-red" onclick="avanzarRonda()" style="margin-top: 20px;">⏭️ AVANZAR RONDA MANUAL</button>
+        <div class="btn-row">
+            <button id="btn-retroceder" class="btn-secondary" onclick="retrocederRonda()">⏮️ ANTERIOR</button>
+            <button class="btn-red" onclick="avanzarRonda()">⏭️ SIGUIENTE</button>
+        </div>
 
-        <button onclick="volverAlLobby()" style="background: #ff0055; color: white; padding: 15px; border-radius: 8px; font-weight: bold; width: 100%; margin-top: 10px;">
-            ⏹ VOLVER AL LOBBY (Editar Jugadores)
-        </button>  
-       
+        <!-- SUMAR / RETIRAR JUGADORES EN VIVO -->
+        <details id="panel-en-vivo" class="panel-desplegable" style="margin-top: 16px;">
+            <summary>
+                <span>➕ SUMAR / RETIRAR JUGADOR EN VIVO</span>
+                <span id="badge-cant-activos" style="font-size: 0.8rem; color: #aaa;"></span>
+            </summary>
+            <div class="panel-body">
+                <p class="nota-suave">Sumá a alguien que llegó tarde sin reiniciar el torneo ni repetir partidos ya jugados.</p>
+                <div id="chips-sumar-vivo" class="chips-grid"></div>
+
+                <input type="text" id="input-vivo-nombre" placeholder="Nombre de quien llegó..." maxlength="12">
+                <input type="text" id="input-vivo-apodo" placeholder="Apodo opcional..." maxlength="24">
+                <label class="checkbox-fila">
+                    <input type="checkbox" id="check-vivo-habitual">
+                    Guardar en habituales
+                </label>
+                <button onclick="sumarJugadorEnVivoManual()" class="btn-green" style="padding: 11px; font-size: 0.95rem;">
+                    ➕ SUMAR A LA JORNADA
+                </button>
+
+                <h4 style="margin: 14px 0 8px 0; border-bottom: 1px solid #333; padding-bottom: 5px; font-size: 0.9rem; color: #aaa;">
+                    JUGANDO HOY (Si alguien se va temprano):
+                </h4>
+                <div id="lista-activos-vivo" class="lista-jugadores" style="margin-bottom: 0;"></div>
+            </div>
+        </details>
+
+        <button onclick="volverAlLobby()" style="background: #ff0055; color: white; padding: 14px; border-radius: 8px; font-weight: bold; width: 100%; margin-top: 6px;">
+            ⏹ VOLVER AL LOBBY (Reiniciar Fixture)
+        </button>
+
     </div>
 
-    <!-- SECCIÓN FINALIZADO -->
+    <!-- SECCIÓN FINALIZADO / VUELTA COMPLETADA -->
     <div id="seccion-finalizado" class="card" style="display: none; text-align: center;">
-        <h2 style="color: #00ff66; font-size: 2rem; margin-top: 10px;">🏆 JORNADA FINALIZADA</h2>
-        <p style="color: #888; font-size: 0.9rem;">Tabla de posiciones final:</p>
-        
-        <div id="tabla-posiciones" style="margin-top: 20px; text-align: left;"></div>
-        
-        <button onclick="volverAlLobby()" style="background: #00f0ff; color: black; padding: 15px; border-radius: 8px; font-weight: bold; width: 100%; margin-top: 30px;">
-            🔄 CREAR NUEVO TORNEO
+        <h2 id="titulo-fin-admin" style="color: #00ff66; font-size: 1.8rem; margin-top: 8px;">🏆 JORNADA FINALIZADA</h2>
+        <p id="subtitulo-fin-admin" style="color: #888; font-size: 0.9rem;">Tabla de posiciones final:</p>
+
+        <div id="tabla-posiciones" style="margin-top: 16px; text-align: left;"></div>
+
+        <button class="btn-green" onclick="iniciarNuevaVuelta()" style="margin-top: 22px; padding: 16px;">
+            🔁 ARMAR OTRA VUELTA (Mismos Jugadores)
+        </button>
+
+        <button class="btn-secondary" onclick="retrocederRonda()" style="margin-top: 4px;">
+            ⏮️ VOLVER A LA ÚLTIMA RONDA
+        </button>
+
+        <button onclick="volverAlLobby()" style="background: #00f0ff; color: black; padding: 15px; border-radius: 8px; font-weight: bold; width: 100%; margin-top: 4px;">
+            🔄 VOLVER AL LOBBY (Editar Jugadores)
         </button>
     </div>
 
 
     <script>
         let estadoActual = null;
-        let rondaRenderizada = -1; // NUEVA VARIABLE: Recuerda qué ronda dibujamos
+        let clavePartidosRenderizados = "";
+        let ultimoTickerServidor = null;
+        let ultimaFirmaClub = "";
+
+        function escapeHtml(texto) {
+            return String(texto ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
 
         async function fetchEstado() {
             try {
                 let res = await fetch('/api/estado');
-                estadoActual = await res.json(); // <-- Actualizamos la memoria global del celular
-                
+                estadoActual = await res.json();
+
+                // Indicador visual cuando el Proyector Smart está activo
+                const badgeCast = document.getElementById('cast-badge-activo');
+                badgeCast.style.display = (estadoActual.estado === 'casting') ? 'inline-block' : 'none';
+
+                // Actualizamos editor de club/apodos solo si cambió y el usuario no está escribiendo adentro
+                renderEditorClubSiCorresponde();
+
                 let estadoCelular = estadoActual.estado;
-                
-                // Si la tele está proyectando un video, el celular se queda donde estaba
                 if (estadoCelular === 'casting') {
                     estadoCelular = estadoActual.estado_anterior || 'setup';
                 }
-                
+
                 if (estadoCelular === 'setup') {
                     document.getElementById('seccion-setup').style.display = 'block';
                     document.getElementById('seccion-juego').style.display = 'none';
                     document.getElementById('seccion-finalizado').style.display = 'none';
-                    renderListaJugadores('lista-setup');
-                    rondaRenderizada = -1; // Reseteamos la memoria contra parpadeos
-                } 
+                    renderChipsSetup();
+                    renderListaSetup();
+                    clavePartidosRenderizados = "";
+                }
                 else if (estadoCelular === 'finalizado') {
                     document.getElementById('seccion-setup').style.display = 'none';
                     document.getElementById('seccion-juego').style.display = 'none';
                     document.getElementById('seccion-finalizado').style.display = 'block';
-                    
-                    // Armamos la tabla de posiciones chiquita para el celular
-                    let htmlTabla = "";
-                    estadoActual.posiciones.forEach((pos, idx) => {
-                        let corona = idx === 0 ? "👑" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : ""));
-                        htmlTabla += `
-                        <div style="background: #111; padding: 10px; margin-bottom: 5px; border-radius: 5px; display: flex; justify-content: space-between;">
-                            <strong style="color: ${idx === 0 ? '#00ff66' : '#fff'};">${idx + 1}. ${corona} ${pos.jugador}</strong>
-                            <span style="color: #00f0ff;">${pos.stats.victorias} V (${pos.stats.sets_favor} Sets)</span>
-                        </div>`;
-                    });
-                    document.getElementById('tabla-posiciones').innerHTML = htmlTabla;
-                } 
+                    clavePartidosRenderizados = "";
+                    renderFinalizadoAdmin();
+                }
                 else {
-                    // Estado Jugando
                     document.getElementById('seccion-setup').style.display = 'none';
                     document.getElementById('seccion-juego').style.display = 'block';
                     document.getElementById('seccion-finalizado').style.display = 'none';
-                    
-                    let numeroRondaVisual = estadoActual.ronda_actual_idx + 1;
-                    document.getElementById('titulo-ronda-activa').innerText = `RONDA ${numeroRondaVisual}`;
-                    document.getElementById('input-ticker').value = estadoActual.ticker_msg || "";
-                    
-                    // Solo re-dibujamos los partidos si avanzamos de ronda (evita que se borren los selectores)
-                    if (rondaRenderizada !== estadoActual.ronda_actual_idx) {
-                        renderizarPartidosAdmin();
-                        rondaRenderizada = estadoActual.ronda_actual_idx;
+
+                    const totalRondas = (estadoActual.fixture || []).length;
+                    const numeroRondaVisual = estadoActual.ronda_actual_idx + 1;
+                    const numVuelta = estadoActual.numero_vuelta || 1;
+                    const prefijoVuelta = numVuelta > 1 ? `VUELTA ${numVuelta} · ` : "";
+                    document.getElementById('titulo-ronda-activa').innerText = totalRondas
+                        ? `${prefijoVuelta}RONDA ${numeroRondaVisual} / ${totalRondas}`
+                        : `${prefijoVuelta}RONDA ${numeroRondaVisual}`;
+
+                    document.getElementById('btn-retroceder').disabled = (estadoActual.ronda_actual_idx <= 0);
+                    document.getElementById('badge-cant-activos').innerText = `${(estadoActual.jugadores || []).length} activos`;
+
+                    const inputTicker = document.getElementById('input-ticker');
+                    const tickerServidor = estadoActual.ticker_msg || "";
+                    if (tickerServidor !== ultimoTickerServidor && document.activeElement !== inputTicker) {
+                        inputTicker.value = tickerServidor;
+                        ultimoTickerServidor = tickerServidor;
                     }
-                    
-                    renderListaJugadores('lista-jugando');
+
+                    const partidos = (estadoActual.ronda_actual && estadoActual.ronda_actual.partidos) || [];
+                    const nuevaClave = `${numVuelta}|${estadoActual.ronda_actual_idx}|` + partidos.map(p => `${p.mesa}:${p.jugador1}-${p.jugador2}`).join(',');
+                    if (clavePartidosRenderizados !== nuevaClave) {
+                        renderizarPartidosAdmin();
+                        clavePartidosRenderizados = nuevaClave;
+                    }
+
+                    renderPanelEnVivo();
                 }
-            } catch(e) {
+            } catch (e) {
                 console.error("Error en fetchEstado admin:", e);
             }
         }
 
-        async function mandarAgregar(nombre) {
-            if (!nombre) return;
-            await fetch('/api/agregar_jugador', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({jugador: nombre})
+        function renderChipsSetup() {
+            const cont = document.getElementById('chips-habituales');
+            const habituales = Object.keys((estadoActual && estadoActual.habituales) || {});
+            const anotados = new Set((estadoActual && estadoActual.jugadores) || []);
+
+            cont.innerHTML = "";
+            if (habituales.length === 0) {
+                cont.innerHTML = "<span class='nota-suave'>No hay habituales cargados. Agregalos desde Club y Apodos.</span>";
+                return;
+            }
+
+            habituales.forEach(nombre => {
+                const activo = anotados.has(nombre);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'chip-btn' + (activo ? ' activo' : '');
+                btn.textContent = (activo ? '✓ ' : '+ ') + nombre;
+                btn.addEventListener('click', () => toggleJugadorSetup(nombre, activo));
+                cont.appendChild(btn);
             });
+        }
+
+        async function toggleJugadorSetup(nombre, yaEsta) {
+            if (yaEsta) {
+                await fetch('/api/quitar_jugador', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({jugador: nombre})
+                });
+            } else {
+                await fetch('/api/agregar_jugador', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({jugador: nombre})
+                });
+            }
             fetchEstado();
         }
 
-        function agregarDropdown() {
-            let select = document.getElementById('select-siempre');
-            mandarAgregar(select.value);
-            select.value = "";
+        function renderListaSetup() {
+            const cont = document.getElementById('lista-setup');
+            const jugadores = (estadoActual && estadoActual.jugadores) || [];
+            const apodos = (estadoActual && estadoActual.apodos) || {};
+            document.getElementById('contador-anotados').innerText = jugadores.length;
+
+            cont.innerHTML = "";
+            if (jugadores.length === 0) {
+                cont.innerHTML = "<span style='color:#555;'>Nadie anotado aún...</span>";
+                return;
+            }
+
+            jugadores.forEach(j => {
+                const item = document.createElement('div');
+                item.className = 'jugador-item';
+
+                const info = document.createElement('div');
+                const nombreSpan = document.createElement('span');
+                nombreSpan.textContent = j;
+                info.appendChild(nombreSpan);
+
+                if (apodos[j]) {
+                    const apodoSpan = document.createElement('span');
+                    apodoSpan.className = 'jugador-apodo-mini';
+                    apodoSpan.textContent = `"${apodos[j]}"`;
+                    info.appendChild(apodoSpan);
+                }
+
+                const btn = document.createElement('button');
+                btn.className = 'btn-quitar';
+                btn.textContent = 'X';
+                btn.addEventListener('click', () => quitarJugador(j));
+
+                item.appendChild(info);
+                item.appendChild(btn);
+                cont.appendChild(item);
+            });
         }
 
-        function agregarManual() {
-            let input = document.getElementById('input-nuevo');
-            mandarAgregar(input.value.toUpperCase());
+        function renderEditorClubSiCorresponde() {
+            const panelClub = document.getElementById('panel-club');
+            const activo = document.activeElement;
+            if (activo && activo.tagName === 'INPUT' && panelClub.contains(activo)) return;
+
+            const habituales = (estadoActual && estadoActual.habituales) || {};
+            const apodos = (estadoActual && estadoActual.apodos) || {};
+            const jugadoresActivos = (estadoActual && estadoActual.jugadores) || [];
+
+            // Mostramos todos los habituales + cualquier invitado actualmente en la lista
+            const nombres = Array.from(new Set([...Object.keys(habituales), ...jugadoresActivos]));
+            const firma = JSON.stringify({nombres, habituales, apodos});
+            if (firma === ultimaFirmaClub) return;
+            ultimaFirmaClub = firma;
+
+            const cont = document.getElementById('lista-habituales-editor');
+            cont.innerHTML = "";
+
+            nombres.forEach(nombre => {
+                const esHabitual = Object.prototype.hasOwnProperty.call(habituales, nombre);
+                const row = document.createElement('div');
+                row.className = 'habitual-row';
+
+                const label = document.createElement('span');
+                label.className = 'habitual-nombre';
+                label.textContent = nombre;
+                label.title = esHabitual ? 'Habitual del club' : 'Invitado de hoy';
+
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.maxLength = 24;
+                input.className = 'habitual-input';
+                input.placeholder = 'Sin apodo...';
+                input.value = apodos[nombre] || habituales[nombre] || '';
+
+                const btnGuardar = document.createElement('button');
+                btnGuardar.className = 'btn-mini';
+                btnGuardar.textContent = '💾';
+                btnGuardar.title = 'Guardar apodo';
+                btnGuardar.addEventListener('click', async () => {
+                    await fetch('/api/habituales/guardar', {
+                        method: 'POST', headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({jugador: nombre, apodo: input.value})
+                    });
+                    btnGuardar.textContent = '✓';
+                    ultimaFirmaClub = "";
+                    setTimeout(() => { fetchEstado(); }, 400);
+                });
+
+                row.appendChild(label);
+                row.appendChild(input);
+                row.appendChild(btnGuardar);
+
+                if (esHabitual) {
+                    const btnBorrar = document.createElement('button');
+                    btnBorrar.className = 'btn-mini btn-red';
+                    btnBorrar.textContent = '🗑';
+                    btnBorrar.title = 'Quitar de habituales';
+                    btnBorrar.addEventListener('click', async () => {
+                        if (!confirm(`¿Quitar a ${nombre} de la lista de habituales del club?`)) return;
+                        await fetch('/api/habituales/eliminar', {
+                            method: 'POST', headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({jugador: nombre})
+                        });
+                        ultimaFirmaClub = "";
+                        fetchEstado();
+                    });
+                    row.appendChild(btnBorrar);
+                }
+
+                cont.appendChild(row);
+            });
+        }
+
+        async function guardarNuevoHabitual() {
+            const inpNombre = document.getElementById('club-nuevo-nombre');
+            const inpApodo = document.getElementById('club-nuevo-apodo');
+            const nombre = inpNombre.value.trim().toUpperCase();
+            if (!nombre) return;
+
+            await fetch('/api/habituales/guardar', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({jugador: nombre, apodo: inpApodo.value.trim()})
+            });
+            inpNombre.value = "";
+            inpApodo.value = "";
+            ultimaFirmaClub = "";
+            fetchEstado();
+        }
+
+        async function agregarManual() {
+            const input = document.getElementById('input-nuevo');
+            const inputApodo = document.getElementById('input-nuevo-apodo');
+            const checkHab = document.getElementById('check-guardar-habitual');
+            const nombre = input.value.trim().toUpperCase();
+            if (!nombre) return;
+
+            await fetch('/api/agregar_jugador', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    jugador: nombre,
+                    apodo: inputApodo.value.trim(),
+                    guardar_habitual: checkHab.checked
+                })
+            });
             input.value = "";
+            inputApodo.value = "";
+            checkHab.checked = false;
+            ultimaFirmaClub = "";
+            fetchEstado();
+        }
+
+        function renderPanelEnVivo() {
+            const habituales = Object.keys((estadoActual && estadoActual.habituales) || {});
+            const activos = (estadoActual && estadoActual.jugadores) || [];
+            const activosSet = new Set(activos);
+            const apodos = (estadoActual && estadoActual.apodos) || {};
+
+            // Chips de habituales que todavía no están jugando hoy
+            const contChips = document.getElementById('chips-sumar-vivo');
+            contChips.innerHTML = "";
+            const disponibles = habituales.filter(h => !activosSet.has(h));
+            if (disponibles.length === 0) {
+                contChips.innerHTML = "<span class='nota-suave'>Todos los habituales ya están jugando.</span>";
+            } else {
+                disponibles.forEach(nombre => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'chip-btn';
+                    btn.textContent = `+ ${nombre}`;
+                    btn.addEventListener('click', async () => {
+                        if (!confirm(`¿Sumar a ${nombre} a las próximas rondas de la jornada?`)) return;
+                        await fetch('/api/agregar_jugador', {
+                            method: 'POST', headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({jugador: nombre})
+                        });
+                        fetchEstado();
+                    });
+                    contChips.appendChild(btn);
+                });
+            }
+
+            // Lista de activos para dar de baja si alguien se va antes
+            const contActivos = document.getElementById('lista-activos-vivo');
+            contActivos.innerHTML = "";
+            activos.forEach(j => {
+                const item = document.createElement('div');
+                item.className = 'jugador-item';
+
+                const info = document.createElement('div');
+                const nombreSpan = document.createElement('span');
+                nombreSpan.textContent = j;
+                info.appendChild(nombreSpan);
+                if (apodos[j]) {
+                    const ap = document.createElement('span');
+                    ap.className = 'jugador-apodo-mini';
+                    ap.textContent = `"${apodos[j]}"`;
+                    info.appendChild(ap);
+                }
+
+                const btn = document.createElement('button');
+                btn.className = 'btn-quitar';
+                btn.textContent = '🚪 SE FUE';
+                btn.disabled = activos.length <= 2;
+                btn.addEventListener('click', () => retirarJugadorEnVivo(j));
+
+                item.appendChild(info);
+                item.appendChild(btn);
+                contActivos.appendChild(item);
+            });
+        }
+
+        async function sumarJugadorEnVivoManual() {
+            const inpNombre = document.getElementById('input-vivo-nombre');
+            const inpApodo = document.getElementById('input-vivo-apodo');
+            const checkHab = document.getElementById('check-vivo-habitual');
+            const nombre = inpNombre.value.trim().toUpperCase();
+            if (!nombre) return;
+
+            await fetch('/api/agregar_jugador', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    jugador: nombre,
+                    apodo: inpApodo.value.trim(),
+                    guardar_habitual: checkHab.checked
+                })
+            });
+            inpNombre.value = "";
+            inpApodo.value = "";
+            checkHab.checked = false;
+            ultimaFirmaClub = "";
+            fetchEstado();
+        }
+
+        async function retirarJugadorEnVivo(nombre) {
+            if (!confirm(`¿Dar de baja a ${nombre} de las rondas restantes? No se pierden los partidos ya jugados.`)) return;
+            const res = await fetch('/api/retirar_en_juego', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({jugador: nombre})
+            });
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                alert(data.error || "No se pudo retirar al jugador.");
+            }
+            fetchEstado();
+        }
+
+        function renderFinalizadoAdmin() {
+            const titulo = document.getElementById('titulo-fin-admin');
+            const sub = document.getElementById('subtitulo-fin-admin');
+            const tabla = document.getElementById('tabla-posiciones');
+            const numVuelta = estadoActual.numero_vuelta || 1;
+
+            if (estadoActual.hay_resultados) {
+                titulo.style.color = '#00ff66';
+                titulo.innerText = '🏆 JORNADA FINALIZADA';
+                sub.innerText = 'Tabla de posiciones final:';
+
+                let htmlTabla = "";
+                (estadoActual.posiciones || []).forEach((pos, idx) => {
+                    let corona = idx === 0 ? "👑" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : ""));
+                    htmlTabla += `
+                    <div style="background: #111; padding: 10px; margin-bottom: 5px; border-radius: 5px; display: flex; justify-content: space-between;">
+                        <strong style="color: ${idx === 0 ? '#00ff66' : '#fff'};">${idx + 1}. ${corona} ${escapeHtml(pos.jugador)}</strong>
+                        <span style="color: #00f0ff;">${pos.stats.victorias} V (${pos.stats.sets_favor} Sets)</span>
+                    </div>`;
+                });
+                tabla.innerHTML = htmlTabla;
+            } else {
+                titulo.style.color = '#00f0ff';
+                titulo.innerText = numVuelta > 1 ? `🎉 VUELTA ${numVuelta} COMPLETADA` : '🎉 VUELTA COMPLETADA';
+                sub.innerText = 'Todos jugaron contra todos (modo libre, sin puntos cargados). Podés armar otra vuelta con un toque o tapando la cámara.';
+                tabla.innerHTML = "";
+            }
         }
 
         function volverAlLobby() {
-    if(confirm("¿Seguro que querés detener el torneo actual para editar jugadores? Se armará un fixture nuevo.")) {
-        fetch('/api/volver_lobby', { method: 'POST' })
-        .then(() => {
-            // Refresca o cambia la vista del admin para volver a mostrar el input de jugadores
-            location.reload(); 
-        });
-    }
-}
+            if (confirm("¿Seguro que querés volver al lobby? Se armará un fixture nuevo al reiniciar.")) {
+                fetch('/api/volver_lobby', { method: 'POST' })
+                .then(() => { location.reload(); });
+            }
+        }
 
         async function quitarJugador(nombre) {
-            if(confirm(`¿Seguro que querés eliminar a ${nombre}?`)) {
+            if (confirm(`¿Seguro que querés eliminar a ${nombre}?`)) {
                 await fetch('/api/quitar_jugador', {
                     method: 'POST', headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({jugador: nombre})
@@ -228,95 +631,67 @@
             }
         }
 
-        function renderListaJugadores(contenedorId) {
-            let html = estadoActual.jugadores.map(j => `
-                <div class="jugador-item">
-                    <span>${j}</span>
-                    <button class="btn-quitar" onclick="quitarJugador('${j}')">X</button>
-                </div>
-            `).join('');
-            document.getElementById(contenedorId).innerHTML = html || "<span style='color:#555;'>Nadie anotado aún...</span>";
-        }
-
         async function iniciarTorneo() {
-            // Leemos cuántas mesas se eligieron
-            let maxMesas = parseInt(document.getElementById('select-mesas').value) || 4;
+            let maxMesas = parseInt(document.getElementById('select-mesas').value, 10) || 4;
 
-            let res = await fetch('/api/iniciar', { 
+            let res = await fetch('/api/iniciar', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                // Mandamos el dato al servidor
                 body: JSON.stringify({ max_mesas: maxMesas })
             });
-            
+
             if (res.status === 400) {
                 alert("Cargá mínimo 2 jugadores loco");
             }
             fetchEstado();
         }
 
+        async function iniciarNuevaVuelta() {
+            await fetch('/api/nueva_vuelta', { method: 'POST' });
+            fetchEstado();
+        }
+
         async function avanzarRonda() {
-            if(confirm("¿Forzar avance a la próxima ronda?")) {
+            if (confirm("¿Avanzar a la próxima ronda?")) {
                 await fetch('/api/avanzar', { method: 'POST' });
                 fetchEstado();
             }
         }
 
+        async function retrocederRonda() {
+            if (confirm("¿Volver a la ronda anterior?")) {
+                await fetch('/api/retroceder', { method: 'POST' });
+                fetchEstado();
+            }
+        }
+
         async function actualizarTicker() {
-            let texto = document.getElementById('input-ticker').value;
+            const inputTicker = document.getElementById('input-ticker');
+            const btnTicker = document.getElementById('btn-ticker');
+            const texto = inputTicker.value;
             await fetch('/api/ticker', {
                 method: 'POST', headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({ticker: texto})
             });
+            ultimoTickerServidor = texto;
+            btnTicker.textContent = "✅ ENVIADO";
+            setTimeout(() => { btnTicker.textContent = "ENVIAR A PANTALLA"; }, 1200);
         }
 
-        // FUNCIÓN NUEVA: Envía los sets a Python
-        async function guardarResultado(mesa) {
-            let res1 = document.getElementById(`res1-${mesa}`).value;
-            let res2 = document.getElementById(`res2-${mesa}`).value;
-
-            if(res1 === "" || res2 === "") {
-                alert("⚠️ Seleccioná los sets de ambos jugadores primero.");
-                return;
-            }
-
-            await fetch('/api/guardar_resultado', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({
-                    mesa: mesa,
-                    res1: parseInt(res1),
-                    res2: parseInt(res2)
-                })
-            });
-
-            // Feedback visual: Ponemos el botón verde por 2 segundos
-            let btn = document.getElementById(`btn-res-${mesa}`);
-            btn.innerHTML = "✅ GUARDADO";
-            btn.style.background = "#00ff66";
-            btn.style.color = "black";
-            setTimeout(() => { 
-                btn.innerHTML = "💾 GUARDAR SETS"; 
-                btn.style.background = "#333"; 
-                btn.style.color = "white"; 
-            }, 2000);
-        }
-
-        // VERSIÓN ACTUALIZADA: Dibuja los inputs opcionales de 0, 1 y 2 sets
         function renderizarPartidosAdmin() {
             let html = "";
-            estadoActual.ronda_actual.partidos.forEach((p) => {
-                let val1 = p.res1 !== undefined ? p.res1 : "";
-                let val2 = p.res2 !== undefined ? p.res2 : "";
+            const partidos = (estadoActual && estadoActual.ronda_actual && estadoActual.ronda_actual.partidos) || [];
+            partidos.forEach((p) => {
+                let val1 = p.res1 !== undefined && p.res1 !== null ? p.res1 : "";
+                let val2 = p.res2 !== undefined && p.res2 !== null ? p.res2 : "";
 
                 html += `
                     <div class="partido" id="tarjeta-mesa-${p.mesa}">
                         <div class="mesa-titulo">MESA ${p.mesa}</div>
-                        
+
                         <div class="vs-fila" style="margin: 5px 0;">
-                            <!-- Jugador 1 -->
                             <div style="text-align: center; flex: 1;">
-                                <div style="color: #00f0ff; margin-bottom: 5px; font-size: 1.2rem;">${p.jugador1}</div>
+                                <div style="color: #00f0ff; margin-bottom: 5px; font-size: 1.2rem;">${escapeHtml(p.jugador1)}</div>
                                 <select id="res1-${p.mesa}" onchange="guardarResultado(${p.mesa})" style="width: 60px; text-align: center; padding: 8px; font-size: 1.2rem; border-radius: 5px; background: #222; color: white; border: 1px solid #555;">
                                     <option value="" ${val1===""?"selected":""}>-</option>
                                     <option value="0" ${val1===0?"selected":""}>0</option>
@@ -327,9 +702,8 @@
 
                             <span style="color: #ff0055; font-size: 1rem; padding: 0 10px;">VS</span>
 
-                            <!-- Jugador 2 -->
                             <div style="text-align: center; flex: 1;">
-                                <div style="color: #00f0ff; margin-bottom: 5px; font-size: 1.2rem;">${p.jugador2}</div>
+                                <div style="color: #00f0ff; margin-bottom: 5px; font-size: 1.2rem;">${escapeHtml(p.jugador2)}</div>
                                 <select id="res2-${p.mesa}" onchange="guardarResultado(${p.mesa})" style="width: 60px; text-align: center; padding: 8px; font-size: 1.2rem; border-radius: 5px; background: #222; color: white; border: 1px solid #555;">
                                     <option value="" ${val2===""?"selected":""}>-</option>
                                     <option value="0" ${val2===0?"selected":""}>0</option>
@@ -338,43 +712,38 @@
                                 </select>
                             </div>
                         </div>
-                        <!-- FEEDBACK VISUAL INVISIBLE POR DEFECTO -->
                         <div id="feedback-${p.mesa}" style="text-align: center; color: #00ff66; font-size: 0.8rem; margin-top: 5px; opacity: 0; transition: opacity 0.3s;">Guardado ✓</div>
                     </div>`;
             });
-            document.getElementById('contenedor-partidos').innerHTML = html;
+            document.getElementById('contenedor-partidos').innerHTML = html || "<span class='nota-suave'>No hay partidos activos en esta ronda.</span>";
         }
 
-        // Modificamos guardarResultado para que dé feedback visual sutil en vez de usar el botón
         async function guardarResultado(mesa) {
             let res1 = document.getElementById(`res1-${mesa}`).value;
             let res2 = document.getElementById(`res2-${mesa}`).value;
 
-            // Mandamos los datos aunque falte uno (se guarda lo que hay)
             await fetch('/api/guardar_resultado', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({
                     mesa: mesa,
-                    res1: res1 !== "" ? parseInt(res1) : "",
-                    res2: res2 !== "" ? parseInt(res2) : ""
+                    res1: res1 !== "" ? parseInt(res1, 10) : "",
+                    res2: res2 !== "" ? parseInt(res2, 10) : ""
                 })
             });
 
-            // Animación suave de "Guardado ✓"
             let feedback = document.getElementById(`feedback-${mesa}`);
             let tarjeta = document.getElementById(`tarjeta-mesa-${mesa}`);
-            
+
             tarjeta.style.borderColor = "#00ff66";
             feedback.style.opacity = "1";
-            
-            setTimeout(() => { 
+
+            setTimeout(() => {
                 tarjeta.style.borderColor = "transparent";
                 tarjeta.style.borderLeft = "4px solid #00f0ff";
-                feedback.style.opacity = "0"; 
+                feedback.style.opacity = "0";
             }, 1500);
         }
-
 
         function enviarCast() {
             let input = document.getElementById('mediaInput');
@@ -382,63 +751,56 @@
             let barraContainer = document.getElementById('progreso-container');
             let barra = document.getElementById('progreso-barra');
             let textoProgreso = document.getElementById('progreso-texto');
-            
-            if(input.files.length === 0) { 
-                alert("⚠️ Por favor seleccioná una foto o video primero."); 
-                return; 
+
+            if (input.files.length === 0) {
+                alert("⚠️ Por favor seleccioná una foto o video primero.");
+                return;
             }
-            
+
             let file = input.files[0];
             let formData = new FormData();
             formData.append("file", file);
-            
-            // 1. Preparamos la interfaz visual para la subida
+
             boton.disabled = true;
             boton.innerHTML = "⏳ Transfiriendo...";
             boton.style.background = "#555";
             boton.style.color = "#fff";
-            
+
             barraContainer.style.display = 'block';
             textoProgreso.style.display = 'block';
             barra.style.width = '0%';
             textoProgreso.innerText = 'Preparando...';
 
-            // 2. Usamos XMLHttpRequest para poder rastrear el progreso
             let peticion = new XMLHttpRequest();
             peticion.open('POST', '/api/cast', true);
 
-            // 3. El evento que mueve la barra en tiempo real
             peticion.upload.addEventListener('progress', function(e) {
                 if (e.lengthComputable) {
                     let porcentaje = Math.round((e.loaded / e.total) * 100);
                     let subidoMB = (e.loaded / 1048576).toFixed(1);
                     let totalMB = (e.total / 1048576).toFixed(1);
-                    
+
                     barra.style.width = porcentaje + '%';
                     textoProgreso.innerText = `Subiendo: ${porcentaje}% (${subidoMB} MB / ${totalMB} MB)`;
                 }
             });
 
-            // 4. Cuando termina de subir al servidor
             peticion.onload = function() {
-                if (peticion.status === 200) {
-                    let data = JSON.parse(peticion.responseText);
-                    if (data.error) {
-                        alert("Error: " + data.error);
-                    } else {
-                        // Éxito: Ponemos todo en verde por un par de segundos
-                        boton.innerHTML = "✅ ¡PROYECTANDO!";
-                        boton.style.background = "#00ff66";
-                        boton.style.color = "black";
-                        barra.style.background = "#00ff66";
-                        textoProgreso.innerText = "¡Transferencia Completa!";
-                        textoProgreso.style.color = "#00ff66";
-                    }
+                let data = {};
+                try { data = JSON.parse(peticion.responseText || "{}"); } catch (_) {}
+
+                if (peticion.status === 200 && !data.error) {
+                    boton.innerHTML = "✅ ¡PROYECTANDO!";
+                    boton.style.background = "#00ff66";
+                    boton.style.color = "black";
+                    barra.style.background = "#00ff66";
+                    textoProgreso.innerText = "¡Transferencia Completa!";
+                    textoProgreso.style.color = "#00ff66";
+                    fetchEstado();
                 } else {
-                    alert("Error en el servidor al subir el archivo.");
+                    alert("Error: " + (data.error || "No se pudo subir el archivo."));
                 }
-                
-                // A los 2.5 segundos, limpiamos todo y volvemos a la normalidad
+
                 setTimeout(restaurarInterfaz, 2500);
             };
 
@@ -447,9 +809,8 @@
                 restaurarInterfaz();
             };
 
-            // Disparamos la subida
             peticion.send(formData);
-            
+
             function restaurarInterfaz() {
                 boton.disabled = false;
                 boton.innerHTML = "📺 ENVIAR A PANTALLA";
@@ -459,20 +820,21 @@
                 textoProgreso.style.color = "#00f0ff";
                 barraContainer.style.display = 'none';
                 textoProgreso.style.display = 'none';
-                input.value = ""; 
+                input.value = "";
             }
         }
 
         function detenerCast() {
             fetch('/api/stop_cast', { method: 'POST' })
-            .then(() => alert("🛑 Proyección detenida. El sistema vuelve a la normalidad."))
+            .then(() => {
+                fetchEstado();
+                alert("🛑 Proyección detenida. El sistema vuelve a la normalidad.");
+            })
             .catch(err => console.error(err));
         }
 
         fetchEstado();
-        setInterval(fetchEstado, 3000); 
-
-        
+        setInterval(fetchEstado, 3000);
     </script>
 </body>
 </html>

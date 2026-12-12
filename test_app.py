@@ -1,50 +1,64 @@
+import io
+import os
+import re
 import pytest
-from app import app, generar_fixture_perfecto, estado_global
+from app import (
+    app,
+    generar_fixture_perfecto,
+    calcular_posiciones,
+    estado_global,
+    crear_estado_inicial,
+    guardar_estado,
+    cargar_estado,
+    guardar_habituales,
+    cargar_habituales,
+    UPLOAD_FOLDER,
+)
 
-# ESTO PREPARA UN "CLIENTE FALSO" PARA SIMULAR PETICIONES SIN ABRIR CHROME
+
+# Aislamos cada test reseteando estado_global automáticamente
+@pytest.fixture(autouse=True)
+def reset_estado_global():
+    estado_global.clear()
+    estado_global.update(crear_estado_inicial())
+    yield
+
+
+# Cliente de pruebas Flask
 @pytest.fixture
 def client():
     app.config['TESTING'] = True
     with app.test_client() as client:
         yield client
 
-# TEST 1: Probar la matemática pura (El corazón de tu app)
+
+# TEST 1: Probar la matemática pura (El corazón de la app)
 def test_generar_fixture_basico():
     jugadores = ["JULIAN1", "ADRIAN", "EMI", "LEO", "LUIGGI"]
-    # Probamos con 5 jugadores en 2 mesas
     fixture = generar_fixture_perfecto(jugadores, max_mesas=2)
-    
-    # Verificamos que se haya creado el fixture
+
     assert len(fixture) > 0
-    
-    # En la primera ronda, si hay 5 jugadores y 2 mesas, 
-    # tiene que haber exactamente 2 partidos (4 jugadores) y 1 descansando
+
     primera_ronda = fixture[0]
     assert len(primera_ronda['partidos']) == 2
     assert len(primera_ronda['descansan']) == 1
 
+
 # TEST 2: Probar la API de agregar jugadores
 def test_api_agregar_jugador(client):
-    # Limpiamos el estado global antes de la prueba
-    estado_global['jugadores'] = []
-    
-    # Simulamos que el admin manda un POST desde el celular
     respuesta = client.post('/api/agregar_jugador', json={'jugador': 'SANTI'})
-    
-    # Verificamos que el servidor respondió OK (200)
+
     assert respuesta.status_code == 200
-    # Verificamos que SANTI entró a la lista global
     assert "SANTI" in estado_global['jugadores']
+
 
 # TEST 3: Probar que el torneo no inicie si hay menos de 2 jugadores
 def test_api_iniciar_torneo_sin_jugadores(client):
     estado_global['jugadores'] = ["SOLO_UNO"]
-    
+
     respuesta = client.post('/api/iniciar', json={'max_mesas': 4})
-    
-    # Debería rebotar con un error 400 (Bad Request)
+
     assert respuesta.status_code == 400
-    
     datos = respuesta.get_json()
     assert datos['error'] == "Faltan jugadores"
 
@@ -52,72 +66,60 @@ def test_api_iniciar_torneo_sin_jugadores(client):
 # TEST 4: Probar que un jugador se borre correctamente
 def test_api_quitar_jugador(client):
     estado_global['jugadores'] = ["JULIAN1", "EMI", "LEO"]
-    
-    # Simulamos que lo borramos desde el admin
+
     respuesta = client.post('/api/quitar_jugador', json={'jugador': 'EMI'})
-    
+
     assert respuesta.status_code == 200
     assert "EMI" not in estado_global['jugadores']
     assert "JULIAN1" in estado_global['jugadores']
     assert len(estado_global['jugadores']) == 2
 
+
 # TEST 5: Probar la lógica del Podio Final y el orden de posiciones
-from app import calcular_posiciones
 def test_calcular_posiciones():
-    # Simulamos un mini torneo ya jugado
     fixture_simulado = [
         {
             'partidos': [
-                # ADRIAN gana 2-0 (2 victorias, 2 sets) - ¡Líder!
                 {'jugador1': 'ADRIAN', 'jugador2': 'GABI', 'ganador': 'ADRIAN', 'res1': 2, 'res2': 0},
-                # LUIGGI gana 2-1 (1 victoria, 2 sets) - Segundo
                 {'jugador1': 'LUIGGI', 'jugador2': 'MIGUEL', 'ganador': 'LUIGGI', 'res1': 2, 'res2': 1}
             ]
         },
         {
             'partidos': [
-                # ADRIAN vuelve a ganar 2-0
                 {'jugador1': 'ADRIAN', 'jugador2': 'LUIGGI', 'ganador': 'ADRIAN', 'res1': 2, 'res2': 0}
             ]
         }
     ]
-    
+
     podio = calcular_posiciones(fixture_simulado)
-    
-    # Verificamos que el sistema detecte a ADRIAN como el campeón absoluto
+
     assert podio[0]['jugador'] == 'ADRIAN'
     assert podio[0]['stats']['victorias'] == 2
     assert podio[0]['stats']['sets_favor'] == 4
-    
-    # LUIGGI debería estar segundo con 1 victoria y 2 sets a favor
+
     assert podio[1]['jugador'] == 'LUIGGI'
     assert podio[1]['stats']['victorias'] == 1
     assert podio[1]['stats']['sets_favor'] == 2
 
-    # TEST 6: Validación de Justicia Deportiva (Todos contra todos, sin repeticiones)
+
+# TEST 6: Validación de Justicia Deportiva (Todos contra todos, sin repeticiones)
 def test_fixture_justicia_deportiva():
-    # Usamos 6 jugadores reales para tener matemáticas exactas
     jugadores = ["JULIAN1", "ADRIAN", "EMI", "LEO", "LUIGGI", "SANTI"]
     fixture = generar_fixture_perfecto(jugadores, max_mesas=4)
-    
+
     partidos_jugados = {j: [] for j in jugadores}
     enfrentamientos_unicos = set()
-    
+
     for ronda in fixture:
         for p in ronda['partidos']:
             j1, j2 = p['jugador1'], p['jugador2']
             partidos_jugados[j1].append(j2)
             partidos_jugados[j2].append(j1)
-            
-            # Guardamos el cruce ordenado alfabéticamente para que A vs B sea igual a B vs A
-            cruce = tuple(sorted([j1, j2]))
-            enfrentamientos_unicos.add(cruce)
-            
-    # 1. EQUIDAD: Si hay 6 jugadores, TODOS deben jugar exactamente 5 partidos.
+            enfrentamientos_unicos.add(tuple(sorted([j1, j2])))
+
     for j in jugadores:
         assert len(partidos_jugados[j]) == 5, f"Injusticia: {j} jugó {len(partidos_jugados[j])} partidos en vez de 5."
-        
-    # 2. SIN REPETICIONES: Las combinaciones matemáticas de 6 jugadores son exactamente 15 cruces únicos.
+
     assert len(enfrentamientos_unicos) == 15, "Error: Hay cruces repetidos o jugadores que no se enfrentaron."
 
 
@@ -125,66 +127,360 @@ def test_fixture_justicia_deportiva():
 def test_fixture_rotacion_mesas():
     jugadores = ["JULIAN1", "ADRIAN", "EMI", "LEO", "LUIGGI", "SANTI"]
     fixture = generar_fixture_perfecto(jugadores, max_mesas=3)
-    
+
     mesas_por_jugador = {j: set() for j in jugadores}
-    
+
     for ronda in fixture:
         for p in ronda['partidos']:
             mesas_por_jugador[p['jugador1']].add(p['mesa'])
             mesas_por_jugador[p['jugador2']].add(p['mesa'])
-            
-    # Verificamos que ningún jugador haya quedado "anclado" a la misma mesa todo el torneo
+
     for j, mesas in mesas_por_jugador.items():
         assert len(mesas) > 1, f"Alerta de monotonía: {j} jugó todos sus partidos en la Mesa {list(mesas)[0]}."
 
 
 # TEST 8: Supervivencia a falta de datos (Avanzar sin cargar puntajes)
 def test_avanzar_torneo_vacio(client):
-    # Iniciamos el torneo limpio
     estado_global['jugadores'] = ["JULIAN1", "ADRIAN", "EMI", "LEO"]
     client.post('/api/iniciar', json={'max_mesas': 2})
-    
+
     cantidad_rondas = len(estado_global['fixture'])
-    
-    # Simulamos al admin apretando "Avanzar Ronda" a lo loco sin cargar un solo set
+
     for _ in range(cantidad_rondas):
         respuesta = client.post('/api/avanzar')
         assert respuesta.status_code == 200
-        
-    # El sistema debe haber pasado a "finalizado" sin crashear por valores nulos (None)
+
     assert estado_global['estado'] == 'finalizado'
-    
-    # Y el podio debe haberse generado igual (seguramente todos con 0 victorias y 0 sets, pero sin errores)
+    assert estado_global['hay_resultados'] is False
     assert len(estado_global['posiciones']) == 4
     assert estado_global['posiciones'][0]['stats']['victorias'] == 0
 
 
-    # TEST 9: Caso complejo de estrés - 8 Jugadores en solo 3 Mesas
+# TEST 9: Verificar que no haya URLs externas ni referencias de audio en los templates
+def test_no_external_links_in_templates():
+    template_dir = 'templates'
+    url_pattern = re.compile(r'https?://[^\s<>"]+')
+
+    for filename in os.listdir(template_dir):
+        if filename.endswith('.html'):
+            path = os.path.join(template_dir, filename)
+            with open(path, 'r', encoding='utf-8') as f:
+                content = f.read()
+                for match in url_pattern.findall(content):
+                    if '${' in match:
+                        continue
+                    assert False, f"URL externa detectada en {filename}: {match}"
+                assert '<audio' not in content.lower(), f"Elemento <audio> encontrado en {filename}"
+                assert '/static/sfx/' not in content, f"Referencia a /static/sfx/ encontrada en {filename}"
+
+
+# TEST 10: Caso complejo de estrés - 8 Jugadores en solo 3 Mesas
 def test_fixture_8_jugadores_3_mesas():
-    # Usamos 8 jugadores
     jugadores = ["J1", "J2", "J3", "J4", "J5", "J6", "J7", "J8"]
     fixture = generar_fixture_perfecto(jugadores, max_mesas=3)
-    
+
     partidos_jugados = {j: [] for j in jugadores}
     enfrentamientos_unicos = set()
-    
+
     for ronda in fixture:
-        # 1. RESTRICCIÓN DE ESPACIO: Nunca, bajo ninguna circunstancia, puede haber más de 3 mesas activas.
         assert len(ronda['partidos']) <= 3, f"Error de capacidad: La ronda {ronda['numero']} tiene {len(ronda['partidos'])} mesas."
-        
-        # 2. BANCA FORZADA: Si el máximo de mesas es 3 (6 jugadores), SIEMPRE deben descansar mínimo 2.
         assert len(ronda['descansan']) >= 2, f"Error de banca: En la ronda {ronda['numero']} descansan menos de 2 personas."
-        
+
         for p in ronda['partidos']:
             j1, j2 = p['jugador1'], p['jugador2']
             partidos_jugados[j1].append(j2)
             partidos_jugados[j2].append(j1)
-            cruce = tuple(sorted([j1, j2]))
-            enfrentamientos_unicos.add(cruce)
-            
-    # 3. JUSTICIA TOTAL: Cada jugador de los 8 debe jugar exactamente contra los otros 7.
+            enfrentamientos_unicos.add(tuple(sorted([j1, j2])))
+
     for j in jugadores:
         assert len(partidos_jugados[j]) == 7, f"Injusticia: {j} jugó {len(partidos_jugados[j])} partidos en vez de 7."
-        
-    # 4. MATEMÁTICA PURA: La combinatoria de 8 personas cruzándose una vez es exactamente 28 partidos únicos.
+
     assert len(enfrentamientos_unicos) == 28, f"Faltan o sobran partidos: Hay {len(enfrentamientos_unicos)} en lugar de 28."
+
+
+# TEST 11: Guardar resultados (ganador, empate y borrado parcial)
+def test_api_guardar_resultado(client):
+    estado_global['jugadores'] = ["ADRIAN", "EMI", "LEO", "GABI"]
+    client.post('/api/iniciar', json={'max_mesas': 2})
+
+    partido = estado_global['ronda_actual']['partidos'][0]
+    mesa = partido['mesa']
+
+    res = client.post('/api/guardar_resultado', json={'mesa': mesa, 'res1': 2, 'res2': 1})
+    assert res.status_code == 200
+    assert partido['ganador'] == partido['jugador1']
+    assert estado_global['hay_resultados'] is True
+
+    client.post('/api/guardar_resultado', json={'mesa': mesa, 'res1': 1, 'res2': 1})
+    assert partido['ganador'] is None
+
+    client.post('/api/guardar_resultado', json={'mesa': mesa, 'res1': '', 'res2': ''})
+    assert partido['ganador'] is None
+    assert estado_global['hay_resultados'] is False
+
+
+# TEST 12: Retroceder ronda durante el torneo y desde finalizado
+def test_api_retroceder_ronda(client):
+    estado_global['jugadores'] = ["ADRIAN", "EMI", "LEO", "GABI"]
+    client.post('/api/iniciar', json={'max_mesas': 2})
+    total_rondas = len(estado_global['fixture'])
+
+    client.post('/api/retroceder')
+    assert estado_global['ronda_actual_idx'] == 0
+
+    client.post('/api/avanzar')
+    assert estado_global['ronda_actual_idx'] == 1
+    client.post('/api/retroceder')
+    assert estado_global['ronda_actual_idx'] == 0
+    assert estado_global['ronda_actual'] == estado_global['fixture'][0]
+
+    for _ in range(total_rondas):
+        client.post('/api/avanzar')
+    assert estado_global['estado'] == 'finalizado'
+
+    client.post('/api/retroceder')
+    assert estado_global['estado'] == 'jugando'
+    assert estado_global['ronda_actual_idx'] == total_rondas - 1
+    assert estado_global['proxima_ronda'] is None
+
+
+# TEST 13: Volver al lobby conserva la lista de jugadores
+def test_api_volver_lobby(client):
+    estado_global['jugadores'] = ["ADRIAN", "EMI"]
+    client.post('/api/iniciar', json={'max_mesas': 1})
+    assert estado_global['estado'] == 'jugando'
+
+    res = client.post('/api/volver_lobby')
+    assert res.status_code == 200
+    assert estado_global['estado'] == 'setup'
+    assert estado_global['jugadores'] == ["ADRIAN", "EMI"]
+
+
+# TEST 14: Proyector Smart (subida con nombre raro, reemplazo, limpieza y rechazo de extensión)
+def test_api_cast_y_stop_cast(client):
+    estado_global['jugadores'] = ["ADRIAN", "EMI"]
+    client.post('/api/iniciar', json={'max_mesas': 1})
+
+    bad = client.post('/api/cast', data={'file': (io.BytesIO(b'abc'), 'malware.exe')}, content_type='multipart/form-data')
+    assert bad.status_code == 400
+
+    res1 = client.post('/api/cast', data={'file': (io.BytesIO(b'\x89PNG\r\n'), 'foto ñ 🔥.png')}, content_type='multipart/form-data')
+    assert res1.status_code == 200
+    assert estado_global['estado'] == 'casting'
+    assert estado_global['estado_anterior'] == 'jugando'
+    assert estado_global['cast_type'] == 'image'
+    archivo1 = os.path.join(UPLOAD_FOLDER, os.path.basename(estado_global['cast_url']))
+    assert os.path.exists(archivo1)
+
+    res2 = client.post('/api/cast', data={'file': (io.BytesIO(b'video-bytes'), 'clip.mp4')}, content_type='multipart/form-data')
+    assert res2.status_code == 200
+    assert estado_global['cast_type'] == 'video'
+    archivo2 = os.path.join(UPLOAD_FOLDER, os.path.basename(estado_global['cast_url']))
+    assert not os.path.exists(archivo1)
+    assert os.path.exists(archivo2)
+
+    stop = client.post('/api/stop_cast')
+    assert stop.status_code == 200
+    assert estado_global['estado'] == 'jugando'
+    assert estado_global['cast_url'] == ''
+    assert not os.path.exists(archivo2)
+
+
+# TEST 15: Persistencia en disco (guardar y restaurar estado JSON)
+def test_persistencia_estado_json(client, tmp_path):
+    ruta_estado = str(tmp_path / "estado_test.json")
+    estado_global['jugadores'] = ["ADRIAN", "EMI", "LEO"]
+    client.post('/api/iniciar', json={'max_mesas': 1})
+    client.post('/api/ticker', json={'ticker': 'FINAL EN VIVO'})
+
+    guardar_estado(ruta=ruta_estado)
+    fixture_esperado = estado_global['fixture']
+
+    estado_global.clear()
+    estado_global.update(crear_estado_inicial())
+    assert estado_global['jugadores'] == []
+
+    assert cargar_estado(ruta=ruta_estado) is True
+    assert estado_global['estado'] == 'jugando'
+    assert estado_global['jugadores'] == ["ADRIAN", "EMI", "LEO"]
+    assert estado_global['ticker_msg'] == 'FINAL EN VIVO'
+    assert estado_global['fixture'] == fixture_esperado
+
+
+# TEST 16: Descansos equitativos ronda a ronda y sin descansos consecutivos evitables
+@pytest.mark.parametrize(
+    "num_jugadores,max_mesas,max_rachas_extra",
+    [
+        (5, 2, 0),
+        (6, 2, 0),
+        (7, 2, 2),  # 21 partidos en 11 rondas: la ronda final de 1 mesa obliga por palomar >= 1 descanso seguido
+        (7, 3, 0),
+        (8, 3, 0),
+        (9, 3, 0),
+        (10, 4, 0),
+    ],
+)
+def test_descansos_equitativos(num_jugadores, max_mesas, max_rachas_extra):
+    jugadores = [f"J{i}" for i in range(1, num_jugadores + 1)]
+    fixture = generar_fixture_perfecto(jugadores, max_mesas=max_mesas)
+
+    descansos = {j: 0 for j in jugadores}
+    racha = {j: 0 for j in jugadores}
+    rachas_extra = 0
+    cruces = []
+
+    for ronda in fixture:
+        for p in ronda['partidos']:
+            cruces.append(tuple(sorted([p['jugador1'], p['jugador2']])))
+
+        desc_set = set(ronda['descansan'])
+        for j in jugadores:
+            if j in desc_set:
+                descansos[j] += 1
+                racha[j] += 1
+                if racha[j] > 1:
+                    rachas_extra += (racha[j] - 1)
+            else:
+                racha[j] = 0
+
+        # En todo momento la diferencia de descansos acumulados entre jugadores es como máximo 1
+        assert max(descansos.values()) - min(descansos.values()) <= 1, (
+            f"Desequilibrio de descansos en ronda {ronda['numero']}: {descansos}"
+        )
+
+    assert rachas_extra <= max_rachas_extra, (
+        f"Demasiados descansos consecutivos ({rachas_extra} > {max_rachas_extra}) en {num_jugadores}J/{max_mesas}M"
+    )
+
+    # Todos los cruces únicos completos y mismo total de descansos al final de la vuelta
+    esperados = num_jugadores * (num_jugadores - 1) // 2
+    assert len(cruces) == esperados
+    assert len(set(cruces)) == esperados
+    assert max(descansos.values()) == min(descansos.values())
+
+
+# TEST 17: Fin de vuelta libre permite nueva vuelta con /api/avanzar (cámara), pero con podio lo protege
+def test_fin_vuelta_libre_y_nueva_vuelta(client):
+    estado_global['jugadores'] = ["ADRIAN", "EMI", "LEO", "GABI"]
+    client.post('/api/iniciar', json={'max_mesas': 2})
+
+    # Completamos la vuelta sin cargar resultados
+    for _ in range(len(estado_global['fixture'])):
+        client.post('/api/avanzar')
+    assert estado_global['estado'] == 'finalizado'
+    assert estado_global['hay_resultados'] is False
+    assert estado_global['numero_vuelta'] == 1
+
+    # Un nuevo /api/avanzar (ej. cámara) arranca automáticamente la vuelta 2
+    client.post('/api/avanzar')
+    assert estado_global['estado'] == 'jugando'
+    assert estado_global['numero_vuelta'] == 2
+    assert estado_global['ronda_actual_idx'] == 0
+
+    # Si cargamos al menos un resultado, el podio final NO se borra con /api/avanzar
+    mesa = estado_global['ronda_actual']['partidos'][0]['mesa']
+    client.post('/api/guardar_resultado', json={'mesa': mesa, 'res1': 2, 'res2': 0})
+    for _ in range(len(estado_global['fixture'])):
+        client.post('/api/avanzar')
+    assert estado_global['estado'] == 'finalizado'
+    assert estado_global['hay_resultados'] is True
+
+    client.post('/api/avanzar')
+    assert estado_global['estado'] == 'finalizado'
+    assert estado_global['numero_vuelta'] == 2
+
+    # Pero el botón explícito /api/nueva_vuelta sí arranca la vuelta 3
+    res = client.post('/api/nueva_vuelta')
+    assert res.status_code == 200
+    assert estado_global['estado'] == 'jugando'
+    assert estado_global['numero_vuelta'] == 3
+    assert estado_global['hay_resultados'] is False
+
+
+# TEST 18: Sumar un jugador en vivo no rompe el ciclo ni repite cruces ya jugados
+def test_sumar_jugador_en_vivo_sin_repetir_cruces(client):
+    estado_global['jugadores'] = ["A", "B", "C", "D"]
+    client.post('/api/iniciar', json={'max_mesas': 2})
+
+    # Avanzamos a ronda 2 (ronda 1 ya jugada, ronda 2 en curso)
+    client.post('/api/avanzar')
+    ronda1_antes = [dict(p) for p in estado_global['fixture'][0]['partidos']]
+    ronda2_antes = [dict(p) for p in estado_global['fixture'][1]['partidos']]
+
+    # Llega E tarde con apodo
+    res = client.post('/api/agregar_jugador', json={'jugador': 'E', 'apodo': 'El Tarde'})
+    assert res.status_code == 200
+    assert "E" in estado_global['jugadores']
+    assert estado_global['apodos']['E'] == 'El Tarde'
+
+    # Las rondas ya jugadas y la actual conservan sus partidos intactos
+    assert estado_global['fixture'][0]['partidos'] == ronda1_antes
+    assert estado_global['fixture'][1]['partidos'] == ronda2_antes
+    assert "E" in estado_global['ronda_actual']['descansan']
+
+    # El recién llegado debe entrar a jugar inmediatamente en la ronda siguiente
+    prox_jugadores = {
+        j for p in estado_global['fixture'][2]['partidos'] for j in (p['jugador1'], p['jugador2'])
+    }
+    assert "E" in prox_jugadores
+
+    # En todo el fixture completo: cero repeticiones y los 10 cruces únicos de 5 jugadores completos
+    todos_cruces = [
+        tuple(sorted([p['jugador1'], p['jugador2']]))
+        for ronda in estado_global['fixture']
+        for p in ronda['partidos']
+    ]
+    assert len(todos_cruces) == len(set(todos_cruces)), "Se repitió un cruce tras sumar jugador en vivo"
+    assert len(todos_cruces) == 10, f"Debían quedar 10 cruces totales para 5 jugadores, quedaron {len(todos_cruces)}"
+
+
+# TEST 19: Retirar un jugador en vivo limpia rondas futuras sin romper las pasadas
+def test_retirar_jugador_en_vivo(client):
+    estado_global['jugadores'] = ["A", "B", "C", "D", "E"]
+    client.post('/api/iniciar', json={'max_mesas': 2})
+    client.post('/api/avanzar')
+
+    res = client.post('/api/retirar_en_juego', json={'jugador': 'E'})
+    assert res.status_code == 200
+    assert "E" not in estado_global['jugadores']
+
+    # E no aparece en ninguna ronda futura
+    for ronda in estado_global['fixture'][estado_global['ronda_actual_idx'] + 1:]:
+        assert "E" not in ronda['descansan']
+        for p in ronda['partidos']:
+            assert "E" not in (p['jugador1'], p['jugador2'])
+
+    # Ningún cruce se repite y los 4 restantes completan sus 6 cruces entre sí
+    cruces = [
+        tuple(sorted([p['jugador1'], p['jugador2']]))
+        for ronda in estado_global['fixture']
+        for p in ronda['partidos']
+    ]
+    assert len(cruces) == len(set(cruces))
+    cruces_restantes = {c for c in cruces if 'E' not in c}
+    assert len(cruces_restantes) == 6
+
+    # No permite bajar de 2 jugadores activos
+    client.post('/api/retirar_en_juego', json={'jugador': 'D'})
+    client.post('/api/retirar_en_juego', json={'jugador': 'C'})
+    bad = client.post('/api/retirar_en_juego', json={'jugador': 'B'})
+    assert bad.status_code == 400
+
+
+# TEST 20: Catálogo editable de habituales y apodos + persistencia en jugadores.json
+def test_habituales_y_apodos(client, tmp_path):
+    res = client.post('/api/habituales/guardar', json={'jugador': 'marcos', 'apodo': 'El Zurdo'})
+    assert res.status_code == 200
+    assert estado_global['habituales']['MARCOS'] == 'El Zurdo'
+    assert estado_global['apodos']['MARCOS'] == 'El Zurdo'
+
+    # Persistencia en disco
+    ruta = str(tmp_path / "jugadores_test.json")
+    guardar_habituales(estado_global['habituales'], ruta=ruta)
+    cargados = cargar_habituales(ruta=ruta)
+    assert cargados['MARCOS'] == 'El Zurdo'
+
+    # Eliminación de habitual
+    res_del = client.post('/api/habituales/eliminar', json={'jugador': 'MARCOS'})
+    assert res_del.status_code == 200
+    assert 'MARCOS' not in estado_global['habituales']

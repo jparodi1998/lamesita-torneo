@@ -56,7 +56,7 @@ while True:
         elif tiempo_actual - tiempo_que_tapo >= 2.0:
             print("⏩ ¡2 SEGUNDOS CUMPLIDOS! Avanzando de ronda...")
             try:
-                requests.post('http://127.0.0.1:5000/api/cambiar_ronda', json={'dir': 'sig'})
+                requests.post('http://127.0.0.1:5050/api/avanzar')
                 print("✅ Orden enviada al tablero con éxito.")
             except Exception as e:
                 print("❌ Error: Asegurate de que el servidor (app.py) esté abierto.")

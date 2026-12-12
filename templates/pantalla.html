@@ -3,166 +3,206 @@
 <head>
     <meta charset="UTF-8">
     <title>LA MESITA - Arena Principal</title>
-    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@700;900&display=swap" rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    <script src="/static/js/qrious.min.js"></script>
     <style>
-        :root { --bg-arena: #050811; --accent-cyan: #00f0ff; --accent-red: #ff0055; --accent-gold: #ffaa00; --text-main: #ffffff; }
-        
-        body { 
-            margin: 0; 
-            padding: 30px 40px 0 40px; 
-            background-color: var(--bg-arena); 
+        :root { --bg-arena: #050811; --accent-cyan: #00f0ff; --accent-red: #ff0055; --accent-gold: #ffaa00; --accent-green: #00ff66; --text-main: #ffffff; }
+
+        body {
+            margin: 0;
+            padding: 30px 40px 0 40px;
+            background-color: var(--bg-arena);
             /* Cuadrícula Arcade Estática (Costo de CPU: 0%) */
-            background-image: 
+            background-image:
                 linear-gradient(rgba(0, 240, 255, 0.05) 1px, transparent 1px),
                 linear-gradient(90deg, rgba(0, 240, 255, 0.05) 1px, transparent 1px);
             background-size: 40px 40px;
-            color: var(--text-main); 
-            font-family: 'Inter', sans-serif; 
-            height: 100vh; 
-            box-sizing: border-box; 
-            display: flex; 
-            flex-direction: column; 
-            overflow: hidden; 
+            color: var(--text-main);
+            font-family: 'Chakra Petch', 'Orbitron', 'Roboto Mono', monospace;
+            height: 100vh;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
         }
 
-        header { 
-            display: flex; 
-            justify-content: space-between; 
-            align-items: center; 
-            border-bottom: 2px solid var(--accent-cyan); 
-            padding-bottom: 15px; 
-            margin-bottom: 15px; 
-            z-index: 10; 
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--accent-cyan);
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+            z-index: 10;
         }
-        .wifi-info { 
-            margin-top: 15px; 
-            padding-top: 15px; 
-            border-top: 1px dashed var(--accent-cyan); 
-            font-family: 'Chakra Petch', sans-serif; 
-            font-size: 1.3rem; 
-            color: #ccc; 
-            text-align: center; 
+        .wifi-info {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px dashed var(--accent-cyan);
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: 1.3rem;
+            color: #ccc;
+            text-align: center;
             line-height: 1.6;
         }
-        .wifi-info .resalto { 
-            color: var(--accent-gold); 
-            font-weight: 900; 
-            letter-spacing: 2px; 
+        .wifi-info .resalto {
+            color: var(--accent-gold);
+            font-weight: 900;
+            letter-spacing: 2px;
         }
         .logo-container { display: flex; align-items: center; gap: 20px; }
         .club-logo { width: 90px; height: auto; object-fit: contain; }
-        
+
         h1 { font-family: 'Chakra Petch', sans-serif; font-size: 3rem; margin: 0; letter-spacing: 4px; text-transform: uppercase; color: var(--accent-cyan); text-shadow: 0 0 10px rgba(0, 240, 255, 0.3); }
-        
+
         #reloj-digital { font-family: 'Chakra Petch', sans-serif; font-size: 2.2rem; color: var(--accent-cyan); letter-spacing: 2px; background: #111; border: 1px solid var(--accent-cyan); padding: 8px 18px; border-radius: 8px; display: flex; align-items: center; }
-        
+
         /* Animación ultra liviana del punto rojo */
         .live-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--accent-red); margin-right: 12px; animation: blink 1.5s infinite steps(2); }
         @keyframes blink { 0% { opacity: 1; } 100% { opacity: 0; } }
 
         #pantalla-setup { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 40px; }
         .qr-gigante { background: rgba(17, 17, 17, 0.9); border: 2px solid var(--accent-cyan); padding: 20px; border-radius: 16px; text-align: center; }
-        .qr-url { font-family: 'Chakra Petch'; font-size: 1.5rem; color: var(--accent-cyan); margin-top: 15px; font-weight: bold; letter-spacing: 2px; }
-        
+        .qr-url { font-family: 'Chakra Petch', sans-serif; font-size: 1.5rem; color: var(--accent-cyan); margin-top: 15px; font-weight: bold; letter-spacing: 2px; }
+
         #roster-preview { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; max-width: 80%; }
-        /* Efecto pop-in rápido al agregar jugadores (Liviano) */
-        .roster-tag { background: rgba(17, 17, 17, 0.9); border: 1px solid var(--accent-cyan); color: #fff; padding: 10px 25px; border-radius: 8px; font-family: 'Chakra Petch'; font-size: 1.5rem; font-weight: bold; text-transform: uppercase; animation: popIn 0.3s ease-out; }
+        .roster-tag { background: rgba(17, 17, 17, 0.9); border: 1px solid var(--accent-cyan); color: #fff; padding: 10px 25px; border-radius: 8px; font-family: 'Chakra Petch', sans-serif; font-size: 1.5rem; font-weight: bold; text-transform: uppercase; animation: popIn 0.3s ease-out; }
         @keyframes popIn { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 
         #pantalla-juego { display: none; flex: 1; flex-direction: column; }
         .sub-header { display: flex; justify-content: center; align-items: center; margin-bottom: 10px; }
         #ronda-titulo { font-family: 'Chakra Petch', sans-serif; font-size: 3.2rem; font-weight: 700; text-transform: uppercase; letter-spacing: 4px; color: var(--accent-red); }
-        
+
         #contenedor-principal { flex: 1; display: flex; flex-direction: column; overflow-y: auto; padding-right: 10px; }
         .arena-principal { width: 100%; display: grid; grid-template-columns: 1fr; gap: 22px; margin: auto 0; }
-        
-        /* Entrada en cascada acelerada por hardware (translateX es gratis para el procesador) */
+
+        /* Entrada en cascada acelerada por hardware */
         .mesa-card { background: rgba(12, 16, 29, 0.9); border: 2px solid var(--accent-cyan); border-radius: 16px; padding: 30px; display: flex; flex-direction: column; justify-content: center; position: relative; min-height: 120px; opacity: 0; transform: translateX(-30px); animation: slideIn 0.4s cubic-bezier(0.25, 1, 0.5, 1) forwards; }
         .mesa-card:nth-child(1) { animation-delay: 0.1s; }
         .mesa-card:nth-child(2) { animation-delay: 0.2s; }
         .mesa-card:nth-child(3) { animation-delay: 0.3s; }
         .mesa-card:nth-child(4) { animation-delay: 0.4s; }
+        .mesa-card.sin-animacion { opacity: 1; transform: none; animation: none; }
+        .mesa-card.mesa-terminada { border-color: var(--accent-green); background: rgba(8, 24, 18, 0.92); }
         @keyframes slideIn { to { opacity: 1; transform: translateX(0); } }
 
-        .mesa-badge { 
-            position: absolute; 
-            top: -20px; 
-            left: 30px; 
-            background: var(--accent-cyan); 
-            color: #000; 
-            font-family: 'Chakra Petch', sans-serif; 
-            font-weight: 900; 
-            padding: 6px 30px; 
-            font-size: 1.8rem; 
-            letter-spacing: 2px; 
+        .mesa-badge {
+            position: absolute;
+            top: -20px;
+            left: 30px;
+            background: var(--accent-cyan);
+            color: #000;
+            font-family: 'Chakra Petch', sans-serif;
+            font-weight: 900;
+            padding: 6px 30px;
+            font-size: 1.8rem;
+            letter-spacing: 2px;
         }
-        .enfrentamiento { 
-            display: flex; 
-            justify-content: space-between; 
-            align-items: center; 
-            margin-top: 10px; 
-            width: 100%; /* Evita que se pase del margen */
+        .mesa-terminada .mesa-badge { background: var(--accent-green); }
+
+        .terminado-badge {
+            position: absolute;
+            top: -18px;
+            right: 30px;
+            background: var(--accent-green);
+            color: #000;
+            font-family: 'Chakra Petch', sans-serif;
+            font-weight: 900;
+            padding: 5px 20px;
+            font-size: 1.25rem;
+            letter-spacing: 2px;
+            border-radius: 4px;
         }
-        .jugador-box { 
-            width: 42%; /* Un poquito más de aire para el "VS" */
-            min-width: 0; 
-            display: flex; 
-            flex-direction: column; 
-            justify-content: center; 
-            align-items: center; 
+
+        .enfrentamiento {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+            width: 100%;
         }
-        
-        .jugador-nombre { 
-            font-size: 4.2rem; /* Volvemos al tamaño base gigante */
-            font-weight: 900; 
-            white-space: nowrap; 
-            letter-spacing: 1px; 
-            font-style: italic; 
-            
-            /* LA MAGIA ANTI-CORTES */
-            width: 100%; 
-            max-width: 100%; 
-            text-align: center; 
-            padding: 0 5px; /* Margen para que la cursiva no choque */
+        .jugador-box {
+            width: 40%;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .jugador-nombre {
+            font-size: 4.2rem;
+            font-weight: 900;
+            white-space: nowrap;
+            letter-spacing: 1px;
+            font-style: italic;
+            width: 100%;
+            max-width: 100%;
+            text-align: center;
+            padding: 0 5px;
             box-sizing: border-box;
         }
-        .jugador-apodo { 
-            font-family: 'Chakra Petch', sans-serif; 
-            font-size: 1.4rem; 
-            color: var(--accent-gold); 
-            letter-spacing: 3px; 
-            text-transform: uppercase; 
-            margin-top: -5px; 
+        .jugador-nombre.ganador-nombre { color: var(--accent-green); }
+        .jugador-apodo {
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: 1.4rem;
+            color: var(--accent-gold);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-top: -5px;
         }
-        .vs { font-family: 'Chakra Petch', sans-serif; font-weight: 700; color: var(--accent-red); font-size: 2.2rem; }
-        
+        .vs { font-family: 'Chakra Petch', sans-serif; font-weight: 700; color: var(--accent-red); font-size: 2.2rem; text-align: center; }
+
+        .marcador-vivo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            background: rgba(0, 0, 0, 0.75);
+            border: 2px solid var(--accent-cyan);
+            border-radius: 12px;
+            padding: 8px 20px;
+            font-family: 'Chakra Petch', sans-serif;
+        }
+        .mesa-terminada .marcador-vivo { border-color: var(--accent-green); }
+        .score-num { font-size: 3.2rem; font-weight: 900; color: #fff; min-width: 38px; text-align: center; }
+        .score-num.score-ganador { color: var(--accent-green); }
+        .score-sep { font-size: 2.4rem; font-weight: 700; color: var(--accent-red); }
+
         /* Cortina Épica optimizada (Fade simple) */
         #flash-cortina { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 9999; background: var(--accent-red); display: flex; justify-content: center; align-items: center; pointer-events: none; opacity: 0; transition: opacity 0.3s ease; }
         #flash-cortina.activo { opacity: 1; }
-        .cartel-epico { font-family: 'Chakra Petch', sans-serif; font-size: 7rem; font-weight: 700; color: #ffffff; text-transform: uppercase; letter-spacing: 8px; transform: scale(0.8); transition: transform 0.3s ease; }
+        .cartel-epico { font-family: 'Chakra Petch', sans-serif; font-size: 7rem; font-weight: 700; color: #ffffff; text-transform: uppercase; letter-spacing: 8px; transform: scale(0.8); transition: transform 0.3s ease; text-align: center; }
         #flash-cortina.activo .cartel-epico { transform: scale(1); }
 
         footer { border-top: 2px solid #333; padding-top: 15px; margin-top: 20px; display: flex; flex-direction: column; align-items: center; font-size: 1.2rem; gap: 12px; }
         .tag-descanso { display: inline-flex; align-items: center; background: #111; border: 1px solid #444; color: #aaa; padding: 4px 14px; border-radius: 6px; font-family: 'Chakra Petch', sans-serif; font-weight: 700; margin: 0 6px; }
         #proxima-info { font-weight: 700; color: var(--accent-cyan); background: #111; padding: 10px 20px; border-radius: 8px; border: 1px solid var(--accent-cyan); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; }
         .mesa-proxima-tag { background: #222; padding: 4px 10px; border-radius: 4px; white-space: nowrap; font-family: 'Chakra Petch', sans-serif; }
-        
+
+        /* Pantalla Fin de Vuelta Libre */
+        .vuelta-libre-box {
+            background: rgba(12, 16, 29, 0.92);
+            border: 3px solid var(--accent-cyan);
+            border-radius: 20px;
+            padding: 45px 60px;
+            text-align: center;
+            max-width: 900px;
+        }
+        .vuelta-libre-sub { font-size: 2rem; color: #ddd; margin: 15px 0 30px 0; letter-spacing: 2px; }
+        .vuelta-libre-hint { font-size: 1.8rem; color: var(--accent-gold); font-weight: 900; letter-spacing: 2px; border-top: 1px dashed var(--accent-cyan); padding-top: 25px; }
+
         /* Ticker Animado Liviano (translate3d usa la GPU) */
         .ticker-wrap { width: 100vw; margin-left: -40px; background: #000; border-top: 2px solid var(--accent-cyan); border-bottom: 2px solid var(--accent-cyan); padding: 8px 0; overflow: hidden; margin-top: auto; z-index: 10; white-space: nowrap; }
         .ticker { display: inline-block; padding-left: 100%; font-family: 'Chakra Petch', sans-serif; color: var(--accent-cyan); font-weight: 700; font-size: 1.2rem; letter-spacing: 3px; text-transform: uppercase; animation: ticker-scroll 25s linear infinite; }
         @keyframes ticker-scroll { 0% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(-100%, 0, 0); } }
 
         #indicador-gesto { position: fixed; top: 100px; left: 50%; transform: translateX(-50%); background: #111; border: 2px solid var(--accent-cyan); padding: 10px 20px; border-radius: 8px; z-index: 10000; display: none; flex-direction: column; align-items: center; gap: 8px; }
-        #indicador-texto { font-family: 'Chakra Petch'; color: var(--accent-cyan); font-weight: bold; font-size: 1.2rem; letter-spacing: 2px; }
+        #indicador-texto { font-family: 'Chakra Petch', sans-serif; color: var(--accent-cyan); font-weight: bold; font-size: 1.2rem; letter-spacing: 2px; }
         #indicador-barra { width: 250px; height: 12px; background: #222; border-radius: 6px; overflow: hidden; }
         #indicador-progreso { width: 0%; height: 100%; background: var(--accent-red); transition: width 0.1s linear; }
     </style>
 </head>
 <body>
-    <audio id="sfx-nueva-ronda" src="https://assets.mixkit.co/sfx/preview/mixkit-sci-fi-interface-robot-click-3143.mp3" preload="auto"></audio>
-    <audio id="sfx-gesto-ok" src="https://assets.mixkit.co/sfx/preview/mixkit-software-interface-start-2574.mp3" preload="auto"></audio>
-
     <div id="indicador-gesto">
         <div id="indicador-texto">DETECTANDO GESTO...</div>
         <div id="indicador-barra"><div id="indicador-progreso"></div></div>
@@ -170,16 +210,14 @@
 
     <div id="flash-cortina"><div class="cartel-epico" id="texto-cortina">¡NUEVA RONDA!</div></div>
 
-  
-<!-- PANTALLA DE CASTING MÁXIMA PRIORIDAD -->
-<div id="pantalla-cast" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #000; z-index: 20000; justify-content: center; align-items: center;">
-    <img id="cast-img" style="width: 100vw; height: 100vh; display: none; object-fit: fill; margin: 0; padding: 0;">
-<!-- Agregamos 'muted' para que Chrome permita el autoplay -->
-<video id="cast-video" autoplay loop muted style="width: 100vw; height: 100vh; display: none; object-fit: fill; margin: 0; padding: 0;"></video>
-</div>
+    <!-- PANTALLA DE CASTING MÁXIMA PRIORIDAD (Mantiene relación de aspecto sin deformar) -->
+    <div id="pantalla-cast" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #000; z-index: 20000; justify-content: center; align-items: center;">
+        <img id="cast-img" alt="Proyección" style="width: 100vw; height: 100vh; display: none; object-fit: contain; margin: 0; padding: 0;">
+        <video id="cast-video" autoplay loop muted playsinline style="width: 100vw; height: 100vh; display: none; object-fit: contain; margin: 0; padding: 0;"></video>
+    </div>
+
     <header>
         <div class="logo-container">
-            <!-- Llamada al Logo de La Mesita -->
             <img src="/static/Logo-LMI.png" class="club-logo" alt="LMI" onerror="this.src=''; this.alt='LMI';">
             <h1>Arena</h1>
         </div>
@@ -190,13 +228,11 @@
         <div class="qr-gigante">
             <canvas id="qr-admin"></canvas>
             <div class="qr-url" id="qr-texto-url">ESCANEAR PARA ADMIN</div>
-            
-            <!-- PANEL DE WI-FI AÑADIDO -->
+
             <div class="wifi-info">
                 <div>RED: <span class="resalto">LAMESITA_ADMIN</span></div>
                 <div>PASS: <span class="resalto">mesita1234</span></div>
             </div>
-            
         </div>
         <div id="roster-preview"></div>
     </div>
@@ -212,73 +248,79 @@
         </footer>
     </div>
 
-    <!-- PANTALLA DE PODIO FINAL -->
-    <div id="pantalla-finalizado" style="display: none; height: 100vh; flex-direction: column; justify-content: center; align-items: center; background: #050505;">
-        <h1 style="color: #00ff66; font-size: 5rem; text-shadow: 0 0 20px #00ff66; margin-bottom: 50px; text-transform: uppercase;">🏆 POSICIONES FINALES 🏆</h1>
-        
-        <div id="podio-container" style="width: 100%; display: flex; flex-direction: column; align-items: center; gap: 20px;">
-            <!-- Acá la función de JS inyecta dinámicamente a los ganadores -->
-        </div>
+    <!-- PANTALLA DE PODIO FINAL / VUELTA COMPLETADA -->
+    <div id="pantalla-finalizado" style="display: none; flex: 1; flex-direction: column; justify-content: center; align-items: center;">
+        <h1 id="titulo-finalizado" style="color: #00ff66; font-size: 4.5rem; text-shadow: 0 0 20px #00ff66; margin-bottom: 40px; text-transform: uppercase;">🏆 POSICIONES FINALES 🏆</h1>
+
+        <div id="podio-container" style="width: 100%; display: flex; flex-direction: column; align-items: center; gap: 18px;"></div>
     </div>
 
     <!-- Ticker Animado (Acelerado por GPU) -->
     <div class="ticker-wrap"><div class="ticker" id="ticker-texto">CONECTANDO SISTEMA...</div></div>
 
-    <video id="webcam" autoplay muted style="display:none;"></video>
-
-
-    
-    
-
+    <video id="webcam" autoplay muted playsinline style="display:none;"></video>
 
     <script>
-// Diccionario de Apodos de La Mesita
-        // Nota: Asegurate de que la clave (lo que está a la izquierda) coincida exactamente 
-        // con el nombre (o el 'value' del select) que llega a la pantalla.
-        const APODOS = {
+        function escapeHtml(texto) {
+            return String(texto ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
 
-"JULIAN2": "La Promesa", // Por si manda el value "JULIAN2"
-"JULIAN1": "El Sueco",   // Por si manda el value "Julian1"
-"ADRIAN": "Pañalete",
-"LEO": "Lein",
-"EMI": "Mameluco",
-"LUIGGI": "El Presi",
-"GABI": "El Profe",
-"SANTI": "El Bacha",
-"MIGUEL": "Latigus",
-"PABLO": "Pelicorti"
-};
+        function calcularTamanioLetra(nombre) {
+            if (!nombre) return "4.2rem";
+            const len = nombre.length;
+            if (len <= 7) return "4.2rem";
+            if (len === 8) return "4.1rem";
+            if (len === 9) return "3.8rem";
+            if (len === 10) return "3.7rem";
+            if (len === 11) return "3.5rem";
+            return "3.3rem";
+        }
 
         function actualizarReloj() {
             const ahora = new Date();
-            document.getElementById('reloj-texto').innerText = 
+            document.getElementById('reloj-texto').innerText =
                 `${String(ahora.getHours()).padStart(2,'0')}:${String(ahora.getMinutes()).padStart(2,'0')}:${String(ahora.getSeconds()).padStart(2,'0')}`;
         }
-        setInterval(actualizarReloj, 1000); actualizarReloj();
+        setInterval(actualizarReloj, 1000);
+        actualizarReloj();
 
         let ultimoJsonString = "";
         let qrGenerado = false;
         let estadoActualStr = "";
-      
-        const sfxRonda = document.getElementById('sfx-nueva-ronda');
-        const sfxGesto = document.getElementById('sfx-gesto-ok');
+        let hayResultadosActual = false;
+        let ultimaClaveRonda = null;
+        let castUrlActual = "";
 
-        function mostrarCortinaEpica(numeroRonda) {
-            let cortina = document.getElementById('flash-cortina');
-            let textoCortina = document.getElementById('texto-cortina');
-            
-            sfxRonda.currentTime = 0;
-            sfxRonda.play().catch(e => console.log("Audio bloqueado inicialmente"));
+        function detenerVideoCast() {
+            const vid = document.getElementById('cast-video');
+            vid.pause();
+            if (vid.getAttribute('src')) {
+                vid.removeAttribute('src');
+                vid.load();
+            }
+            castUrlActual = "";
+        }
 
-            textoCortina.innerText = `RONDA ${numeroRonda}`;
+        function mostrarCortinaEpica(numeroRonda, numeroVuelta) {
+            const cortina = document.getElementById('flash-cortina');
+            const textoCortina = document.getElementById('texto-cortina');
+            textoCortina.innerText = (numeroVuelta > 1 && numeroRonda === 1)
+                ? `¡VUELTA ${numeroVuelta}!`
+                : `RONDA ${numeroRonda}`;
             cortina.classList.add('activo');
-            setTimeout(() => { cortina.classList.remove('activo'); }, 800); 
+            setTimeout(() => { cortina.classList.remove('activo'); }, 800);
         }
 
         function renderizarSetup(data) {
             document.getElementById('pantalla-setup').style.display = 'flex';
             document.getElementById('pantalla-juego').style.display = 'none';
-            
+            document.getElementById('pantalla-finalizado').style.display = 'none';
+
             if (!qrGenerado && data.ip_local) {
                 let adminUrl = `http://${data.ip_local}:5050/admin`;
                 new QRious({ element: document.getElementById('qr-admin'), value: adminUrl, size: 250, background: '#ffffff', foreground: '#000000', padding: 10 });
@@ -286,56 +328,74 @@
                 qrGenerado = true;
             }
 
-            let rosterHtml = data.jugadores.map(j => `<div class="roster-tag">${j}</div>`).join('');
+            let rosterHtml = (data.jugadores || []).map(j => `<div class="roster-tag">${escapeHtml(j)}</div>`).join('');
             if (rosterHtml === "") rosterHtml = '<div style="color: #888; font-style: italic;">Esperando jugadores...</div>';
             document.getElementById('roster-preview').innerHTML = rosterHtml;
         }
 
-        function renderizarJuego(data) {
+        function renderizarJuego(data, animar) {
             document.getElementById('pantalla-setup').style.display = 'none';
             document.getElementById('pantalla-juego').style.display = 'flex';
-            
-            let numeroRondaHumano = (data.ronda_actual_idx !== undefined ? data.ronda_actual_idx + 1 : 1);
-            document.getElementById('ronda-titulo').innerText = `RONDA ${numeroRondaHumano}`;
+            document.getElementById('pantalla-finalizado').style.display = 'none';
 
-         
-            function calcularTamanioLetra(nombre) {
-                if (!nombre) return "4.2rem";
-                let len = nombre.length;
-                
-                // Hasta 7 caracteres (ej: ADRIAN), tamaño MÁXIMO
-                if (len <= 7) return "4.2rem"; 
-                
-                // Caída muy gradual para no perder impacto visual
-                if (len === 8) return "4.1rem"; // (MAMELUCO)
-                if (len === 9) return "3.8rem"; // (MARIANITO - Salto casi imperceptible desde 4.2)
-                if (len === 10) return "3.7rem"; // (PRESIDENTE)
-                if (len === 11) return "3.5rem"; 
-                if (len >= 12) return "3.3rem"; // (COSASRARASLE - Mucho más grande que el 2.4 anterior)
-                
-                return "3.2rem"; // Por las dudas
-            }
+            const numeroVuelta = data.numero_vuelta || 1;
+            const numeroRondaHumano = (data.ronda_actual_idx !== undefined ? data.ronda_actual_idx + 1 : 1);
+            const totalRondas = (data.fixture || []).length;
+            const prefijoVuelta = numeroVuelta > 1 ? `VUELTA ${numeroVuelta} · ` : "";
+            document.getElementById('ronda-titulo').innerText = totalRondas
+                ? `${prefijoVuelta}RONDA ${numeroRondaHumano} / ${totalRondas}`
+                : `${prefijoVuelta}RONDA ${numeroRondaHumano}`;
+
+            const apodos = data.apodos || {};
+            const claseAnim = animar ? "" : " sin-animacion";
+
             let htmlPartidos = '<div class="arena-principal">';
             if (data.ronda_actual && data.ronda_actual.partidos) {
                 data.ronda_actual.partidos.forEach(p => {
-                    let apodo1 = APODOS[p.jugador1] ? `<div class="jugador-apodo">"${APODOS[p.jugador1]}"</div>` : "";
-                    let apodo2 = APODOS[p.jugador2] ? `<div class="jugador-apodo">"${APODOS[p.jugador2]}"</div>` : "";
+                    const apodo1Txt = apodos[p.jugador1];
+                    const apodo2Txt = apodos[p.jugador2];
+                    const apodo1 = apodo1Txt ? `<div class="jugador-apodo">"${escapeHtml(apodo1Txt)}"</div>` : "";
+                    const apodo2 = apodo2Txt ? `<div class="jugador-apodo">"${escapeHtml(apodo2Txt)}"</div>` : "";
 
-                    // Calculamos el tamaño antes de inyectar el HTML
-                    let size1 = calcularTamanioLetra(p.jugador1);
-                    let size2 = calcularTamanioLetra(p.jugador2);
+                    const size1 = calcularTamanioLetra(p.jugador1);
+                    const size2 = calcularTamanioLetra(p.jugador2);
+
+                    const tieneRes1 = (p.res1 !== undefined && p.res1 !== null && p.res1 !== "");
+                    const tieneRes2 = (p.res2 !== undefined && p.res2 !== null && p.res2 !== "");
+                    const tieneScore = tieneRes1 || tieneRes2;
+                    const terminado = Boolean(p.ganador);
+
+                    const claseCard = `mesa-card${claseAnim}${terminado ? ' mesa-terminada' : ''}`;
+                    const claseJ1 = `jugador-nombre${p.ganador === p.jugador1 ? ' ganador-nombre' : ''}`;
+                    const claseJ2 = `jugador-nombre${p.ganador === p.jugador2 ? ' ganador-nombre' : ''}`;
+                    const badgeTerminado = terminado ? `<div class="terminado-badge">TERMINADO ✓</div>` : "";
+
+                    let centroHtml = `<div class="vs">VS</div>`;
+                    if (tieneScore) {
+                        const s1 = tieneRes1 ? escapeHtml(p.res1) : "-";
+                        const s2 = tieneRes2 ? escapeHtml(p.res2) : "-";
+                        const c1 = p.ganador === p.jugador1 ? " score-ganador" : "";
+                        const c2 = p.ganador === p.jugador2 ? " score-ganador" : "";
+                        centroHtml = `
+                            <div class="marcador-vivo">
+                                <span class="score-num${c1}">${s1}</span>
+                                <span class="score-sep">-</span>
+                                <span class="score-num${c2}">${s2}</span>
+                            </div>`;
+                    }
 
                     htmlPartidos += `
-                        <div class="mesa-card">
+                        <div class="${claseCard}">
                             <div class="mesa-badge">MESA ${p.mesa}</div>
+                            ${badgeTerminado}
                             <div class="enfrentamiento">
                                 <div class="jugador-box">
-                                    <div class="jugador-nombre" style="font-size: ${size1};">${p.jugador1}</div>
+                                    <div class="${claseJ1}" style="font-size: ${size1};">${escapeHtml(p.jugador1)}</div>
                                     ${apodo1}
                                 </div>
-                                <div class="vs">VS</div>
+                                ${centroHtml}
                                 <div class="jugador-box">
-                                    <div class="jugador-nombre" style="font-size: ${size2};">${p.jugador2}</div>
+                                    <div class="${claseJ2}" style="font-size: ${size2};">${escapeHtml(p.jugador2)}</div>
                                     ${apodo2}
                                 </div>
                             </div>
@@ -343,36 +403,84 @@
                 });
             }
             htmlPartidos += '</div>';
-            
+
             document.getElementById('contenedor-principal').innerHTML = htmlPartidos;
 
             // FOOTER (Banca Actual)
             if (data.ronda_actual) {
                 let descansan = data.ronda_actual.descansan;
-                let dTexto = (descansan && descansan.length > 0) ? descansan.map(j => `<span class="tag-descanso" style="color: #fff; border-color: var(--accent-gold); font-size: 1.3rem; padding: 6px 16px;">${j}</span>`).join('') : '<span style="color:#555;">NINGUNO</span>';
+                let dTexto = (descansan && descansan.length > 0)
+                    ? descansan.map(j => `<span class="tag-descanso" style="color: #fff; border-color: var(--accent-gold); font-size: 1.3rem; padding: 6px 16px;">${escapeHtml(j)}</span>`).join('')
+                    : '<span style="color:#555;">NINGUNO</span>';
                 document.getElementById('descansan-info').innerHTML = `<span style="font-weight: 900; color: var(--accent-gold); margin-right:10px; font-size: 1.4rem;">BANCA ACTUAL:</span> ${dTexto}`;
             }
-            
+
             // LÓGICA DE PRÓXIMA RONDA
             let proximaRonda = data.fixture ? data.fixture[data.ronda_actual_idx + 1] : null;
             document.getElementById('proxima-info').style.borderColor = '#333';
 
             if (proximaRonda && proximaRonda.partidos && proximaRonda.partidos.length > 0) {
-                let proxNum = data.ronda_actual_idx + 2; 
+                let proxNum = data.ronda_actual_idx + 2;
                 let prox = `<span style="color: #777;">PRÓXIMA RONDA (${proxNum}):</span> `;
-                
-                proximaRonda.partidos.forEach(p => { 
-                    prox += `<span class="mesa-proxima-tag" style="color: #999; border: 1px solid #333; background: #1a1a1a;">Mesa ${p.mesa}: ${p.jugador1} vs ${p.jugador2}</span>`; 
+
+                proximaRonda.partidos.forEach(p => {
+                    prox += `<span class="mesa-proxima-tag" style="color: #999; border: 1px solid #333; background: #1a1a1a;">Mesa ${p.mesa}: ${escapeHtml(p.jugador1)} vs ${escapeHtml(p.jugador2)}</span>`;
                 });
-                
+
                 let descansanProx = proximaRonda.descansan;
                 if (descansanProx && descansanProx.length > 0) {
                     prox += `<span style="margin-left: 15px; color: #666; font-weight: bold;">A LA BANCA:</span>`;
-                    prox += descansanProx.map(j => `<span class="tag-descanso" style="border-color: #333; color: #777; background: #111;">${j}</span>`).join('');
+                    prox += descansanProx.map(j => `<span class="tag-descanso" style="border-color: #333; color: #777; background: #111;">${escapeHtml(j)}</span>`).join('');
                 }
                 document.getElementById('proxima-info').innerHTML = prox;
             } else {
-                document.getElementById('proxima-info').innerHTML = `<span style="color: #444;">Última ronda del torneo</span>`;
+                document.getElementById('proxima-info').innerHTML = `<span style="color: #444;">Última ronda de la vuelta</span>`;
+            }
+        }
+
+        function renderizarFinalizado(data) {
+            document.getElementById('pantalla-cast').style.display = 'none';
+            detenerVideoCast();
+            document.getElementById('pantalla-setup').style.display = 'none';
+            document.getElementById('pantalla-juego').style.display = 'none';
+            document.getElementById('pantalla-finalizado').style.display = 'flex';
+
+            const titulo = document.getElementById('titulo-finalizado');
+            const contenedor = document.getElementById('podio-container');
+            const numeroVuelta = data.numero_vuelta || 1;
+
+            if (data.hay_resultados) {
+                titulo.style.color = '#00ff66';
+                titulo.style.textShadow = '0 0 20px #00ff66';
+                titulo.innerText = '🏆 POSICIONES FINALES 🏆';
+
+                let htmlPodio = "";
+                (data.posiciones || []).forEach((pos, idx) => {
+                    let corona = idx === 0 ? "👑" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : ""));
+                    let color = idx === 0 ? "#00ff66" : (idx === 1 ? "#00f0ff" : (idx === 2 ? "#ff0055" : "#fff"));
+                    let fontSize = idx === 0 ? "3.8rem" : (idx < 3 ? "2.8rem" : "2rem");
+                    let glow = idx === 0 ? `box-shadow: 0 0 30px ${color};` : "";
+
+                    htmlPodio += `
+                    <div style="background: #111; padding: 18px 40px; border-radius: 15px; border-left: 15px solid ${color}; display: flex; justify-content: space-between; align-items: center; width: 80%; max-width: 1000px; ${glow}">
+                        <span style="color: ${color}; font-size: ${fontSize}; font-weight: bold; text-transform: uppercase;">${idx + 1}. ${corona} ${escapeHtml(pos.jugador)}</span>
+                        <span style="color: #fff; font-size: 2.4rem; font-weight: bold;">${pos.stats.victorias} V <span style="font-size: 1.5rem; color: #888;">(${pos.stats.sets_favor} Sets)</span></span>
+                    </div>`;
+                });
+                contenedor.innerHTML = htmlPodio;
+            } else {
+                titulo.style.color = '#00f0ff';
+                titulo.style.textShadow = '0 0 20px #00f0ff';
+                titulo.innerText = numeroVuelta > 1
+                    ? `🎉 ¡VUELTA ${numeroVuelta} COMPLETADA! 🎉`
+                    : '🎉 ¡VUELTA COMPLETADA! 🎉';
+
+                const cantJugadores = (data.jugadores || []).length;
+                contenedor.innerHTML = `
+                    <div class="vuelta-libre-box">
+                        <div class="vuelta-libre-sub">Todos contra todos cumplido (${cantJugadores} jugadores)</div>
+                        <div class="vuelta-libre-hint">✋ CUBRÍ LA CÁMARA O TOCÁ "NUEVA VUELTA" PARA SEGUIR JUGANDO</div>
+                    </div>`;
             }
         }
 
@@ -382,9 +490,10 @@
                 let data = await res.json();
                 let nuevoJsonString = JSON.stringify(data);
 
-                if (nuevoJsonString === ultimoJsonString) return; 
+                if (nuevoJsonString === ultimoJsonString) return;
                 ultimoJsonString = nuevoJsonString;
 
+                hayResultadosActual = Boolean(data.hay_resultados);
                 document.getElementById('ticker-texto').innerText = data.ticker_msg || "¡BIENVENIDOS A LA MESITA ARENA!";
 
                 if (data.estado === 'casting') {
@@ -392,69 +501,58 @@
                     document.getElementById('pantalla-juego').style.display = 'none';
                     document.getElementById('pantalla-finalizado').style.display = 'none';
                     document.getElementById('pantalla-cast').style.display = 'flex';
-                    
+
                     let img = document.getElementById('cast-img');
                     let vid = document.getElementById('cast-video');
-                    
+
                     if (data.cast_type === 'image') {
-                        vid.style.display = 'none'; vid.pause();
-                        if (!img.src.includes(data.cast_url)) img.src = data.cast_url;
+                        vid.style.display = 'none';
+                        if (vid.getAttribute('src')) { vid.pause(); vid.removeAttribute('src'); vid.load(); }
+                        if (castUrlActual !== data.cast_url) {
+                            img.src = data.cast_url;
+                            castUrlActual = data.cast_url;
+                        }
                         img.style.display = 'block';
                     } else {
                         img.style.display = 'none';
-                        if (!vid.src.includes(data.cast_url)) { 
-                            vid.src = data.cast_url; 
-                            vid.load(); // <-- ESTO OBLIGA A CHROME A RECARGAR EL ARCHIVO Y DESTRABARLO
-                            vid.play().catch(e => console.log("Autoplay bloqueado:", e)); 
+                        if (castUrlActual !== data.cast_url) {
+                            vid.src = data.cast_url;
+                            castUrlActual = data.cast_url;
+                            vid.load();
+                            vid.play().catch(e => console.log("Autoplay bloqueado:", e));
                         }
                         vid.style.display = 'block';
                     }
                     estadoActualStr = 'casting';
-                
-                }else if (data.estado === 'finalizado') {
-                    document.getElementById('pantalla-cast').style.display = 'none';
-                    document.getElementById('cast-video').pause();
-                    document.getElementById('pantalla-setup').style.display = 'none';
-                    document.getElementById('pantalla-juego').style.display = 'none';
-                    document.getElementById('pantalla-finalizado').style.display = 'flex'; 
-                    
-                    let htmlPodio = "";
-                    if(data.posiciones) {
-                        data.posiciones.forEach((pos, idx) => {
-                            let corona = idx === 0 ? "👑" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : ""));
-                            let color = idx === 0 ? "#00ff66" : (idx === 1 ? "#00f0ff" : (idx === 2 ? "#ff0055" : "#fff"));
-                            let fontSize = idx === 0 ? "4rem" : (idx < 3 ? "3rem" : "2rem");
-                            let glow = idx === 0 ? `box-shadow: 0 0 30px ${color};` : "";
-                            
-                            htmlPodio += `
-                            <div style="background: #111; padding: 20px 40px; margin-bottom: 15px; border-radius: 15px; border-left: 15px solid ${color}; display: flex; justify-content: space-between; align-items: center; width: 80%; max-width: 1000px; ${glow}">
-                                <span style="color: ${color}; font-size: ${fontSize}; font-weight: bold; text-transform: uppercase;">${idx + 1}. ${corona} ${pos.jugador}</span>
-                                <span style="color: #fff; font-size: 2.5rem; font-weight: bold;">${pos.stats.victorias} V <span style="font-size: 1.5rem; color: #888;">(${pos.stats.sets_favor} Sets)</span></span>
-                            </div>`;
-                        });
-                    }
-                    document.getElementById('podio-container').innerHTML = htmlPodio;
+
+                } else if (data.estado === 'finalizado') {
+                    ultimaClaveRonda = null;
+                    renderizarFinalizado(data);
                     estadoActualStr = 'finalizado';
 
                 } else if (data.estado === 'setup') {
                     document.getElementById('pantalla-cast').style.display = 'none';
-                    document.getElementById('cast-video').pause(); 
-                    document.getElementById('pantalla-finalizado').style.display = 'none'; 
+                    detenerVideoCast();
+                    ultimaClaveRonda = null;
                     renderizarSetup(data);
                     estadoActualStr = 'setup';
 
                 } else {
                     document.getElementById('pantalla-cast').style.display = 'none';
-                    document.getElementById('cast-video').pause(); 
-                    document.getElementById('pantalla-finalizado').style.display = 'none'; 
-                    
-                    let numeroRondaHumano = (data.ronda_actual_idx !== undefined ? data.ronda_actual_idx + 1 : 1);
-                    
-                    if (estadoActualStr === 'setup' || (estadoActualStr === 'jugando' && !document.getElementById('ronda-titulo').innerText.includes(numeroRondaHumano))) {
-                        mostrarCortinaEpica(numeroRondaHumano);
-                        setTimeout(() => { renderizarJuego(data); }, 300);
+                    detenerVideoCast();
+
+                    const numeroVuelta = data.numero_vuelta || 1;
+                    const numeroRondaHumano = (data.ronda_actual_idx !== undefined ? data.ronda_actual_idx + 1 : 1);
+                    const claveRonda = `${numeroVuelta}-${numeroRondaHumano}`;
+                    const cambioDeRonda = (ultimaClaveRonda !== claveRonda);
+
+                    if (estadoActualStr === 'setup' || estadoActualStr === 'finalizado' || (estadoActualStr !== 'casting' && cambioDeRonda)) {
+                        ultimaClaveRonda = claveRonda;
+                        mostrarCortinaEpica(numeroRondaHumano, numeroVuelta);
+                        setTimeout(() => { renderizarJuego(data, true); }, 300);
                     } else {
-                        renderizarJuego(data); 
+                        ultimaClaveRonda = claveRonda;
+                        renderizarJuego(data, false);
                     }
                     estadoActualStr = 'jugando';
                 }
@@ -462,21 +560,40 @@
         }
 
         setInterval(loop, 1000);
+        loop();
 
-        let video = document.getElementById('webcam');
-        let canvas = document.createElement('canvas');
-        let ctx = canvas.getContext('2d');
-        
+        // --- DETECCIÓN ÓPTICA LIVIANA (Optimizada para hardware Pentium) ---
+        const video = document.getElementById('webcam');
+        const canvas = document.createElement('canvas');
+        canvas.width = 64;
+        canvas.height = 48;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const hudGesto = document.getElementById('indicador-gesto');
+        const hudTexto = document.getElementById('indicador-texto');
+        const hudProgreso = document.getElementById('indicador-progreso');
+
         let inicioOscuro = null;
         let cooldownCamara = false;
         const TIEMPO_REQUERIDO = 1000;
         const TIEMPO_COOLDOWN = 3000;
-        let framesOmitidos = 0; 
+        let framesOmitidos = 0;
 
-        navigator.mediaDevices.getUserMedia({ video: true }).then(stream => {
-            video.srcObject = stream;
-            requestAnimationFrame(chequearBrillo);
-        }).catch(err => console.error("Webcam bloqueada o no detectada.", err));
+        function resetearHudGesto() {
+            if (inicioOscuro !== null || hudGesto.style.display !== 'none') {
+                inicioOscuro = null;
+                hudGesto.style.display = 'none';
+                hudProgreso.style.width = '0%';
+            }
+        }
+
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            navigator.mediaDevices.getUserMedia({
+                video: { width: { ideal: 160 }, height: { ideal: 120 }, frameRate: { ideal: 10 } }
+            }).then(stream => {
+                video.srcObject = stream;
+                requestAnimationFrame(chequearBrillo);
+            }).catch(err => console.error("Webcam bloqueada o no detectada.", err));
+        }
 
         function chequearBrillo() {
             framesOmitidos++;
@@ -486,57 +603,52 @@
             }
             framesOmitidos = 0;
 
-            if (estadoActualStr !== 'jugando' || cooldownCamara) {
-                requestAnimationFrame(chequearBrillo); return;
+            // Activo durante el juego y también al finalizar una vuelta libre (sin puntos) para lanzar la siguiente
+            const sensorHabilitado = (estadoActualStr === 'jugando') || (estadoActualStr === 'finalizado' && !hayResultadosActual);
+            if (!sensorHabilitado || cooldownCamara) {
+                resetearHudGesto();
+                requestAnimationFrame(chequearBrillo);
+                return;
             }
 
             if (video.readyState === video.HAVE_ENOUGH_DATA) {
-                canvas.width = video.videoWidth; canvas.height = video.videoHeight;
                 ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                let frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
                 let sumaLuma = 0;
-                
-                for (let i = 0; i < frame.data.length; i += 100) {
-                    let r = frame.data[i], g = frame.data[i+1], b = frame.data[i+2];
-                    sumaLuma += (0.299*r + 0.587*g + 0.114*b);
+                let muestras = 0;
+
+                // Muestreamos 1 de cada 4 píxeles sobre el canvas reducido 64x48 (768 píxeles)
+                for (let i = 0; i < data.length; i += 16) {
+                    sumaLuma += (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+                    muestras++;
                 }
-                let promedioLuma = sumaLuma / (frame.data.length / 100);
+                const promedioLuma = muestras > 0 ? (sumaLuma / muestras) : 255;
 
-                let hudGesto = document.getElementById('indicador-gesto');
-                let hudProgreso = document.getElementById('indicador-progreso');
-
-                if (promedioLuma < 25) { 
+                if (promedioLuma < 25) {
                     if (!inicioOscuro) {
                         inicioOscuro = Date.now();
-                        hudGesto.style.display = 'flex'; 
+                        hudTexto.innerText = estadoActualStr === 'finalizado'
+                            ? 'INICIANDO NUEVA VUELTA...'
+                            : 'AVANZANDO RONDA...';
+                        hudGesto.style.display = 'flex';
                     } else {
-                        let tiempoPasado = Date.now() - inicioOscuro;
-                        let porcentaje = Math.min((tiempoPasado / TIEMPO_REQUERIDO) * 100, 100);
-                        hudProgreso.style.width = porcentaje + '%'; 
-                        
-                        if (tiempoPasado >= TIEMPO_REQUERIDO) { 
-                            sfxGesto.currentTime = 0;
-                            sfxGesto.play().catch(e => {});
+                        const tiempoPasado = Date.now() - inicioOscuro;
+                        const porcentaje = Math.min((tiempoPasado / TIEMPO_REQUERIDO) * 100, 100);
+                        hudProgreso.style.width = porcentaje + '%';
 
+                        if (tiempoPasado >= TIEMPO_REQUERIDO) {
                             fetch('/api/avanzar', { method: 'POST' });
-                            inicioOscuro = null;
-                            hudGesto.style.display = 'none';
-                            hudProgreso.style.width = '0%';
-                            
+                            resetearHudGesto();
                             cooldownCamara = true;
                             setTimeout(() => { cooldownCamara = false; }, TIEMPO_COOLDOWN);
                         }
                     }
                 } else {
-                    inicioOscuro = null;
-                    hudGesto.style.display = 'none';
-                    hudProgreso.style.width = '0%';
+                    resetearHudGesto();
                 }
             }
             requestAnimationFrame(chequearBrillo);
         }
-        
-
     </script>
 </body>
 </html>
