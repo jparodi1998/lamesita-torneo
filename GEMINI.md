@@ -14,8 +14,8 @@ El sistema automatiza el armado de fixtures round-robin ("todos contra todos") a
 
 - **Backend:** Python 3 (3.14+) con Flask y Werkzeug.
 - **Frontend:** HTML5, CSS3 moderno (aceleración por GPU con transformaciones CSS), JavaScript Vanilla (sin frameworks pesados ni dependencias de compilación).
-- **Librerías y Recursos Frontend:** `QRious` servido localmente desde `static/js/qrious.min.js` y tipografía `Barlow Condensed` (pesos `700`/`800`) en `static/fonts/` para operación 100% offline.
-- **Computer Vision:** Web APIs (`navigator.mediaDevices.getUserMedia`) nativas en `pantalla.html`. (OpenCV/NumPy solo requeridos para el script legado `prueba_gestos.py`).
+- **Librerías y Recursos Frontend:** `QRious` servido localmente desde `static/js/qrious.min.js`, tipografía `Barlow Condensed` (pesos `700`/`800`) en `static/fonts/` y manifiesto PWA `static/manifest.json` para operación 100% offline.
+- **Computer Vision:** Web APIs (`navigator.mediaDevices.getUserMedia`) nativas en `pantalla.html`.
 - **Testing:** Pytest con `FlaskClient`.
 
 ---
@@ -27,13 +27,13 @@ C:\Gestor de Partidos\
 ├── .gitignore              # Ignora cachés, jugadores.json y archivos temporales de uploads
 ├── app.py                  # Servidor Flask principal, API REST, fixture y posiciones
 ├── test_app.py             # Suite de pruebas unitarias y de integración (pytest)
-├── prueba_gestos.py        # [LEGADO] Sensor óptico basado en OpenCV
 ├── jugadores.json          # [RUNTIME] Catálogo editable de jugadores habituales y apodos (no versionado)
 ├── templates/
 │   ├── pantalla.html       # Interfaz visual para TV/Proyector (marcador en vivo, podio, zócalo, QR y detección óptica)
-│   └── admin.html          # Panel de administración responsive para celulares/tablets
+│   └── admin.html          # Panel de administración responsive para celulares/tablets (PWA offline)
 └── static/
     ├── Logo-LMI.png        # Logo oficial del club
+    ├── manifest.json       # Manifiesto PWA offline para instalar /admin a pantalla completa en celular
     ├── fonts/              # Tipografía local Barlow Condensed (.woff2) 100% offline
     ├── js/
     │   └── qrious.min.js   # Librería local para generación de códigos QR offline
@@ -48,9 +48,7 @@ C:\Gestor de Partidos\
 
 Instalar dependencias necesarias en el entorno Python:
 ```bash
-pip install flask pytest werkzeug requests
-# Opcional (solo para script de gestos legado):
-# pip install opencv-python numpy
+pip install flask pytest werkzeug
 ```
 
 ### Ejecutar el Servidor Principal
@@ -69,12 +67,6 @@ O con mayor detalle:
 ```bash
 python -m pytest -v
 ```
-
-### Ejecutar Sensor Óptico Externo (Opcional)
-```bash
-python prueba_gestos.py
-```
-Detecta cuando se cubre la lente de la cámara web durante 2 segundos consecutivos y envía una solicitud HTTP para avanzar de ronda.
 
 ---
 
@@ -107,8 +99,8 @@ El servidor mantiene el estado de la jornada en curso únicamente en memoria RAM
 - **Avisos en pantalla (`aviso`):** Al sumar o retirar jugadores en vivo, remezclar rondas o iniciar/finalizar un desempate, se muestra un banner temporal de 4 segundos en `pantalla.html`.
 
 ### 4. Detección Óptica / Manos Libres
-- Implementado de forma nativa en el navegador (`templates/pantalla.html`) solicitando captura de baja resolución (`160×120` a `10 fps`) y muestreando la luminancia promedio sobre un canvas fijo reducido de `64×48` con `willReadFrequently: true` (`promedioLuma < 25` durante 1 segundo).
-- Activo durante `jugando` y también en `finalizado` cuando `hay_resultados` es `false` (para arrancar automáticamente una nueva vuelta manos libres). Incluye cooldown de 3 segundos y reseteo automático del indicador.
+- Implementado de forma nativa en el navegador (`templates/pantalla.html`) solicitando captura de baja resolución (`160×120` a `10 fps`) y muestreando la luminancia promedio a `8 Hz` (`125 ms`) sobre un canvas fijo reducido de `64×48` con `willReadFrequently: true` (`promedioLuma < 25` durante 1 segundo).
+- Activo durante `jugando` (salvo con tabla parcial abierta) y en `finalizado` cuando `hay_resultados` es `false` (para arrancar automáticamente una nueva vuelta manos libres). Se auto-pausa fuera de esos estados para liberar CPU/GPU durante Lobby o Proyector Smart, e incluye cooldown de 3 segundos.
 
 ### 5. Proyector Smart (Media Casting)
 - Accesible en cualquier estado desde el panel desplegable superior de `admin.html` (con indicador `EN VIVO` mientras proyecta).
@@ -124,7 +116,7 @@ El servidor mantiene el estado de la jornada en curso únicamente en memoria RAM
 |---|---|---|---|
 | `GET` | `/` | Renderiza la pantalla principal (`pantalla.html`) | - |
 | `GET` | `/admin` | Renderiza la interfaz de administración (`admin.html`) | - |
-| `GET` | `/api/estado` | Retorna el objeto JSON `estado_global` completo | - |
+| `GET` | `/api/estado` | Retorna `estado_global` (soporta `?v=<version>` / `If-None-Match` devolviendo `304 Not Modified` si no hubo cambios) | `?v=<int>` (opcional) |
 | `POST` | `/api/agregar_jugador` | Agrega un jugador (en `setup` o en vivo durante `jugando` reconstruyendo rondas futuras) | `{"jugador": "NOMBRE", "apodo": "...", "guardar_habitual": false}` |
 | `POST` | `/api/quitar_jugador` | Elimina un jugador (solo permitido en estado `setup`) | `{"jugador": "NOMBRE"}` |
 | `POST` | `/api/retirar_en_juego` | Retira un jugador que se va temprano durante `jugando` y reacomoda rondas futuras | `{"jugador": "NOMBRE"}` |
@@ -153,5 +145,4 @@ El servidor mantiene el estado de la jornada en curso únicamente en memoria RAM
 - **Estilo de Código en Python:** Código claro y directo con nombres de variables descriptivos en español cuando refieran al dominio del torneo (ej. `fixture`, `jugadores`, `mesas`).
 - **Entorno Offline y Red Local:** El sistema corre en producción sobre Lubuntu con Mozilla Firefox en una red local o hotspot aislado ("La Mesita", IP `10.42.0.1`). Toda funcionalidad nueva debe operar **100% offline**, sin depender de CDNs ni APIs externas.
 - **Sin Efectos de Sonido (SFX):** Los sonidos de interfaz están deshabilitados/eliminados por decisión del proyecto; no incluir elementos `<audio>` ni dependencias de `static/sfx/`.
-- **Detección de Gestos Legada:** El script `prueba_gestos.py` se considera **legado/experimental** y ha sido reemplazado por la detección óptica nativa en `pantalla.html`. Se debe evitar requerir `opencv-python` o `numpy` para el funcionamiento base del sistema en producción.
 - **Pruebas:** Cada modificación al algoritmo de fixture o endpoints debe validarse corriendo `python -m pytest test_app.py`.

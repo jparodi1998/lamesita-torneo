@@ -552,7 +552,7 @@ def test_remezclar_seguro_en_cualquier_ronda(client):
     assert len(cruces_finales) == 15 and len(set(cruces_finales)) == 15
 
 
-# TEST 23: Verificar que la fuente local Barlow Condensed exista para operar 100% offline
+# TEST 23: Verificar que la fuente local Barlow Condensed y el manifest PWA existan offline
 def test_fuente_local_offline_presente():
     for fname in (
         'BarlowCondensed-700-latin.woff2',
@@ -561,6 +561,13 @@ def test_fuente_local_offline_presente():
         ruta = os.path.join('static', 'fonts', fname)
         assert os.path.exists(ruta), f"Falta fuente offline: {ruta}"
         assert os.path.getsize(ruta) > 5000
+
+    with app.test_client() as c:
+        r_manifest = c.get('/static/manifest.json')
+        assert r_manifest.status_code == 200
+        manifest = r_manifest.get_json()
+        assert manifest['start_url'] == '/admin'
+        assert manifest['display'] == 'standalone'
 
 
 # TEST 24: Versionado de estado, 304 Not Modified y caché de recursos estáticos

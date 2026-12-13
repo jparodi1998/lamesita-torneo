@@ -696,26 +696,27 @@
             transition: transform 0.12s linear;
         }
 
-        /* BANNER DE AVISOS EN VIVO (Solo transform + opacity, 0% CPU sostenido) */
+        /* BANNER DE AVISOS EN VIVO (Alto contraste, solo transform + opacity) */
         #aviso-pantalla {
             position: fixed;
-            top: clamp(76px, 8.8vh, 114px);
+            top: clamp(78px, 9vh, 118px);
             left: 50%;
-            transform: translate3d(-50%, -28px, 0);
+            transform: translate3d(-50%, -36px, 0);
             opacity: 0;
             pointer-events: none;
             z-index: 10050;
-            background: #0a1020;
-            color: #ffffff;
-            border: 3px solid var(--accent-cyan);
-            border-radius: 10px;
-            padding: 12px 30px;
-            font-size: clamp(1.5rem, 3.2vw, 2.6rem);
+            background: var(--accent-cyan);
+            color: #050811;
+            border: 3px solid #ffffff;
+            border-radius: 12px;
+            padding: 14px 36px;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.8);
+            font-size: clamp(1.7rem, 3.6vw, 2.9rem);
             font-weight: 800;
             letter-spacing: 0.06em;
             text-transform: uppercase;
             white-space: nowrap;
-            max-width: 92vw;
+            max-width: 94vw;
             overflow: hidden;
             text-overflow: ellipsis;
             will-change: transform, opacity;
@@ -725,10 +726,10 @@
             opacity: 1;
             transform: translate3d(-50%, 0, 0);
         }
-        #aviso-pantalla.tipo-success { border-color: var(--accent-green); color: var(--accent-green); }
-        #aviso-pantalla.tipo-warn { border-color: var(--accent-orange); color: var(--accent-orange); }
-        #aviso-pantalla.tipo-gold { border-color: var(--accent-gold); color: var(--accent-gold); }
-        #aviso-pantalla.tipo-info { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+        #aviso-pantalla.tipo-success { background: var(--accent-green); color: #04101f; border-color: #ffffff; }
+        #aviso-pantalla.tipo-warn { background: var(--accent-orange); color: #ffffff; border-color: #ffffff; }
+        #aviso-pantalla.tipo-gold { background: var(--accent-gold); color: #04101f; border-color: #ffffff; }
+        #aviso-pantalla.tipo-info { background: var(--accent-cyan); color: #04101f; border-color: #ffffff; }
 
         .empate-alerta-tv {
             width: 100%;
@@ -904,9 +905,9 @@
             clearTimeout(avisoTimer);
             elAviso.className = `tipo-${aviso.tipo || 'info'}`;
             elAviso.textContent = aviso.texto;
-            // Forzamos transición limpia en el siguiente frame
-            requestAnimationFrame(() => { elAviso.classList.add('visible'); });
-            avisoTimer = setTimeout(() => { elAviso.classList.remove('visible'); }, 4000);
+            void elAviso.offsetWidth;
+            elAviso.classList.add('visible');
+            avisoTimer = setTimeout(() => { elAviso.classList.remove('visible'); }, 5000);
         }
 
         window.addEventListener('resize', () => {
