@@ -6,6 +6,7 @@ from app import (
     app,
     generar_fixture_perfecto,
     calcular_posiciones,
+    detectar_empate_podio,
     estado_global,
     crear_estado_inicial,
     guardar_habituales,
@@ -560,3 +561,150 @@ def test_fuente_local_offline_presente():
         ruta = os.path.join('static', 'fonts', fname)
         assert os.path.exists(ruta), f"Falta fuente offline: {ruta}"
         assert os.path.getsize(ruta) > 5000
+
+
+# TEST 24: Versionado de estado, 304 Not Modified y caché de recursos estáticos
+def test_api_estado_version_y_304(client):
+    r1 = client.get('/api/estado')
+    assert r1.status_code == 200
+    v1 = r1.get_json()['version']
+    assert r1.headers.get('ETag') == f'"{v1}"'
+
+    # Si el cliente consulta con la misma versión, responde 304 sin payload
+    r_304_query = client.get(f'/api/estado?v={v1}')
+    assert r_304_query.status_code == 304
+    assert r_304_query.data == b''
+
+    r_304_etag = client.get('/api/estado', headers={'If-None-Match': f'"{v1}"'})
+    assert r_304_etag.status_code == 304
+
+    # Cualquier cambio en el estado incrementa version y vuelve a responder 200 OK
+    client.post('/api/agregar_jugador', json={'jugador': 'ADRIAN'})
+    r2 = client.get(f'/api/estado?v={v1}')
+    assert r2.status_code == 200
+    v2 = r2.get_json()['version']
+    assert v2 > v1
+
+    # Recursos estáticos se sirven con caché larga (24 h)
+    r_font = client.get('/static/fonts/BarlowCondensed-800-latin.woff2')
+    assert r_font.status_code == 200
+    assert 'max-age=86400' in (r_font.headers.get('Cache-Control') or '')
+
+
+# TEST 25: Avisos en pantalla al sumar/retirar jugadores en vivo y remezclar
+def test_avisos_en_vivo(client):
+    estado_global['jugadores'] = ["ADRIAN", "EMI", "LEO"]
+    client.post('/api/iniciar', json={'max_mesas': 1})
+    assert estado_global['aviso'] is None
+
+    # Sumar jugador en vivo emite aviso success
+    client.post('/api/agregar_jugador', json={'jugador': 'MARCOS'})
+    aviso1 = estado_global['aviso']
+    assert aviso1 is not None
+    assert aviso1['tipo'] == 'success'
+    assert 'MARCOS' in aviso1['texto']
+
+    # Retirar jugador emite aviso warn con ID mayor
+    client.post('/api/retirar_en_juego', json={'jugador': 'MARCOS'})
+    aviso2 = estado_global['aviso']
+    assert aviso2['id'] > aviso1['id']
+    assert aviso2['tipo'] == 'warn'
+    assert 'MARCOS' in aviso2['texto']
+
+    # Remezclar emite aviso info con ID mayor
+    client.post('/api/remezclar')
+    aviso3 = estado_global['aviso']
+    assert aviso3['id'] > aviso2['id']
+    assert aviso3['tipo'] == 'info'
+
+
+# TEST 26: Desempate jugando (1 vs 1 en 1º puesto y en 3º puesto) y sin falsos positivos
+def test_desempate_1_vs_1_y_sin_empate(client):
+    # Sin empate en Top 3: no debe ofrecer desempate
+    pos_claras = [
+        {"jugador": "A", "stats": {"victorias": 3, "sets_favor": 6}},
+        {"jugador": "B", "stats": {"victorias": 2, "sets_favor": 4}},
+        {"jugador": "C", "stats": {"victorias": 1, "sets_favor": 2}},
+    ]
+    assert detectar_empate_podio(pos_claras, hay_resultados=True) is None
+
+    # Empate en 1º puesto (A y B) y también en 3º puesto (C y D)
+    estado_global['estado'] = 'finalizado'
+    estado_global['hay_resultados'] = True
+    estado_global['jugadores'] = ["A", "B", "C", "D"]
+    estado_global['posiciones'] = [
+        {"jugador": "A", "stats": {"victorias": 2, "sets_favor": 4}},
+        {"jugador": "B", "stats": {"victorias": 2, "sets_favor": 4}},
+        {"jugador": "C", "stats": {"victorias": 1, "sets_favor": 2}},
+        {"jugador": "D", "stats": {"victorias": 1, "sets_favor": 2}},
+    ]
+    estado_global['empate_podio'] = detectar_empate_podio(estado_global['posiciones'], True)
+    assert estado_global['empate_podio'] == {"puesto": 1, "jugadores": ["A", "B"], "formato": "1 vs 1"}
+
+    # Iniciamos desempate del 1º puesto
+    res = client.post('/api/iniciar_desempate')
+    assert res.status_code == 200
+    assert estado_global['estado'] == 'jugando'
+    assert estado_global['en_desempate'] is True
+    assert len(estado_global['fixture']) == 1
+
+    # Gana B el 1 vs 1
+    p = estado_global['ronda_actual']['partidos'][0]
+    r1, r2 = (2, 0) if p['jugador1'] == 'B' else (0, 2)
+    client.post('/api/guardar_resultado', json={'mesa': p['mesa'], 'res1': r1, 'res2': r2})
+    client.post('/api/avanzar')
+
+    assert estado_global['estado'] == 'finalizado'
+    assert estado_global['en_desempate'] is False
+    assert estado_global['posiciones'][0]['jugador'] == 'B'
+    assert estado_global['posiciones'][1]['jugador'] == 'A'
+
+    # Ahora automáticamente detecta el empate pendiente en el 3º puesto (C y D)
+    assert estado_global['empate_podio'] == {"puesto": 3, "jugadores": ["C", "D"], "formato": "1 vs 1"}
+
+    # Jugamos el desempate por el 3º puesto y gana D
+    client.post('/api/iniciar_desempate')
+    p3 = estado_global['ronda_actual']['partidos'][0]
+    r1, r2 = (2, 1) if p3['jugador1'] == 'D' else (1, 2)
+    client.post('/api/guardar_resultado', json={'mesa': p3['mesa'], 'res1': r1, 'res2': r2})
+    client.post('/api/avanzar')
+
+    assert [x['jugador'] for x in estado_global['posiciones']] == ['B', 'A', 'D', 'C']
+    assert estado_global['empate_podio'] is None
+
+    # Si ya no hay empate, /api/iniciar_desempate responde 400
+    assert client.post('/api/iniciar_desempate').status_code == 400
+
+
+# TEST 27: Triple empate en el 1º puesto genera Triangular automático
+def test_desempate_triangular_triple_empate(client):
+    estado_global['estado'] = 'finalizado'
+    estado_global['hay_resultados'] = True
+    estado_global['max_mesas'] = 2
+    estado_global['jugadores'] = ["A", "B", "C", "D"]
+    estado_global['posiciones'] = [
+        {"jugador": "A", "stats": {"victorias": 2, "sets_favor": 4}},
+        {"jugador": "B", "stats": {"victorias": 2, "sets_favor": 4}},
+        {"jugador": "C", "stats": {"victorias": 2, "sets_favor": 4}},
+        {"jugador": "D", "stats": {"victorias": 0, "sets_favor": 0}},
+    ]
+    estado_global['empate_podio'] = detectar_empate_podio(estado_global['posiciones'], True)
+    assert estado_global['empate_podio'] == {"puesto": 1, "jugadores": ["A", "B", "C"], "formato": "Triangular"}
+
+    res = client.post('/api/iniciar_desempate')
+    assert res.status_code == 200
+    assert len(estado_global['fixture']) == 3
+
+    # Simulamos que C gana todos (2-0), A le gana a B (2-1)
+    orden_fuerza = {'C': 3, 'A': 2, 'B': 1}
+    for _ in range(3):
+        p = estado_global['ronda_actual']['partidos'][0]
+        if orden_fuerza[p['jugador1']] > orden_fuerza[p['jugador2']]:
+            client.post('/api/guardar_resultado', json={'mesa': p['mesa'], 'res1': 2, 'res2': 0})
+        else:
+            client.post('/api/guardar_resultado', json={'mesa': p['mesa'], 'res1': 0, 'res2': 2})
+        client.post('/api/avanzar')
+
+    assert estado_global['estado'] == 'finalizado'
+    assert [x['jugador'] for x in estado_global['posiciones']] == ['C', 'A', 'B', 'D']
+    assert estado_global['empate_podio'] is None

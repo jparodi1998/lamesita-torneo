@@ -59,6 +59,8 @@ app = Flask(__name__, template_folder=TEMPLATES_DIR, static_folder=os.path.join(
 # Límite de 100 MB para evitar saturar disco/RAM en hardware limitado
 app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024
 app.config['TEMPLATES_AUTO_RELOAD'] = True
+# Caché de 24 h para fuentes locales, logo y qrious.min.js (archivos de cast usan nombre único)
+app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 86400
 
 
 def normalizar_nombre(nombre):
@@ -108,6 +110,7 @@ def guardar_habituales(habituales, ruta=None):
 def crear_estado_inicial(habituales=None):
     hab = dict(HABITUALES_DEFAULT) if habituales is None else dict(habituales)
     return {
+        "version": 1,
         "estado": "setup",
         "estado_anterior": "setup",
         "cast_url": "",
@@ -120,6 +123,10 @@ def crear_estado_inicial(habituales=None):
         "mostrar_tabla": False,
         "numero_vuelta": 1,
         "hay_resultados": False,
+        "en_desempate": False,
+        "desempate_info": None,
+        "empate_podio": None,
+        "aviso": None,
         "fixture": [],
         "ronda_actual_idx": 0,
         "ronda_actual": None,
@@ -132,6 +139,23 @@ def crear_estado_inicial(habituales=None):
 
 
 estado_global = crear_estado_inicial(cargar_habituales())
+_aviso_seq = 0
+_posiciones_base_desempate = []
+_ultimo_desempate_info = None
+
+
+def marcar_cambio():
+    estado_global['version'] = estado_global.get('version', 0) + 1
+
+
+def emitir_aviso(texto, tipo="info"):
+    global _aviso_seq
+    _aviso_seq += 1
+    estado_global['aviso'] = {
+        "id": _aviso_seq,
+        "texto": str(texto),
+        "tipo": tipo,
+    }
 
 
 def ronda_tiene_resultados(ronda):
@@ -514,6 +538,9 @@ def actualizar_rondas_desde_fixture():
 
 
 def iniciar_nueva_vuelta_interna(incrementar_vuelta=True):
+    global _posiciones_base_desempate, _ultimo_desempate_info
+    _posiciones_base_desempate = []
+    _ultimo_desempate_info = None
     max_mesas = estado_global.get('max_mesas', 4)
     estado_global['fixture'] = generar_fixture_perfecto(estado_global['jugadores'], max_mesas=max_mesas)
     estado_global['estado'] = 'jugando'
@@ -521,11 +548,89 @@ def iniciar_nueva_vuelta_interna(incrementar_vuelta=True):
     estado_global['posiciones'] = []
     estado_global['hay_resultados'] = False
     estado_global['mostrar_tabla'] = False
+    estado_global['en_desempate'] = False
+    estado_global['desempate_info'] = None
+    estado_global['empate_podio'] = None
+    estado_global['aviso'] = None
     if incrementar_vuelta:
         estado_global['numero_vuelta'] = estado_global.get('numero_vuelta', 1) + 1
     else:
         estado_global['numero_vuelta'] = 1
     actualizar_rondas_desde_fixture()
+
+
+def _clave_empate(pos_item):
+    stats = pos_item.get('stats') or {}
+    return (
+        stats.get('victorias', 0),
+        stats.get('sets_favor', 0),
+        stats.get('desempate_v', 0),
+        stats.get('desempate_s', 0),
+    )
+
+
+def detectar_empate_podio(posiciones, hay_resultados=True):
+    """Detecta el primer empate real en puestos de podio (1º, 2º o 3º) cuando hay resultados cargados."""
+    if not hay_resultados or not posiciones or len(posiciones) < 2:
+        return None
+
+    limite = min(3, len(posiciones))
+    idx = 0
+    while idx < limite:
+        clave = _clave_empate(posiciones[idx])
+        fin = idx + 1
+        while fin < len(posiciones) and _clave_empate(posiciones[fin]) == clave:
+            fin += 1
+
+        if (fin - idx) >= 2 and (clave[0] > 0 or clave[1] > 0):
+            empatados = [posiciones[i]['jugador'] for i in range(idx, fin)]
+            puesto = idx + 1
+            if len(empatados) == 2:
+                formato = "1 vs 1"
+            elif len(empatados) == 3:
+                formato = "Triangular"
+            else:
+                formato = f"Mini-torneo ({len(empatados)})"
+            return {
+                "puesto": puesto,
+                "jugadores": empatados,
+                "formato": formato,
+            }
+        idx = fin
+
+    return None
+
+
+def resolver_posiciones_con_desempate(posiciones_base, fixture_desempate, jugadores_desempate):
+    """Reordena únicamente el grupo de jugadores que jugó el desempate según sus resultados."""
+    desempate_set = set(jugadores_desempate)
+    mini_tabla = {j: {'victorias': 0, 'sets_favor': 0} for j in jugadores_desempate}
+
+    for item in calcular_posiciones(fixture_desempate):
+        j = item['jugador']
+        if j in mini_tabla:
+            mini_tabla[j] = item['stats']
+
+    resultado = [
+        {"jugador": item["jugador"], "stats": dict(item["stats"])}
+        for item in posiciones_base
+    ]
+
+    indices_grupo = [i for i, item in enumerate(resultado) if item['jugador'] in desempate_set]
+    if not indices_grupo:
+        return resultado
+
+    grupo = [resultado[i] for i in indices_grupo]
+    for item in grupo:
+        extra = mini_tabla.get(item['jugador'], {'victorias': 0, 'sets_favor': 0})
+        item['stats']['desempate_v'] = item['stats'].get('desempate_v', 0) + extra['victorias']
+        item['stats']['desempate_s'] = item['stats'].get('desempate_s', 0) + extra['sets_favor']
+
+    grupo.sort(key=_clave_empate, reverse=True)
+    for pos_idx, item in zip(indices_grupo, grupo):
+        resultado[pos_idx] = item
+
+    return resultado
 
 
 @app.errorhandler(413)
@@ -545,7 +650,18 @@ def admin():
 
 @app.route('/api/estado', methods=['GET'])
 def get_estado():
-    return jsonify(estado_global)
+    version_actual = str(estado_global.get('version', 1))
+    etag = f'"{version_actual}"'
+    version_cliente = request.args.get('v')
+    if_none_match = (request.headers.get('If-None-Match') or '').strip()
+
+    if version_cliente == version_actual or if_none_match == etag:
+        return ('', 304, {'ETag': etag, 'Cache-Control': 'no-cache'})
+
+    resp = jsonify(estado_global)
+    resp.headers['ETag'] = etag
+    resp.headers['Cache-Control'] = 'no-cache'
+    return resp
 
 
 @app.route('/api/habituales/guardar', methods=['POST'])
@@ -560,6 +676,7 @@ def guardar_habitual():
     estado_global['habituales'][nombre] = apodo
     estado_global['apodos'][nombre] = apodo
     guardar_habituales(estado_global['habituales'])
+    marcar_cambio()
     return jsonify({"status": "ok", "jugador": nombre, "apodo": apodo})
 
 
@@ -571,6 +688,7 @@ def eliminar_habitual():
     if nombre in estado_global['habituales']:
         del estado_global['habituales'][nombre]
         guardar_habituales(estado_global['habituales'])
+        marcar_cambio()
 
     return jsonify({"status": "ok"})
 
@@ -587,20 +705,29 @@ def agregar_jugador():
     if not jugador:
         return jsonify({"status": "ok"})
 
+    cambio = False
     if apodo_enviado and apodo:
         estado_global['apodos'][jugador] = apodo
+        cambio = True
     elif jugador in estado_global['habituales'] and jugador not in estado_global['apodos']:
         estado_global['apodos'][jugador] = estado_global['habituales'][jugador]
+        cambio = True
 
     if guardar_hab:
         estado_global['habituales'][jugador] = apodo if apodo_enviado else estado_global['apodos'].get(jugador, '')
         guardar_habituales(estado_global['habituales'])
+        cambio = True
 
     if jugador not in estado_global['jugadores']:
         estado_global['jugadores'].append(jugador)
         # Si ya estamos jugando, sumamos sus cruces pendientes sin tocar las rondas ya jugadas
-        if estado_global['estado'] == 'jugando':
+        if estado_global['estado'] == 'jugando' and not estado_global.get('en_desempate'):
             reconstruir_rondas_futuras()
+            emitir_aviso(f"➕ {jugador} SE SUMÓ A LA JORNADA", tipo="success")
+        cambio = True
+
+    if cambio:
+        marcar_cambio()
 
     return jsonify({"status": "ok"})
 
@@ -616,13 +743,14 @@ def quitar_jugador():
 
     if jugador in estado_global['jugadores']:
         estado_global['jugadores'].remove(jugador)
+        marcar_cambio()
 
     return jsonify({"status": "ok"})
 
 
 @app.route('/api/retirar_en_juego', methods=['POST'])
 def retirar_en_juego():
-    if estado_global['estado'] != 'jugando':
+    if estado_global['estado'] != 'jugando' or estado_global.get('en_desempate'):
         return jsonify({"error": "No hay una jornada activa"}), 400
 
     data = request.get_json(silent=True) or {}
@@ -646,18 +774,28 @@ def retirar_en_juego():
         ]
 
     reconstruir_rondas_futuras()
+    emitir_aviso(f"🚪 {jugador} SE RETIRÓ DE LA JORNADA", tipo="warn")
+    marcar_cambio()
     return jsonify({"status": "ok"})
 
 
 @app.route('/api/volver_lobby', methods=['POST'])
 def volver_lobby():
+    global _posiciones_base_desempate, _ultimo_desempate_info
     if estado_global['estado'] == 'casting':
         eliminar_archivo_cast()
         estado_global['cast_url'] = ""
         estado_global['cast_type'] = ""
 
+    _posiciones_base_desempate = []
+    _ultimo_desempate_info = None
     estado_global['estado'] = 'setup'
     estado_global['mostrar_tabla'] = False
+    estado_global['en_desempate'] = False
+    estado_global['desempate_info'] = None
+    estado_global['empate_podio'] = None
+    estado_global['aviso'] = None
+    marcar_cambio()
     return jsonify({"status": "ok"})
 
 
@@ -684,6 +822,7 @@ def iniciar():
     estado_global['max_mesas'] = mesas_seleccionadas
     estado_global['max_sets'] = sets_seleccionados
     iniciar_nueva_vuelta_interna(incrementar_vuelta=False)
+    marcar_cambio()
 
     return jsonify({"status": "ok"})
 
@@ -694,12 +833,13 @@ def nueva_vuelta():
         return jsonify({"error": "Faltan jugadores"}), 400
 
     iniciar_nueva_vuelta_interna(incrementar_vuelta=True)
+    marcar_cambio()
     return jsonify({"status": "ok"})
 
 
 @app.route('/api/remezclar', methods=['POST'])
 def remezclar():
-    if estado_global['estado'] != 'jugando' or len(estado_global['jugadores']) < 2:
+    if estado_global['estado'] != 'jugando' or estado_global.get('en_desempate') or len(estado_global['jugadores']) < 2:
         return jsonify({"error": "No hay una jornada activa para remezclar"}), 400
 
     idx = estado_global.get('ronda_actual_idx', 0)
@@ -721,7 +861,41 @@ def remezclar():
         reconstruir_rondas_futuras()
 
     estado_global['mostrar_tabla'] = False
+    emitir_aviso("🎲 RONDAS PENDIENTES REMEZCLADAS", tipo="info")
+    marcar_cambio()
     return jsonify({"status": "ok"})
+
+
+@app.route('/api/iniciar_desempate', methods=['POST'])
+def iniciar_desempate():
+    global _posiciones_base_desempate
+    if estado_global['estado'] != 'finalizado':
+        return jsonify({"error": "El desempate solo se inicia desde el podio final"}), 400
+
+    empate = estado_global.get('empate_podio') or detectar_empate_podio(
+        estado_global.get('posiciones'), estado_global.get('hay_resultados', False)
+    )
+    if not empate:
+        return jsonify({"error": "No hay empate en el podio para desempatar"}), 400
+
+    _posiciones_base_desempate = [
+        {"jugador": item["jugador"], "stats": dict(item["stats"])}
+        for item in (estado_global.get('posiciones') or [])
+    ]
+
+    jugadores_empate = list(empate['jugadores'])
+    max_mesas = estado_global.get('max_mesas', 4)
+    estado_global['fixture'] = generar_fixture_perfecto(jugadores_empate, max_mesas=max_mesas)
+    estado_global['estado'] = 'jugando'
+    estado_global['ronda_actual_idx'] = 0
+    estado_global['en_desempate'] = True
+    estado_global['desempate_info'] = dict(empate)
+    estado_global['empate_podio'] = None
+    estado_global['mostrar_tabla'] = False
+    actualizar_rondas_desde_fixture()
+    emitir_aviso(f"⚔️ DESEMPATE {empate['puesto']}º PUESTO ({empate['formato'].upper()})", tipo="gold")
+    marcar_cambio()
+    return jsonify({"status": "ok", "desempate": empate})
 
 
 @app.route('/api/toggle_tabla', methods=['POST'])
@@ -737,13 +911,22 @@ def toggle_tabla():
         estado_global['mostrar_tabla'] = not estado_global.get('mostrar_tabla', False)
 
     if estado_global['mostrar_tabla']:
-        estado_global['posiciones'] = calcular_posiciones(estado_global['fixture'])
+        if estado_global.get('en_desempate') and estado_global.get('desempate_info'):
+            estado_global['posiciones'] = resolver_posiciones_con_desempate(
+                _posiciones_base_desempate,
+                estado_global['fixture'],
+                estado_global['desempate_info']['jugadores'],
+            )
+        else:
+            estado_global['posiciones'] = calcular_posiciones(estado_global['fixture'])
 
+    marcar_cambio()
     return jsonify({"status": "ok", "mostrar_tabla": estado_global['mostrar_tabla']})
 
 
 @app.route('/api/avanzar', methods=['POST'])
 def avanzar():
+    global _posiciones_base_desempate, _ultimo_desempate_info
     if estado_global['estado'] == 'jugando':
         estado_global['mostrar_tabla'] = False
         estado_global['ronda_actual_idx'] += 1
@@ -753,12 +936,32 @@ def avanzar():
             actualizar_rondas_desde_fixture()
         else:
             estado_global['estado'] = 'finalizado'
-            estado_global['hay_resultados'] = hay_resultados_cargados(estado_global['fixture'])
-            estado_global['posiciones'] = calcular_posiciones(estado_global['fixture'])
-    elif estado_global['estado'] == 'finalizado' and not hay_resultados_cargados(estado_global.get('fixture')):
+            if estado_global.get('en_desempate') and estado_global.get('desempate_info'):
+                info = estado_global['desempate_info']
+                _ultimo_desempate_info = dict(info)
+                estado_global['posiciones'] = resolver_posiciones_con_desempate(
+                    _posiciones_base_desempate,
+                    estado_global['fixture'],
+                    info['jugadores'],
+                )
+                estado_global['hay_resultados'] = True
+                estado_global['en_desempate'] = False
+                estado_global['desempate_info'] = None
+                estado_global['empate_podio'] = detectar_empate_podio(estado_global['posiciones'], True)
+                emitir_aviso(f"🏆 DESEMPATE {info['puesto']}º PUESTO FINALIZADO", tipo="gold")
+            else:
+                _ultimo_desempate_info = None
+                estado_global['hay_resultados'] = hay_resultados_cargados(estado_global['fixture'])
+                estado_global['posiciones'] = calcular_posiciones(estado_global['fixture'])
+                estado_global['empate_podio'] = detectar_empate_podio(
+                    estado_global['posiciones'], estado_global['hay_resultados']
+                )
+        marcar_cambio()
+    elif estado_global['estado'] == 'finalizado' and not estado_global.get('hay_resultados'):
         # Modo libre (sin puntos): tapar la cámara o avanzar arranca automáticamente una nueva vuelta
         if len(estado_global['jugadores']) >= 2:
             iniciar_nueva_vuelta_interna(incrementar_vuelta=True)
+            marcar_cambio()
 
     return jsonify({"status": "ok"})
 
@@ -769,14 +972,27 @@ def retroceder():
     if not fixture:
         return jsonify({"status": "ok"})
 
-    estado_global['mostrar_tabla'] = False
+    cambio = False
+    if estado_global.get('mostrar_tabla'):
+        estado_global['mostrar_tabla'] = False
+        cambio = True
+
     if estado_global['estado'] == 'finalizado':
         estado_global['estado'] = 'jugando'
+        if _ultimo_desempate_info and _posiciones_base_desempate:
+            estado_global['en_desempate'] = True
+            estado_global['desempate_info'] = dict(_ultimo_desempate_info)
+            estado_global['empate_podio'] = None
         estado_global['ronda_actual_idx'] = len(fixture) - 1
         actualizar_rondas_desde_fixture()
+        cambio = True
     elif estado_global['estado'] == 'jugando' and estado_global['ronda_actual_idx'] > 0:
         estado_global['ronda_actual_idx'] -= 1
         actualizar_rondas_desde_fixture()
+        cambio = True
+
+    if cambio:
+        marcar_cambio()
 
     return jsonify({"status": "ok"})
 
@@ -805,8 +1021,18 @@ def guardar_resultado():
         idx = estado_global.get('ronda_actual_idx', 0)
         if 0 <= idx < len(estado_global['fixture']):
             estado_global['fixture'][idx] = estado_global['ronda_actual']
-        estado_global['hay_resultados'] = hay_resultados_cargados(estado_global['fixture'])
-        estado_global['posiciones'] = calcular_posiciones(estado_global['fixture'])
+
+        if estado_global.get('en_desempate') and estado_global.get('desempate_info'):
+            estado_global['hay_resultados'] = True
+            estado_global['posiciones'] = resolver_posiciones_con_desempate(
+                _posiciones_base_desempate,
+                estado_global['fixture'],
+                estado_global['desempate_info']['jugadores'],
+            )
+        else:
+            estado_global['hay_resultados'] = hay_resultados_cargados(estado_global['fixture'])
+            estado_global['posiciones'] = calcular_posiciones(estado_global['fixture'])
+        marcar_cambio()
 
     return jsonify({"status": "ok"})
 
@@ -814,7 +1040,10 @@ def guardar_resultado():
 @app.route('/api/ticker', methods=['POST'])
 def actualizar_ticker():
     data = request.get_json(silent=True) or {}
-    estado_global['ticker_msg'] = data.get('ticker', '')
+    nuevo_ticker = data.get('ticker', '')
+    if estado_global.get('ticker_msg') != nuevo_ticker:
+        estado_global['ticker_msg'] = nuevo_ticker
+        marcar_cambio()
     return jsonify({"status": "ok"})
 
 
@@ -845,6 +1074,7 @@ def cast_media():
     estado_global['estado'] = 'casting'
     estado_global['cast_url'] = f'/static/uploads/{filename}'
     estado_global['cast_type'] = media_type
+    marcar_cambio()
 
     return jsonify({"status": "ok", "cast_url": estado_global['cast_url']})
 
@@ -856,6 +1086,7 @@ def stop_cast():
         estado_global['estado'] = estado_global.get('estado_anterior', 'setup')
         estado_global['cast_url'] = ""
         estado_global['cast_type'] = ""
+        marcar_cambio()
 
     return jsonify({"status": "ok"})
 

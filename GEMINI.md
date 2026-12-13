@@ -103,6 +103,8 @@ El servidor mantiene el estado de la jornada en curso únicamente en memoria RAM
 - Orden de clasificación del podio:
   1. Cantidad de victorias acumuladas.
   2. Sets a favor como criterio de desempate.
+  3. **Desempate jugando (`POST /api/iniciar_desempate`):** si persiste igualdad exacta de puntaje en puestos de podio (`1º`, `2º` o `3º`), el sistema detecta automáticamente el empate y habilita un desempate **1 vs 1** (2 empatados), **Triangular** (3 empatados) o mini round-robin (4+), reordenando únicamente el bloque empatado al finalizar.
+- **Avisos en pantalla (`aviso`):** Al sumar o retirar jugadores en vivo, remezclar rondas o iniciar/finalizar un desempate, se muestra un banner temporal de 4 segundos en `pantalla.html`.
 
 ### 4. Detección Óptica / Manos Libres
 - Implementado de forma nativa en el navegador (`templates/pantalla.html`) solicitando captura de baja resolución (`160×120` a `10 fps`) y muestreando la luminancia promedio sobre un canvas fijo reducido de `64×48` con `willReadFrequently: true` (`promedioLuma < 25` durante 1 segundo).
@@ -133,6 +135,7 @@ El servidor mantiene el estado de la jornada en curso únicamente en memoria RAM
 | `POST` | `/api/nueva_vuelta` | Genera una nueva vuelta remezclada con los mismos jugadores y mesas | - |
 | `POST` | `/api/remezclar` | Remezcla el fixture completo (en Ronda 1) o solo cruces pendientes (en Ronda 2+) sin repetir partidos ya jugados | - |
 | `POST` | `/api/toggle_tabla` | Muestra u oculta la tabla de posiciones parcial en vivo en `pantalla.html` | `{"mostrar": true/false}` (opcional) |
+| `POST` | `/api/iniciar_desempate` | Inicia un desempate jugando (`1 vs 1`, `Triangular` o mini-torneo) cuando hay empate exacto en el podio | - |
 | `POST` | `/api/avanzar` | Avanza de ronda, finaliza la vuelta, o inicia nueva vuelta si estaba finalizado sin puntos | - |
 | `POST` | `/api/retroceder` | Retrocede a la ronda anterior (o vuelve a la última ronda desde `finalizado`) | - |
 | `POST` | `/api/guardar_resultado` | Registra sets de una mesa de la ronda activa | `{"mesa": 1, "res1": 2, "res2": 1}` |

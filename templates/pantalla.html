@@ -270,6 +270,7 @@
             flex-direction: column;
             justify-content: space-between;
             min-height: 0;
+            contain: layout style paint;
             opacity: 0;
             transform: translateY(18px);
             animation: cardSlideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
@@ -588,6 +589,7 @@
             flex-shrink: 0;
             z-index: 10;
             white-space: nowrap;
+            contain: layout style paint;
         }
         .ticker {
             display: inline-block;
@@ -596,7 +598,12 @@
             font-size: clamp(1.05rem, 1.9vw, 1.45rem);
             letter-spacing: 0.12em;
             text-transform: uppercase;
+            will-change: transform;
             animation: ticker-scroll 26s linear infinite;
+        }
+        body.pausar-animaciones .ticker,
+        body.pausar-animaciones .live-dot {
+            animation-play-state: paused;
         }
         @keyframes ticker-scroll {
             0% { transform: translate3d(0, 0, 0); }
@@ -680,10 +687,62 @@
             overflow: hidden;
         }
         #indicador-progreso {
-            width: 0%;
+            width: 100%;
             height: 100%;
             background: var(--accent-red);
-            transition: width 0.1s linear;
+            transform-origin: left center;
+            transform: scaleX(0);
+            will-change: transform;
+            transition: transform 0.12s linear;
+        }
+
+        /* BANNER DE AVISOS EN VIVO (Solo transform + opacity, 0% CPU sostenido) */
+        #aviso-pantalla {
+            position: fixed;
+            top: clamp(76px, 8.8vh, 114px);
+            left: 50%;
+            transform: translate3d(-50%, -28px, 0);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 10050;
+            background: #0a1020;
+            color: #ffffff;
+            border: 3px solid var(--accent-cyan);
+            border-radius: 10px;
+            padding: 12px 30px;
+            font-size: clamp(1.5rem, 3.2vw, 2.6rem);
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            max-width: 92vw;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            will-change: transform, opacity;
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+        }
+        #aviso-pantalla.visible {
+            opacity: 1;
+            transform: translate3d(-50%, 0, 0);
+        }
+        #aviso-pantalla.tipo-success { border-color: var(--accent-green); color: var(--accent-green); }
+        #aviso-pantalla.tipo-warn { border-color: var(--accent-orange); color: var(--accent-orange); }
+        #aviso-pantalla.tipo-gold { border-color: var(--accent-gold); color: var(--accent-gold); }
+        #aviso-pantalla.tipo-info { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+
+        .empate-alerta-tv {
+            width: 100%;
+            background: rgba(255, 187, 0, 0.12);
+            border: 2.5px solid var(--accent-gold);
+            border-radius: 12px;
+            padding: 14px 24px;
+            text-align: center;
+            color: var(--accent-gold);
+            font-size: clamp(1.4rem, 2.8vw, 2.2rem);
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-top: 6px;
         }
 
         /* ============================================================
@@ -702,6 +761,8 @@
     </style>
 </head>
 <body>
+    <div id="aviso-pantalla"></div>
+
     <div id="indicador-gesto">
         <div id="indicador-texto">AVANZANDO RONDA...</div>
         <div id="indicador-barra"><div id="indicador-progreso"></div></div>
@@ -793,15 +854,42 @@
             return `clamp(${minRem}rem, ${vwFinal}vw, ${maxRem}rem)`;
         }
 
+        // Referencias cacheadas del DOM para evitar búsquedas repetidas
+        const elReloj = document.getElementById('reloj-texto');
+        const elTicker = document.getElementById('ticker-texto');
+        const elRondaPill = document.getElementById('ronda-pill');
+        const elSetup = document.getElementById('pantalla-setup');
+        const elJuego = document.getElementById('pantalla-juego');
+        const elFinalizado = document.getElementById('pantalla-finalizado');
+        const elCast = document.getElementById('pantalla-cast');
+        const elCastImg = document.getElementById('cast-img');
+        const elCastVideo = document.getElementById('cast-video');
+        const elCortina = document.getElementById('flash-cortina');
+        const elTextoCortina = document.getElementById('texto-cortina');
+        const elContenedorPrincipal = document.getElementById('contenedor-principal');
+        const elDescansan = document.getElementById('descansan-info');
+        const elProxima = document.getElementById('proxima-info');
+        const elRosterPreview = document.getElementById('roster-preview');
+        const elTituloFinalizado = document.getElementById('titulo-finalizado');
+        const elPodioContainer = document.getElementById('podio-container');
+        const elQrCanvas = document.getElementById('qr-admin');
+        const elQrTexto = document.getElementById('qr-texto-url');
+        const elAviso = document.getElementById('aviso-pantalla');
+
         function actualizarReloj() {
             const ahora = new Date();
-            document.getElementById('reloj-texto').innerText =
+            elReloj.textContent =
                 `${String(ahora.getHours()).padStart(2,'0')}:${String(ahora.getMinutes()).padStart(2,'0')}:${String(ahora.getSeconds()).padStart(2,'0')}`;
         }
         setInterval(actualizarReloj, 1000);
         actualizarReloj();
 
-        let ultimoJsonString = "";
+        let ultimaVersion = null;
+        let fetchEnCurso = false;
+        let ultimoTickerMostrado = null;
+        let ultimaFirmaCuerpo = "";
+        let ultimoAvisoId = null;
+        let avisoTimer = null;
         let qrGenerado = false;
         let estadoActualStr = "";
         let hayResultadosActual = false;
@@ -809,67 +897,93 @@
         let ultimaClaveRonda = null;
         let castUrlActual = "";
         let ultimoDataCache = null;
+        let resizeTimer = null;
+
+        function mostrarAvisoPantalla(aviso) {
+            if (!aviso || !aviso.texto) return;
+            clearTimeout(avisoTimer);
+            elAviso.className = `tipo-${aviso.tipo || 'info'}`;
+            elAviso.textContent = aviso.texto;
+            // Forzamos transición limpia en el siguiente frame
+            requestAnimationFrame(() => { elAviso.classList.add('visible'); });
+            avisoTimer = setTimeout(() => { elAviso.classList.remove('visible'); }, 4000);
+        }
 
         window.addEventListener('resize', () => {
-            if (ultimoDataCache && estadoActualStr === 'jugando' && !mostrarTablaActual) {
+            if (!ultimoDataCache || estadoActualStr !== 'jugando' || mostrarTablaActual) return;
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
                 renderizarJuego(ultimoDataCache, false);
-            }
+            }, 120);
         });
 
         function detenerVideoCast() {
-            const vid = document.getElementById('cast-video');
-            vid.pause();
-            if (vid.getAttribute('src')) {
-                vid.removeAttribute('src');
-                vid.load();
+            elCastVideo.pause();
+            if (elCastVideo.getAttribute('src')) {
+                elCastVideo.removeAttribute('src');
+                elCastVideo.load();
             }
             castUrlActual = "";
         }
 
-        function mostrarCortinaEpica(numeroRonda, numeroVuelta) {
-            const cortina = document.getElementById('flash-cortina');
-            const textoCortina = document.getElementById('texto-cortina');
-            textoCortina.innerText = (numeroVuelta > 1 && numeroRonda === 1)
-                ? `¡VUELTA ${numeroVuelta}!`
-                : `RONDA ${numeroRonda}`;
-            cortina.classList.add('activo');
-            setTimeout(() => { cortina.classList.remove('activo'); }, 750);
+        function mostrarCortinaEpica(numeroRonda, numeroVuelta, desempateInfo) {
+            if (desempateInfo) {
+                elTextoCortina.textContent = numeroRonda === 1
+                    ? `⚔️ DESEMPATE ${desempateInfo.puesto}º PUESTO`
+                    : `⚔️ DESEMPATE · RONDA ${numeroRonda}`;
+            } else {
+                elTextoCortina.textContent = (numeroVuelta > 1 && numeroRonda === 1)
+                    ? `¡VUELTA ${numeroVuelta}!`
+                    : `RONDA ${numeroRonda}`;
+            }
+            elCortina.classList.add('activo');
+            setTimeout(() => { elCortina.classList.remove('activo'); }, 750);
         }
 
         function renderizarSetup(data) {
-            document.getElementById('ronda-pill').style.display = 'none';
-            document.getElementById('pantalla-setup').style.display = 'flex';
-            document.getElementById('pantalla-juego').style.display = 'none';
-            document.getElementById('pantalla-finalizado').style.display = 'none';
+            elRondaPill.style.display = 'none';
+            elSetup.style.display = 'flex';
+            elJuego.style.display = 'none';
+            elFinalizado.style.display = 'none';
 
             if (!qrGenerado && data.ip_local) {
                 let adminUrl = `http://${data.ip_local}:5050/admin`;
                 const qrSize = window.innerHeight > window.innerWidth ? 300 : 250;
-                new QRious({ element: document.getElementById('qr-admin'), value: adminUrl, size: qrSize, background: '#ffffff', foreground: '#000000', padding: 12 });
-                document.getElementById('qr-texto-url').innerText = adminUrl;
+                new QRious({ element: elQrCanvas, value: adminUrl, size: qrSize, background: '#ffffff', foreground: '#000000', padding: 12 });
+                elQrTexto.textContent = adminUrl;
                 qrGenerado = true;
             }
 
             let rosterHtml = (data.jugadores || []).map(j => `<div class="roster-tag">${escapeHtml(j)}</div>`).join('');
             if (rosterHtml === "") rosterHtml = '<div style="color: #9fb3d9; font-size: 1.5rem; font-weight: 700;">Esperando jugadores...</div>';
-            document.getElementById('roster-preview').innerHTML = rosterHtml;
+            elRosterPreview.innerHTML = rosterHtml;
         }
 
         function renderizarJuego(data, animar) {
-            document.getElementById('pantalla-setup').style.display = 'none';
-            document.getElementById('pantalla-juego').style.display = 'flex';
-            document.getElementById('pantalla-finalizado').style.display = 'none';
+            elSetup.style.display = 'none';
+            elJuego.style.display = 'flex';
+            elFinalizado.style.display = 'none';
 
             const numeroVuelta = data.numero_vuelta || 1;
             const numeroRondaHumano = (data.ronda_actual_idx !== undefined ? data.ronda_actual_idx + 1 : 1);
             const totalRondas = (data.fixture || []).length;
             const prefijoVuelta = numeroVuelta > 1 ? `V${numeroVuelta} · ` : "";
 
-            const rondaPill = document.getElementById('ronda-pill');
-            rondaPill.style.display = 'block';
-            rondaPill.innerText = totalRondas
-                ? `${prefijoVuelta}RONDA ${numeroRondaHumano} / ${totalRondas}`
-                : `${prefijoVuelta}RONDA ${numeroRondaHumano}`;
+            elRondaPill.style.display = 'block';
+            if (data.en_desempate && data.desempate_info) {
+                const dInfo = data.desempate_info;
+                elRondaPill.style.background = '#ffbb00';
+                elRondaPill.style.color = '#050811';
+                elRondaPill.textContent = totalRondas > 1
+                    ? `⚔️ ${dInfo.formato.toUpperCase()} ${dInfo.puesto}º · R${numeroRondaHumano}/${totalRondas}`
+                    : `⚔️ DESEMPATE ${dInfo.puesto}º PUESTO`;
+            } else {
+                elRondaPill.style.background = 'var(--accent-red)';
+                elRondaPill.style.color = '#ffffff';
+                elRondaPill.textContent = totalRondas
+                    ? `${prefijoVuelta}RONDA ${numeroRondaHumano} / ${totalRondas}`
+                    : `${prefijoVuelta}RONDA ${numeroRondaHumano}`;
+            }
 
             const apodos = data.apodos || {};
             const claseAnim = animar ? "" : " sin-animacion";
@@ -932,22 +1046,20 @@
             });
             htmlPartidos += '</div>';
 
-            document.getElementById('contenedor-principal').innerHTML = htmlPartidos;
+            elContenedorPrincipal.innerHTML = htmlPartidos;
 
             // BANCA ACTUAL COMPACTA (se oculta si no descansa nadie para dar más lugar a las mesas)
-            const descansanEl = document.getElementById('descansan-info');
             const descansan = (data.ronda_actual && data.ronda_actual.descansan) || [];
             if (descansan.length > 0) {
                 const dTexto = descansan.map(j => `<span class="tag-descanso">${escapeHtml(j)}</span>`).join('');
-                descansanEl.innerHTML = `<span class="banca-label">DESCANSAN:</span>${dTexto}`;
-                descansanEl.style.display = 'flex';
+                elDescansan.innerHTML = `<span class="banca-label">DESCANSAN:</span>${dTexto}`;
+                elDescansan.style.display = 'flex';
             } else {
-                descansanEl.innerHTML = '';
-                descansanEl.style.display = 'none';
+                elDescansan.innerHTML = '';
+                elDescansan.style.display = 'none';
             }
 
             // PRÓXIMA RONDA COMPACTA Y CLARA
-            const proximaEl = document.getElementById('proxima-info');
             const proximaRonda = data.fixture ? data.fixture[data.ronda_actual_idx + 1] : null;
             if (proximaRonda && proximaRonda.partidos && proximaRonda.partidos.length > 0) {
                 const proxNum = data.ronda_actual_idx + 2;
@@ -961,9 +1073,9 @@
                     return `<span class="mesa-proxima-tag mesa-${mNum}"><span class="mesa-proxima-num">M${p.mesa}</span>${escapeHtml(p.jugador1)} vs ${escapeHtml(p.jugador2)}</span>`;
                 }).join('');
 
-                proximaEl.innerHTML = `<span class="proxima-titulo">PRÓXIMA (${proxNum}):</span>${tarjetasProx}${bancaProxHtml}`;
+                elProxima.innerHTML = `<span class="proxima-titulo">PRÓXIMA (${proxNum}):</span>${tarjetasProx}${bancaProxHtml}`;
             } else {
-                proximaEl.innerHTML = `<span class="proxima-titulo" style="color: var(--accent-gold);">ÚLTIMA RONDA DE LA VUELTA</span>`;
+                elProxima.innerHTML = `<span class="proxima-titulo" style="color: var(--accent-gold);">ÚLTIMA RONDA DE LA VUELTA</span>`;
             }
         }
 
@@ -973,64 +1085,80 @@
                 const corona = idx === 0 ? "👑" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : ""));
                 const color = idx === 0 ? "#00ff66" : (idx === 1 ? "#00f0ff" : (idx === 2 ? "#ffbb00" : "#ffffff"));
                 const fontSize = idx === 0 ? "clamp(2.2rem, 4.8vw, 3.8rem)" : (idx < 3 ? "clamp(1.8rem, 3.8vw, 3rem)" : "clamp(1.45rem, 2.9vw, 2.3rem)");
+                const extraDes = (pos.stats && (pos.stats.desempate_v > 0 || pos.stats.desempate_s > 0))
+                    ? ` <span style="font-size: 0.58em; color: #ffbb00;">· +${pos.stats.desempate_v}V Desemp.</span>`
+                    : "";
 
                 htmlPodio += `
                 <div class="podio-row" style="border-left-color: ${color};">
                     <span style="color: ${color}; font-size: ${fontSize}; font-weight: 800; text-transform: uppercase;">${idx + 1}. ${corona} ${escapeHtml(pos.jugador)}</span>
-                    <span style="color: #ffffff; font-size: clamp(1.6rem, 3.4vw, 2.7rem); font-weight: 800; white-space: nowrap;">${pos.stats.victorias} V <span style="font-size: 0.65em; color: #9fb3d9;">(${pos.stats.sets_favor} Sets)</span></span>
+                    <span style="color: #ffffff; font-size: clamp(1.6rem, 3.4vw, 2.7rem); font-weight: 800; white-space: nowrap;">${pos.stats.victorias} V <span style="font-size: 0.65em; color: #9fb3d9;">(${pos.stats.sets_favor} Sets)</span>${extraDes}</span>
                 </div>`;
             });
             return htmlPodio;
         }
 
         function renderizarTablaParcial(data) {
-            document.getElementById('pantalla-cast').style.display = 'none';
+            elCast.style.display = 'none';
             detenerVideoCast();
-            document.getElementById('pantalla-setup').style.display = 'none';
-            document.getElementById('pantalla-juego').style.display = 'none';
-            document.getElementById('pantalla-finalizado').style.display = 'flex';
+            elSetup.style.display = 'none';
+            elJuego.style.display = 'none';
+            elFinalizado.style.display = 'flex';
 
             const numeroVuelta = data.numero_vuelta || 1;
             const numeroRondaHumano = (data.ronda_actual_idx !== undefined ? data.ronda_actual_idx + 1 : 1);
             const totalRondas = (data.fixture || []).length;
             const prefijoVuelta = numeroVuelta > 1 ? `V${numeroVuelta} · ` : "";
 
-            const rondaPill = document.getElementById('ronda-pill');
-            rondaPill.style.display = 'block';
-            rondaPill.innerText = totalRondas
-                ? `${prefijoVuelta}RONDA ${numeroRondaHumano} / ${totalRondas}`
-                : `${prefijoVuelta}RONDA ${numeroRondaHumano}`;
+            elRondaPill.style.display = 'block';
+            if (data.en_desempate && data.desempate_info) {
+                const dInfo = data.desempate_info;
+                elRondaPill.style.background = '#ffbb00';
+                elRondaPill.style.color = '#050811';
+                elRondaPill.textContent = totalRondas > 1
+                    ? `⚔️ ${dInfo.formato.toUpperCase()} ${dInfo.puesto}º · R${numeroRondaHumano}/${totalRondas}`
+                    : `⚔️ DESEMPATE ${dInfo.puesto}º PUESTO`;
+            } else {
+                elRondaPill.style.background = 'var(--accent-red)';
+                elRondaPill.style.color = '#ffffff';
+                elRondaPill.textContent = totalRondas
+                    ? `${prefijoVuelta}RONDA ${numeroRondaHumano} / ${totalRondas}`
+                    : `${prefijoVuelta}RONDA ${numeroRondaHumano}`;
+            }
 
-            const titulo = document.getElementById('titulo-finalizado');
-            titulo.style.color = '#00f0ff';
-            titulo.innerText = '📊 POSICIONES EN VIVO 📊';
-            document.getElementById('podio-container').innerHTML = renderizarTablaPosiciones(data.posiciones);
+            elTituloFinalizado.style.color = '#00f0ff';
+            elTituloFinalizado.textContent = '📊 POSICIONES EN VIVO 📊';
+            elPodioContainer.innerHTML = renderizarTablaPosiciones(data.posiciones);
         }
 
         function renderizarFinalizado(data) {
-            document.getElementById('ronda-pill').style.display = 'none';
-            document.getElementById('pantalla-cast').style.display = 'none';
+            elRondaPill.style.display = 'none';
+            elCast.style.display = 'none';
             detenerVideoCast();
-            document.getElementById('pantalla-setup').style.display = 'none';
-            document.getElementById('pantalla-juego').style.display = 'none';
-            document.getElementById('pantalla-finalizado').style.display = 'flex';
+            elSetup.style.display = 'none';
+            elJuego.style.display = 'none';
+            elFinalizado.style.display = 'flex';
 
-            const titulo = document.getElementById('titulo-finalizado');
-            const contenedor = document.getElementById('podio-container');
             const numeroVuelta = data.numero_vuelta || 1;
 
             if (data.hay_resultados) {
-                titulo.style.color = '#00ff66';
-                titulo.innerText = '🏆 POSICIONES FINALES 🏆';
-                contenedor.innerHTML = renderizarTablaPosiciones(data.posiciones);
+                elTituloFinalizado.style.color = '#00ff66';
+                elTituloFinalizado.textContent = '🏆 POSICIONES FINALES 🏆';
+                let html = renderizarTablaPosiciones(data.posiciones);
+                if (data.empate_podio) {
+                    const emp = data.empate_podio;
+                    const nombres = (emp.jugadores || []).map(escapeHtml).join(' · ');
+                    html += `<div class="empate-alerta-tv">⚔️ EMPATE EN EL ${emp.puesto}º PUESTO (${escapeHtml(emp.formato)}): ${nombres}</div>`;
+                }
+                elPodioContainer.innerHTML = html;
             } else {
-                titulo.style.color = '#00f0ff';
-                titulo.innerText = numeroVuelta > 1
+                elTituloFinalizado.style.color = '#00f0ff';
+                elTituloFinalizado.textContent = numeroVuelta > 1
                     ? `🎉 ¡VUELTA ${numeroVuelta} COMPLETADA! 🎉`
                     : '🎉 ¡VUELTA COMPLETADA! 🎉';
 
                 const cantJugadores = (data.jugadores || []).length;
-                contenedor.innerHTML = `
+                elPodioContainer.innerHTML = `
                     <div class="vuelta-libre-box">
                         <div class="vuelta-libre-sub">Todos contra todos cumplido (${cantJugadores} jugadores)</div>
                         <div class="vuelta-libre-hint">✋ CUBRÍ LA CÁMARA O TOCÁ "NUEVA VUELTA" PARA SEGUIR JUGANDO</div>
@@ -1039,45 +1167,82 @@
         }
 
         async function loop() {
+            if (fetchEnCurso) return;
+            fetchEnCurso = true;
             try {
-                let res = await fetch('/api/estado');
-                let data = await res.json();
-                let nuevoJsonString = JSON.stringify(data);
+                const url = ultimaVersion !== null ? `/api/estado?v=${ultimaVersion}` : '/api/estado';
+                const res = await fetch(url, { cache: 'no-store' });
+                if (res.status === 304) return;
+                if (!res.ok) return;
 
-                if (nuevoJsonString === ultimoJsonString) return;
-                ultimoJsonString = nuevoJsonString;
+                const data = await res.json();
+                ultimaVersion = (data.version !== undefined) ? data.version : null;
                 ultimoDataCache = data;
+
+                // Actualización independiente del zócalo (no redibuja mesas ni footer)
+                const tickerNuevo = data.ticker_msg || "¡BIENVENIDOS A LA MESITA!";
+                if (tickerNuevo !== ultimoTickerMostrado) {
+                    elTicker.textContent = tickerNuevo;
+                    ultimoTickerMostrado = tickerNuevo;
+                }
+
+                // Avisos temporales en vivo (deduplicados por ID)
+                if (data.aviso && data.aviso.id && data.aviso.id !== ultimoAvisoId) {
+                    ultimoAvisoId = data.aviso.id;
+                    if (data.estado !== 'casting') {
+                        mostrarAvisoPantalla(data.aviso);
+                    }
+                }
+
+                // Comparamos el resto del estado excluyendo ticker_msg, aviso y version
+                const firmaCuerpo = JSON.stringify({
+                    estado: data.estado,
+                    cast_url: data.cast_url,
+                    cast_type: data.cast_type,
+                    jugadores: data.jugadores,
+                    apodos: data.apodos,
+                    ronda_actual_idx: data.ronda_actual_idx,
+                    ronda_actual: data.ronda_actual,
+                    proxima_ronda: data.proxima_ronda,
+                    numero_vuelta: data.numero_vuelta,
+                    hay_resultados: data.hay_resultados,
+                    mostrar_tabla: data.mostrar_tabla,
+                    en_desempate: data.en_desempate,
+                    desempate_info: data.desempate_info,
+                    empate_podio: data.empate_podio,
+                    posiciones: data.posiciones,
+                    total_rondas: (data.fixture || []).length
+                });
+                if (firmaCuerpo === ultimaFirmaCuerpo) return;
+                ultimaFirmaCuerpo = firmaCuerpo;
 
                 hayResultadosActual = Boolean(data.hay_resultados);
                 mostrarTablaActual = Boolean(data.mostrar_tabla);
-                document.getElementById('ticker-texto').innerText = data.ticker_msg || "¡BIENVENIDOS A LA MESITA!";
+                document.body.classList.toggle('pausar-animaciones', data.estado === 'casting');
 
                 if (data.estado === 'casting') {
-                    document.getElementById('pantalla-setup').style.display = 'none';
-                    document.getElementById('pantalla-juego').style.display = 'none';
-                    document.getElementById('pantalla-finalizado').style.display = 'none';
-                    document.getElementById('pantalla-cast').style.display = 'flex';
-
-                    let img = document.getElementById('cast-img');
-                    let vid = document.getElementById('cast-video');
+                    elSetup.style.display = 'none';
+                    elJuego.style.display = 'none';
+                    elFinalizado.style.display = 'none';
+                    elCast.style.display = 'flex';
 
                     if (data.cast_type === 'image') {
-                        vid.style.display = 'none';
-                        if (vid.getAttribute('src')) { vid.pause(); vid.removeAttribute('src'); vid.load(); }
+                        elCastVideo.style.display = 'none';
+                        if (elCastVideo.getAttribute('src')) { elCastVideo.pause(); elCastVideo.removeAttribute('src'); elCastVideo.load(); }
                         if (castUrlActual !== data.cast_url) {
-                            img.src = data.cast_url;
+                            elCastImg.src = data.cast_url;
                             castUrlActual = data.cast_url;
                         }
-                        img.style.display = 'block';
+                        elCastImg.style.display = 'block';
                     } else {
-                        img.style.display = 'none';
+                        elCastImg.style.display = 'none';
                         if (castUrlActual !== data.cast_url) {
-                            vid.src = data.cast_url;
+                            elCastVideo.src = data.cast_url;
                             castUrlActual = data.cast_url;
-                            vid.load();
-                            vid.play().catch(e => console.log("Autoplay bloqueado:", e));
+                            elCastVideo.load();
+                            elCastVideo.play().catch(e => console.log("Autoplay bloqueado:", e));
                         }
-                        vid.style.display = 'block';
+                        elCastVideo.style.display = 'block';
                     }
                     estadoActualStr = 'casting';
 
@@ -1087,19 +1252,20 @@
                     estadoActualStr = 'finalizado';
 
                 } else if (data.estado === 'setup') {
-                    document.getElementById('pantalla-cast').style.display = 'none';
+                    elCast.style.display = 'none';
                     detenerVideoCast();
                     ultimaClaveRonda = null;
                     renderizarSetup(data);
                     estadoActualStr = 'setup';
 
                 } else {
-                    document.getElementById('pantalla-cast').style.display = 'none';
+                    elCast.style.display = 'none';
                     detenerVideoCast();
 
                     const numeroVuelta = data.numero_vuelta || 1;
                     const numeroRondaHumano = (data.ronda_actual_idx !== undefined ? data.ronda_actual_idx + 1 : 1);
-                    const claveRonda = `${numeroVuelta}-${numeroRondaHumano}`;
+                    const prefijoDes = data.en_desempate && data.desempate_info ? `D${data.desempate_info.puesto}-` : '';
+                    const claveRonda = `${prefijoDes}${numeroVuelta}-${numeroRondaHumano}`;
                     const cambioDeRonda = (ultimaClaveRonda !== claveRonda);
 
                     if (data.mostrar_tabla) {
@@ -1107,7 +1273,7 @@
                         renderizarTablaParcial(data);
                     } else if (estadoActualStr === 'setup' || estadoActualStr === 'finalizado' || (estadoActualStr !== 'casting' && cambioDeRonda)) {
                         ultimaClaveRonda = claveRonda;
-                        mostrarCortinaEpica(numeroRondaHumano, numeroVuelta);
+                        mostrarCortinaEpica(numeroRondaHumano, numeroVuelta, data.en_desempate ? data.desempate_info : null);
                         setTimeout(() => { renderizarJuego(data, true); }, 280);
                     } else {
                         ultimaClaveRonda = claveRonda;
@@ -1115,13 +1281,18 @@
                     }
                     estadoActualStr = 'jugando';
                 }
-            } catch (e) { console.error("Error", e); }
+
+                actualizarEstadoCamara();
+            } catch (e) {
+                console.error("Error", e);
+            } finally {
+                fetchEnCurso = false;
+            }
         }
 
         setInterval(loop, 1000);
-        loop();
 
-        // --- DETECCIÓN ÓPTICA LIVIANA (Optimizada para hardware Pentium) ---
+        // --- DETECCIÓN ÓPTICA ULTRA LIVIANA (8 Hz + auto-pausa fuera de juego) ---
         const video = document.getElementById('webcam');
         const canvas = document.createElement('canvas');
         canvas.width = 64;
@@ -1133,15 +1304,40 @@
 
         let inicioOscuro = null;
         let cooldownCamara = false;
+        let camaraLista = false;
+        let intervaloCamara = null;
         const TIEMPO_REQUERIDO = 1000;
         const TIEMPO_COOLDOWN = 3000;
-        let framesOmitidos = 0;
+        const INTERVALO_MUESTREO_MS = 125; // 8 chequeos por segundo (suficiente y ultra liviano)
+
+        function sensorDebeEstarActivo() {
+            return (estadoActualStr === 'jugando' && !mostrarTablaActual)
+                || (estadoActualStr === 'finalizado' && !hayResultadosActual);
+        }
 
         function resetearHudGesto() {
             if (inicioOscuro !== null || hudGesto.style.display !== 'none') {
                 inicioOscuro = null;
                 hudGesto.style.display = 'none';
-                hudProgreso.style.width = '0%';
+                hudProgreso.style.transform = 'scaleX(0)';
+            }
+        }
+
+        function actualizarEstadoCamara() {
+            if (!camaraLista) return;
+            if (sensorDebeEstarActivo()) {
+                if (video.paused) video.play().catch(() => {});
+                if (!intervaloCamara) {
+                    intervaloCamara = setInterval(chequearBrillo, INTERVALO_MUESTREO_MS);
+                }
+            } else {
+                if (intervaloCamara) {
+                    clearInterval(intervaloCamara);
+                    intervaloCamara = null;
+                }
+                resetearHudGesto();
+                // Pausamos la decodificación de webcam mientras no hace falta (ej. durante Casting 1080p)
+                if (!video.paused) video.pause();
             }
         }
 
@@ -1150,26 +1346,18 @@
                 video: { width: { ideal: 160 }, height: { ideal: 120 }, frameRate: { ideal: 10 } }
             }).then(stream => {
                 video.srcObject = stream;
-                requestAnimationFrame(chequearBrillo);
+                camaraLista = true;
+                actualizarEstadoCamara();
             }).catch(err => console.error("Webcam bloqueada o no detectada.", err));
         }
 
         function chequearBrillo() {
-            framesOmitidos++;
-            if (framesOmitidos < 4) {
-                requestAnimationFrame(chequearBrillo);
-                return;
-            }
-            framesOmitidos = 0;
-
-            const sensorHabilitado = (estadoActualStr === 'jugando' && !mostrarTablaActual) || (estadoActualStr === 'finalizado' && !hayResultadosActual);
-            if (!sensorHabilitado || cooldownCamara) {
+            if (!sensorDebeEstarActivo() || cooldownCamara) {
                 resetearHudGesto();
-                requestAnimationFrame(chequearBrillo);
                 return;
             }
 
-            if (video.readyState === video.HAVE_ENOUGH_DATA) {
+            if (video.readyState >= video.HAVE_CURRENT_DATA) {
                 ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
                 const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
                 let sumaLuma = 0;
@@ -1184,17 +1372,17 @@
                 if (promedioLuma < 25) {
                     if (!inicioOscuro) {
                         inicioOscuro = Date.now();
-                        hudTexto.innerText = estadoActualStr === 'finalizado'
+                        hudTexto.textContent = estadoActualStr === 'finalizado'
                             ? 'INICIANDO NUEVA VUELTA...'
                             : 'AVANZANDO RONDA...';
                         hudGesto.style.display = 'flex';
                     } else {
                         const tiempoPasado = Date.now() - inicioOscuro;
-                        const porcentaje = Math.min((tiempoPasado / TIEMPO_REQUERIDO) * 100, 100);
-                        hudProgreso.style.width = porcentaje + '%';
+                        const escala = Math.min(tiempoPasado / TIEMPO_REQUERIDO, 1);
+                        hudProgreso.style.transform = `scaleX(${escala})`;
 
                         if (tiempoPasado >= TIEMPO_REQUERIDO) {
-                            fetch('/api/avanzar', { method: 'POST' });
+                            fetch('/api/avanzar', { method: 'POST' }).then(() => loop());
                             resetearHudGesto();
                             cooldownCamara = true;
                             setTimeout(() => { cooldownCamara = false; }, TIEMPO_COOLDOWN);
@@ -1204,8 +1392,9 @@
                     resetearHudGesto();
                 }
             }
-            requestAnimationFrame(chequearBrillo);
         }
+
+        loop();
     </script>
 </body>
 </html>

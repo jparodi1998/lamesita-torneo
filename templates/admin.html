@@ -285,6 +285,13 @@
 
         <div id="tabla-posiciones" style="margin-top: 16px; text-align: left;"></div>
 
+        <div id="caja-desempate-admin" style="display: none; background: rgba(255, 187, 0, 0.12); border: 2px solid #ffbb00; border-radius: 10px; padding: 14px; margin-top: 16px; text-align: center;">
+            <div id="texto-desempate-admin" style="color: #ffbb00; font-weight: 900; font-size: 1rem; margin-bottom: 10px;"></div>
+            <button class="btn-gold" onclick="iniciarDesempate()" style="margin-bottom: 0; padding: 15px;">
+                ⚔️ JUGAR DESEMPATE AHORA
+            </button>
+        </div>
+
         <button class="btn-green" onclick="iniciarNuevaVuelta()" style="margin-top: 22px; padding: 16px;">
             🔁 ARMAR OTRA VUELTA (Mismos Jugadores)
         </button>
@@ -301,9 +308,15 @@
 
     <script>
         let estadoActual = null;
+        let ultimaVersion = null;
+        let fetchEnCurso = false;
+        let refrescoPendiente = false;
         let clavePartidosRenderizados = "";
         let ultimoTickerServidor = null;
         let ultimaFirmaClub = "";
+        let ultimaFirmaSetup = "";
+        let ultimaFirmaProximas = "";
+        let ultimaFirmaVivo = "";
 
         function escapeHtml(texto) {
             return String(texto ?? '')
@@ -314,10 +327,26 @@
                 .replace(/'/g, '&#39;');
         }
 
-        async function fetchEstado() {
+        async function fetchEstado(forzar = false) {
+            // Ahorra tráfico de hotspot y batería si el celu está bloqueado o en otra app
+            if (!forzar && document.hidden) return;
+            if (fetchEnCurso) {
+                refrescoPendiente = true;
+                return;
+            }
+            fetchEnCurso = true;
+            refrescoPendiente = false;
+
             try {
-                let res = await fetch('/api/estado');
+                const url = (!forzar && ultimaVersion !== null)
+                    ? `/api/estado?v=${ultimaVersion}`
+                    : '/api/estado';
+                const res = await fetch(url, { cache: 'no-store' });
+                if (res.status === 304) return;
+                if (!res.ok) return;
+
                 estadoActual = await res.json();
+                ultimaVersion = (estadoActual.version !== undefined) ? estadoActual.version : null;
 
                 // Indicador visual cuando el Proyector Smart está activo
                 const badgeCast = document.getElementById('cast-badge-activo');
@@ -335,32 +364,59 @@
                     document.getElementById('seccion-setup').style.display = 'block';
                     document.getElementById('seccion-juego').style.display = 'none';
                     document.getElementById('seccion-finalizado').style.display = 'none';
-                    renderChipsSetup();
-                    renderListaSetup();
+                    const firmaSetup = JSON.stringify({
+                        hab: estadoActual.habituales,
+                        jug: estadoActual.jugadores,
+                        ap: estadoActual.apodos
+                    });
+                    if (firmaSetup !== ultimaFirmaSetup) {
+                        renderChipsSetup();
+                        renderListaSetup();
+                        ultimaFirmaSetup = firmaSetup;
+                    }
                     clavePartidosRenderizados = "";
+                    ultimaFirmaProximas = "";
+                    ultimaFirmaVivo = "";
                 }
                 else if (estadoCelular === 'finalizado') {
                     document.getElementById('seccion-setup').style.display = 'none';
                     document.getElementById('seccion-juego').style.display = 'none';
                     document.getElementById('seccion-finalizado').style.display = 'block';
                     clavePartidosRenderizados = "";
+                    ultimaFirmaSetup = "";
+                    ultimaFirmaProximas = "";
+                    ultimaFirmaVivo = "";
                     renderFinalizadoAdmin();
                 }
                 else {
                     document.getElementById('seccion-setup').style.display = 'none';
                     document.getElementById('seccion-juego').style.display = 'block';
                     document.getElementById('seccion-finalizado').style.display = 'none';
+                    ultimaFirmaSetup = "";
 
                     const totalRondas = (estadoActual.fixture || []).length;
                     const numeroRondaVisual = estadoActual.ronda_actual_idx + 1;
                     const numVuelta = estadoActual.numero_vuelta || 1;
                     const prefijoVuelta = numVuelta > 1 ? `VUELTA ${numVuelta} · ` : "";
-                    document.getElementById('titulo-ronda-activa').innerText = totalRondas
-                        ? `${prefijoVuelta}RONDA ${numeroRondaVisual} / ${totalRondas}`
-                        : `${prefijoVuelta}RONDA ${numeroRondaVisual}`;
+                    const tituloRonda = document.getElementById('titulo-ronda-activa');
+                    if (estadoActual.en_desempate && estadoActual.desempate_info) {
+                        const dInfo = estadoActual.desempate_info;
+                        tituloRonda.style.color = '#ffbb00';
+                        tituloRonda.textContent = totalRondas > 1
+                            ? `⚔️ DESEMPATE ${dInfo.puesto}º (${dInfo.formato}) · R${numeroRondaVisual}/${totalRondas}`
+                            : `⚔️ DESEMPATE ${dInfo.puesto}º PUESTO (${dInfo.formato})`;
+                    } else {
+                        tituloRonda.style.color = '#ff0055';
+                        tituloRonda.textContent = totalRondas
+                            ? `${prefijoVuelta}RONDA ${numeroRondaVisual} / ${totalRondas}`
+                            : `${prefijoVuelta}RONDA ${numeroRondaVisual}`;
+                    }
 
+                    const enDesempate = Boolean(estadoActual.en_desempate);
+                    document.getElementById('btn-remezclar').style.display = enDesempate ? 'none' : 'block';
+                    document.getElementById('panel-en-vivo').style.display = enDesempate ? 'none' : 'block';
                     document.getElementById('btn-retroceder').disabled = (estadoActual.ronda_actual_idx <= 0);
-                    document.getElementById('badge-cant-activos').innerText = `${(estadoActual.jugadores || []).length} activos`;
+                    document.getElementById('badge-cant-activos').textContent = `${(estadoActual.jugadores || []).length} activos`;
 
                     // Botón de tabla parcial en TV (aparece apenas se carga algún resultado)
                     const btnTabla = document.getElementById('btn-toggle-tabla');
@@ -392,11 +448,31 @@
                         clavePartidosRenderizados = nuevaClave;
                     }
 
-                    renderProximasRondasAdmin();
-                    renderPanelEnVivo();
+                    const futuras = (estadoActual.fixture || []).slice(estadoActual.ronda_actual_idx + 1);
+                    const firmaProximas = JSON.stringify({ idx: estadoActual.ronda_actual_idx, futuras });
+                    if (firmaProximas !== ultimaFirmaProximas) {
+                        renderProximasRondasAdmin();
+                        ultimaFirmaProximas = firmaProximas;
+                    }
+
+                    const firmaVivo = JSON.stringify({
+                        hab: Object.keys(estadoActual.habituales || {}),
+                        jug: estadoActual.jugadores,
+                        ap: estadoActual.apodos
+                    });
+                    if (firmaVivo !== ultimaFirmaVivo) {
+                        renderPanelEnVivo();
+                        ultimaFirmaVivo = firmaVivo;
+                    }
                 }
             } catch (e) {
                 console.error("Error en fetchEstado admin:", e);
+            } finally {
+                fetchEnCurso = false;
+                if (refrescoPendiente) {
+                    refrescoPendiente = false;
+                    fetchEstado(true);
+                }
             }
         }
 
@@ -684,6 +760,8 @@
             const titulo = document.getElementById('titulo-fin-admin');
             const sub = document.getElementById('subtitulo-fin-admin');
             const tabla = document.getElementById('tabla-posiciones');
+            const cajaDesempate = document.getElementById('caja-desempate-admin');
+            const textoDesempate = document.getElementById('texto-desempate-admin');
             const numVuelta = estadoActual.numero_vuelta || 1;
 
             if (estadoActual.hay_resultados) {
@@ -694,19 +772,41 @@
                 let htmlTabla = "";
                 (estadoActual.posiciones || []).forEach((pos, idx) => {
                     let corona = idx === 0 ? "👑" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : ""));
+                    let extraDes = (pos.stats && (pos.stats.desempate_v > 0 || pos.stats.desempate_s > 0))
+                        ? ` <span style="color:#ffbb00; font-size:0.85em;">+${pos.stats.desempate_v}V Des.</span>`
+                        : "";
                     htmlTabla += `
                     <div style="background: #111; padding: 10px; margin-bottom: 5px; border-radius: 5px; display: flex; justify-content: space-between;">
                         <strong style="color: ${idx === 0 ? '#00ff66' : '#fff'};">${idx + 1}. ${corona} ${escapeHtml(pos.jugador)}</strong>
-                        <span style="color: #00f0ff;">${pos.stats.victorias} V (${pos.stats.sets_favor} Sets)</span>
+                        <span style="color: #00f0ff;">${pos.stats.victorias} V (${pos.stats.sets_favor} Sets)${extraDes}</span>
                     </div>`;
                 });
                 tabla.innerHTML = htmlTabla;
+
+                if (estadoActual.empate_podio) {
+                    const emp = estadoActual.empate_podio;
+                    textoDesempate.textContent = `⚔️ EMPATE EN EL ${emp.puesto}º PUESTO (${emp.formato}): ${(emp.jugadores || []).join(' · ')}`;
+                    cajaDesempate.style.display = 'block';
+                } else {
+                    cajaDesempate.style.display = 'none';
+                }
             } else {
                 titulo.style.color = '#00f0ff';
                 titulo.innerText = numVuelta > 1 ? `🎉 VUELTA ${numVuelta} COMPLETADA` : '🎉 VUELTA COMPLETADA';
                 sub.innerText = 'Todos jugaron contra todos (modo libre, sin puntos cargados). Podés armar otra vuelta con un toque o tapando la cámara.';
                 tabla.innerHTML = "";
+                cajaDesempate.style.display = 'none';
             }
+        }
+
+        async function iniciarDesempate() {
+            const res = await fetch('/api/iniciar_desempate', { method: 'POST' });
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                alert(data.error || "No se pudo iniciar el desempate.");
+            }
+            clavePartidosRenderizados = "";
+            fetchEstado(true);
         }
 
         async function volverAlLobby() {
@@ -821,6 +921,7 @@
             ultimoTickerServidor = texto;
             btnTicker.textContent = "✅ ENVIADO";
             setTimeout(() => { btnTicker.textContent = "ENVIAR A PANTALLA"; }, 1200);
+            fetchEstado(true);
         }
 
         function generarOpcionesSets(valorActual, maxSets) {
@@ -979,8 +1080,12 @@
             .catch(err => console.error(err));
         }
 
-        fetchEstado();
-        setInterval(fetchEstado, 3000);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) fetchEstado(true);
+        });
+
+        fetchEstado(true);
+        setInterval(() => fetchEstado(false), 3000);
     </script>
 </body>
 </html>
