@@ -6,7 +6,7 @@ Sistema de gestión y transmisión de torneos de tenis de mesa / ping-pong para 
 
 ## Descripción del Proyecto
 
-El sistema automatiza el armado de fixtures round-robin ("todos contra todos") adaptados a una cantidad finita de mesas (1 a 4 mesas), distribuyendo equitativamente los descansos y evitando la repetición de mesas por jugador. Incluye visualización en pantalla gigante con estética arcade/cyberpunk, detección de gestos por cámara para avance de rondas manos libres, transmisión de contenidos multimedia (casting de imágenes y videos), y cálculo en tiempo real de la tabla de posiciones y podio final.
+El sistema automatiza el armado de fixtures round-robin ("todos contra todos") adaptados a una cantidad finita de mesas (1 a 4 mesas), distribuyendo equitativamente los descansos y evitando la repetición de mesas por jugador. Incluye visualización en pantalla gigante con estética Mix Arcade + WTT, detección de gestos por cámara para avance de rondas manos libres, y cálculo en tiempo real de la tabla de posiciones, desempates y podio final.
 
 ---
 
@@ -24,7 +24,7 @@ El sistema automatiza el armado de fixtures round-robin ("todos contra todos") a
 
 ```
 C:\Gestor de Partidos\
-├── .gitignore              # Ignora cachés, jugadores.json y archivos temporales de uploads
+├── .gitignore              # Ignora cachés y jugadores.json
 ├── app.py                  # Servidor Flask principal, API REST, fixture y posiciones
 ├── test_app.py             # Suite de pruebas unitarias y de integración (pytest)
 ├── jugadores.json          # [RUNTIME] Catálogo editable de jugadores habituales y apodos (no versionado)
@@ -35,9 +35,8 @@ C:\Gestor de Partidos\
     ├── Logo-LMI.png        # Logo oficial del club
     ├── manifest.json       # Manifiesto PWA offline para instalar /admin a pantalla completa en celular
     ├── fonts/              # Tipografía local Barlow Condensed (.woff2) 100% offline
-    ├── js/
-    │   └── qrious.min.js   # Librería local para generación de códigos QR offline
-    └── uploads/            # Directorio temporal de archivos proyectados vía Proyector Smart (Cast)
+    └── js/
+        └── qrious.min.js   # Librería local para generación de códigos QR offline
 ```
 
 ---
@@ -73,14 +72,13 @@ python -m pytest -v
 ## Arquitectura y Lógica de Negocio
 
 ### 1. Estado Global Centralizado (`estado_global`) y Catálogo Persistente
-El servidor mantiene el estado de la jornada en curso únicamente en memoria RAM dentro de `app.py`, de modo que al cerrar y volver a iniciar `python app.py` siempre arranca limpio en modo `setup` (y limpia temporales de `static/uploads/`). El catálogo editable de habituales y apodos sí se persiste en `jugadores.json` (`cargar_habituales()` / `guardar_habituales()`, inicializado desde `HABITUALES_DEFAULT`):
-- `estado`: `"setup"`, `"jugando"`, `"finalizado"`, `"casting"`.
+El servidor mantiene el estado de la jornada en curso únicamente en memoria RAM dentro de `app.py`, de modo que al cerrar y volver a iniciar `python app.py` siempre arranca limpio en modo `setup`. El catálogo editable de habituales y apodos sí se persiste en `jugadores.json` (`cargar_habituales()` / `guardar_habituales()`, inicializado desde `HABITUALES_DEFAULT`):
+- `estado`: `"setup"`, `"jugando"`, `"finalizado"`.
 - `jugadores`: Lista de nombres de jugadores activos (truncados a 12 caracteres máx., en mayúsculas).
 - `habituales` / `apodos`: Diccionarios de habituales del club y apodos activos enviados a `pantalla.html` en tiempo real.
 - `fixture`: Rondas pre-armadas con asignación de mesa (`mesa: 1..N`), descansos (`descansan`), y sets/ganadores opcionales.
-- `ronda_actual_idx`, `numero_vuelta`, `hay_resultados`, `max_mesas`: Seguimiento de la ronda activa, vuelta en curso y si se cargaron puntos (modo torneo) o no (modo libre).
+- `ronda_actual_idx`, `numero_vuelta`, `hay_resultados`, `max_mesas`, `max_sets`: Seguimiento de la ronda activa, vuelta en curso, formato de sets y si se cargaron puntos (modo torneo) o no (modo libre).
 - `ticker_msg`: Mensaje de texto para el zócalo rotativo inferior.
-- `cast_url` / `cast_type`: Media activo proyectado.
 
 ### 2. Algoritmo de Fixture (`generar_fixture_perfecto` y `reconstruir_rondas_futuras`)
 - Genera todos los cruces únicos round-robin posibles usando el algoritmo de rotación con jugador "FANTASMA" cuando la cantidad es impar.
@@ -100,13 +98,12 @@ El servidor mantiene el estado de la jornada en curso únicamente en memoria RAM
 
 ### 4. Detección Óptica / Manos Libres
 - Implementado de forma nativa en el navegador (`templates/pantalla.html`) solicitando captura de baja resolución (`160×120` a `10 fps`) y muestreando la luminancia promedio a `8 Hz` (`125 ms`) sobre un canvas fijo reducido de `64×48` con `willReadFrequently: true` (`promedioLuma < 25` durante 1 segundo).
-- Activo durante `jugando` (salvo con tabla parcial abierta) y en `finalizado` cuando `hay_resultados` es `false` (para arrancar automáticamente una nueva vuelta manos libres). Se auto-pausa fuera de esos estados para liberar CPU/GPU durante Lobby o Proyector Smart, e incluye cooldown de 3 segundos.
+- Activo durante `jugando` (salvo con tabla parcial abierta) y en `finalizado` cuando `hay_resultados` es `false` (para arrancar automáticamente una nueva vuelta manos libres). Se auto-pausa fuera de esos estados para liberar CPU/GPU en Lobby o Podio, e incluye cooldown de 3 segundos.
 
-### 5. Proyector Smart (Media Casting)
-- Accesible en cualquier estado desde el panel desplegable superior de `admin.html` (con indicador `EN VIVO` mientras proyecta).
-- Carga de imágenes (`jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`) y videos (`mp4`, `webm`, `mov`) vía `multipart/form-data` a `/api/cast` con barra de progreso en vivo por `XMLHttpRequest` y límite de `100 MB` (`MAX_CONTENT_LENGTH`).
-- Genera nombres únicos (`cast_<timestamp>_<uuid>.<ext>`) para evitar colisiones, problemas con acentos/emojis y caché del navegador, y muestra el contenido con `object-fit: contain` para respetar la relación de aspecto.
-- Manejo automático de limpieza: al detener la transmisión (`/api/stop_cast`) o al subir un nuevo archivo, se elimina físicamente el archivo anterior de `static/uploads/` y se restaura `estado_anterior`.
+### 5. Optimización de Red Local (Hotspot Lento + Hardware Pentium)
+- **HTTP/1.1 Keep-Alive + `TCP_NODELAY` (`KeepAliveRequestHandler`):** Reutiliza el mismo socket TCP entre celular y servidor evitando reconexiones en cada consulta, con `timeout = 20s` para liberar sockets dormidos automáticamente y `estado_lock` (`RLock`) para toques concurrentes seguros.
+- **Compresión `gzip` y Caché en RAM:** HTML (`pantalla.html`, `admin.html`) cacheados por `mtime` y `/api/estado` serializado y pre-comprimido por `(session_id, version)` sin recomprimir binarios (`.woff2`, `.png`).
+- **Respuestas en 1 solo viaje:** Los `POST` de acciones devuelven `"estado"` directamente en la respuesta para que `admin.html` actualice al instante sin un `GET /api/estado` extra, protegiendo contra respuestas fuera de orden mediante `(session_id, version)` y bloqueos por jugador en vuelo.
 
 ---
 
@@ -114,9 +111,9 @@ El servidor mantiene el estado de la jornada en curso únicamente en memoria RAM
 
 | Método | Endpoint | Descripción | Payload / Parámetros |
 |---|---|---|---|
-| `GET` | `/` | Renderiza la pantalla principal (`pantalla.html`) | - |
-| `GET` | `/admin` | Renderiza la interfaz de administración (`admin.html`) | - |
-| `GET` | `/api/estado` | Retorna `estado_global` (soporta `?v=<version>` / `If-None-Match` devolviendo `304 Not Modified` si no hubo cambios) | `?v=<int>` (opcional) |
+| `GET` | `/` | Sirve la pantalla principal (`pantalla.html`, cacheada y comprimible con `gzip`) | - |
+| `GET` | `/admin` | Sirve la interfaz de administración (`admin.html`, cacheada y comprimible con `gzip`) | - |
+| `GET` | `/api/estado` | Retorna `estado_global` cacheado en RAM (soporta `?v=<version>&s=<session_id>` / `If-None-Match` devolviendo `304 Not Modified` si no hubo cambios) | `?v=<int>&s=<hex>` (opcional) |
 | `POST` | `/api/agregar_jugador` | Agrega un jugador (en `setup` o en vivo durante `jugando` reconstruyendo rondas futuras) | `{"jugador": "NOMBRE", "apodo": "...", "guardar_habitual": false}` |
 | `POST` | `/api/quitar_jugador` | Elimina un jugador (solo permitido en estado `setup`) | `{"jugador": "NOMBRE"}` |
 | `POST` | `/api/retirar_en_juego` | Retira un jugador que se va temprano durante `jugando` y reacomoda rondas futuras | `{"jugador": "NOMBRE"}` |
@@ -132,8 +129,6 @@ El servidor mantiene el estado de la jornada en curso únicamente en memoria RAM
 | `POST` | `/api/retroceder` | Retrocede a la ronda anterior (o vuelve a la última ronda desde `finalizado`) | - |
 | `POST` | `/api/guardar_resultado` | Registra sets de una mesa de la ronda activa | `{"mesa": 1, "res1": 2, "res2": 1}` |
 | `POST` | `/api/ticker` | Actualiza el mensaje del zócalo de noticias | `{"ticker": "Texto..."}` |
-| `POST` | `/api/cast` | Sube archivo multimedia para proyectar | Form-data con campo `file` |
-| `POST` | `/api/stop_cast` | Detiene la proyección y restaura el estado previo | - |
 
 ---
 

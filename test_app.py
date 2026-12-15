@@ -1,7 +1,11 @@
-import io
+import gzip
+import http.client
+import json
 import os
 import re
+import threading
 import pytest
+from werkzeug.serving import make_server
 from app import (
     app,
     generar_fixture_perfecto,
@@ -11,7 +15,7 @@ from app import (
     crear_estado_inicial,
     guardar_habituales,
     cargar_habituales,
-    UPLOAD_FOLDER,
+    KeepAliveRequestHandler,
 )
 
 
@@ -255,37 +259,7 @@ def test_api_volver_lobby(client):
     assert estado_global['jugadores'] == ["ADRIAN", "EMI"]
 
 
-# TEST 14: Proyector Smart (subida con nombre raro, reemplazo, limpieza y rechazo de extensión)
-def test_api_cast_y_stop_cast(client):
-    estado_global['jugadores'] = ["ADRIAN", "EMI"]
-    client.post('/api/iniciar', json={'max_mesas': 1})
-
-    bad = client.post('/api/cast', data={'file': (io.BytesIO(b'abc'), 'malware.exe')}, content_type='multipart/form-data')
-    assert bad.status_code == 400
-
-    res1 = client.post('/api/cast', data={'file': (io.BytesIO(b'\x89PNG\r\n'), 'foto ñ 🔥.png')}, content_type='multipart/form-data')
-    assert res1.status_code == 200
-    assert estado_global['estado'] == 'casting'
-    assert estado_global['estado_anterior'] == 'jugando'
-    assert estado_global['cast_type'] == 'image'
-    archivo1 = os.path.join(UPLOAD_FOLDER, os.path.basename(estado_global['cast_url']))
-    assert os.path.exists(archivo1)
-
-    res2 = client.post('/api/cast', data={'file': (io.BytesIO(b'video-bytes'), 'clip.mp4')}, content_type='multipart/form-data')
-    assert res2.status_code == 200
-    assert estado_global['cast_type'] == 'video'
-    archivo2 = os.path.join(UPLOAD_FOLDER, os.path.basename(estado_global['cast_url']))
-    assert not os.path.exists(archivo1)
-    assert os.path.exists(archivo2)
-
-    stop = client.post('/api/stop_cast')
-    assert stop.status_code == 200
-    assert estado_global['estado'] == 'jugando'
-    assert estado_global['cast_url'] == ''
-    assert not os.path.exists(archivo2)
-
-
-# TEST 15: Estado inicial siempre arranca limpio en modo setup (sin restaurar jornadas viejas)
+# TEST 14: Estado inicial siempre arranca limpio en modo setup (sin restaurar jornadas viejas)
 def test_inicio_limpio_en_setup():
     estado_nuevo = crear_estado_inicial()
     assert estado_nuevo['estado'] == 'setup'
@@ -570,24 +544,36 @@ def test_fuente_local_offline_presente():
         assert manifest['display'] == 'standalone'
 
 
-# TEST 24: Versionado de estado, 304 Not Modified y caché de recursos estáticos
+# TEST 24: Versionado de estado con session_id, 304 Not Modified y caché de recursos estáticos
 def test_api_estado_version_y_304(client):
     r1 = client.get('/api/estado')
     assert r1.status_code == 200
-    v1 = r1.get_json()['version']
-    assert r1.headers.get('ETag') == f'"{v1}"'
+    datos1 = r1.get_json()
+    v1 = datos1['version']
+    s1 = datos1['session_id']
+    assert s1
+    assert r1.headers.get('ETag') == f'"{s1}-{v1}"'
 
-    # Si el cliente consulta con la misma versión, responde 304 sin payload
-    r_304_query = client.get(f'/api/estado?v={v1}')
+    # Si el cliente consulta con la misma versión y sesión, responde 304 sin payload
+    r_304_query = client.get(f'/api/estado?v={v1}&s={s1}')
     assert r_304_query.status_code == 304
     assert r_304_query.data == b''
 
-    r_304_etag = client.get('/api/estado', headers={'If-None-Match': f'"{v1}"'})
+    # Compatibilidad con query ?v=<version> sin parámetro s
+    r_304_compat = client.get(f'/api/estado?v={v1}')
+    assert r_304_compat.status_code == 304
+
+    r_304_etag = client.get('/api/estado', headers={'If-None-Match': f'"{s1}-{v1}"'})
     assert r_304_etag.status_code == 304
+
+    # Si el cliente trae otra session_id (ej. tras reinicio del servidor), nunca devuelve 304 falso
+    r_otra_sesion = client.get(f'/api/estado?v={v1}&s=sesion_vieja')
+    assert r_otra_sesion.status_code == 200
+    assert r_otra_sesion.get_json()['session_id'] == s1
 
     # Cualquier cambio en el estado incrementa version y vuelve a responder 200 OK
     client.post('/api/agregar_jugador', json={'jugador': 'ADRIAN'})
-    r2 = client.get(f'/api/estado?v={v1}')
+    r2 = client.get(f'/api/estado?v={v1}&s={s1}')
     assert r2.status_code == 200
     v2 = r2.get_json()['version']
     assert v2 > v1
@@ -715,3 +701,134 @@ def test_desempate_triangular_triple_empate(client):
     assert estado_global['estado'] == 'finalizado'
     assert [x['jugador'] for x in estado_global['posiciones']] == ['C', 'A', 'B', 'D']
     assert estado_global['empate_podio'] is None
+
+
+# TEST 28: Compresión gzip cacheada en RAM para HTML y JSON (y sin recomprimir binarios estáticos)
+def test_gzip_y_cache_en_ram(client):
+    # HTML /admin comprimido vs plano
+    r_raw = client.get('/admin')
+    r_gz = client.get('/admin', headers={'Accept-Encoding': 'gzip, deflate'})
+    assert r_raw.status_code == 200 and r_gz.status_code == 200
+    assert r_gz.headers.get('Content-Encoding') == 'gzip'
+    assert len(r_gz.data) < len(r_raw.data) * 0.4
+    assert gzip.decompress(r_gz.data) == r_raw.data
+
+    # HTML / comprimido
+    r_tv = client.get('/', headers={'Accept-Encoding': 'gzip'})
+    assert r_tv.status_code == 200
+    assert r_tv.headers.get('Content-Encoding') == 'gzip'
+    assert b'LA MESITA' in gzip.decompress(r_tv.data)
+
+    # /api/estado comprimido en RAM
+    estado_raw = client.get('/api/estado')
+    estado_gz = client.get('/api/estado', headers={'Accept-Encoding': 'gzip'})
+    assert estado_gz.headers.get('Content-Encoding') == 'gzip'
+    assert len(estado_gz.data) < len(estado_raw.data)
+    assert json.loads(gzip.decompress(estado_gz.data).decode('utf-8')) == estado_raw.get_json()
+
+    # Archivos ya comprimidos (.woff2, .png) NO deben llevar Content-Encoding: gzip
+    r_font = client.get('/static/fonts/BarlowCondensed-800-latin.woff2', headers={'Accept-Encoding': 'gzip'})
+    assert r_font.status_code == 200
+    assert r_font.headers.get('Content-Encoding') is None
+
+
+# TEST 29: Respuestas en 1 solo viaje (POST devuelve estado) y concurrencia segura en toques rápidos
+def test_post_un_viaje_y_concurrencia_rapida(client):
+    r_add = client.post('/api/agregar_jugador', json={'jugador': 'ADRIAN'})
+    assert r_add.status_code == 200
+    data = r_add.get_json()
+    assert data['status'] == 'ok'
+    assert 'estado' in data
+    assert 'ADRIAN' in data['estado']['jugadores']
+
+    # Concurrencia real de 6 altas simultáneas
+    errores = []
+    def agregar(nombre):
+        try:
+            with app.test_client() as c:
+                resp = c.post('/api/agregar_jugador', json={'jugador': nombre})
+                assert resp.status_code == 200
+        except Exception as exc:
+            errores.append(exc)
+
+    hilos = [threading.Thread(target=agregar, args=(f'JUG{i}',)) for i in range(1, 7)]
+    for h in hilos:
+        h.start()
+    for h in hilos:
+        h.join()
+
+    assert not errores
+    for i in range(1, 7):
+        assert f'JUG{i}' in estado_global['jugadores']
+
+    # guardar_resultado devuelve respuesta compacta con version, session_id y hay_resultados
+    client.post('/api/iniciar', json={'max_mesas': 2})
+    mesa = estado_global['ronda_actual']['partidos'][0]['mesa']
+    r_res = client.post('/api/guardar_resultado', json={'mesa': mesa, 'res1': 2, 'res2': 0})
+    d_res = r_res.get_json()
+    assert d_res['status'] == 'ok'
+    assert 'estado' not in d_res
+    assert d_res['hay_resultados'] is True
+    assert d_res['version'] == estado_global['version']
+    assert d_res['session_id'] == estado_global['session_id']
+
+
+# TEST 30: HTTP/1.1 Keep-Alive real con reutilización de socket, 304, POST gzip y timeout configurado
+def test_http11_keepalive_real():
+    assert KeepAliveRequestHandler.protocol_version == "HTTP/1.1"
+    assert KeepAliveRequestHandler.timeout == 20
+    assert KeepAliveRequestHandler.disable_nagle_algorithm is True
+
+    server = make_server('127.0.0.1', 0, app, threaded=True, request_handler=KeepAliveRequestHandler)
+    puerto = server.server_port
+    hilo = threading.Thread(target=server.serve_forever, daemon=True)
+    hilo.start()
+    try:
+        conn = http.client.HTTPConnection('127.0.0.1', puerto, timeout=5)
+
+        # 1) GET /api/estado con gzip
+        conn.request('GET', '/api/estado', headers={'Accept-Encoding': 'gzip'})
+        r1 = conn.getresponse()
+        body1 = gzip.decompress(r1.read())
+        assert r1.status == 200
+        sock_fileno = conn.sock.fileno()
+        d1 = json.loads(body1.decode('utf-8'))
+
+        # 2) GET /api/estado?v=...&s=... -> 304 reutilizando el MISMO socket Keep-Alive
+        conn.request('GET', f"/api/estado?v={d1['version']}&s={d1['session_id']}", headers={'Accept-Encoding': 'gzip'})
+        r2 = conn.getresponse()
+        body2 = r2.read()
+        assert r2.status == 304
+        assert body2 == b''
+        assert conn.sock.fileno() == sock_fileno
+
+        # 3) POST /api/agregar_jugador con gzip reutilizando el MISMO socket
+        payload = json.dumps({'jugador': 'LUIGGI'}).encode('utf-8')
+        conn.request(
+            'POST',
+            '/api/agregar_jugador',
+            body=payload,
+            headers={'Content-Type': 'application/json', 'Accept-Encoding': 'gzip'},
+        )
+        r3 = conn.getresponse()
+        raw3 = r3.read()
+        if r3.getheader('Content-Encoding') == 'gzip':
+            raw3 = gzip.decompress(raw3)
+        d3 = json.loads(raw3.decode('utf-8'))
+        assert r3.status == 200
+        assert 'LUIGGI' in d3['estado']['jugadores']
+        assert conn.sock.fileno() == sock_fileno
+
+        # 4) GET /admin comprimido reutilizando el MISMO socket
+        conn.request('GET', '/admin', headers={'Accept-Encoding': 'gzip'})
+        r4 = conn.getresponse()
+        body4 = gzip.decompress(r4.read())
+        assert r4.status == 200
+        assert b'La Mesita Admin' in body4
+        assert conn.sock.fileno() == sock_fileno
+
+        conn.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+        hilo.join(timeout=2)

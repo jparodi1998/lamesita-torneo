@@ -601,10 +601,6 @@
             will-change: transform;
             animation: ticker-scroll 26s linear infinite;
         }
-        body.pausar-animaciones .ticker,
-        body.pausar-animaciones .live-dot {
-            animation-play-state: paused;
-        }
         @keyframes ticker-scroll {
             0% { transform: translate3d(0, 0, 0); }
             100% { transform: translate3d(-100%, 0, 0); }
@@ -774,12 +770,6 @@
         <div class="cartel-epico" id="texto-cortina">RONDA 1</div>
     </div>
 
-    <!-- PANTALLA DE CASTING MÁXIMA PRIORIDAD -->
-    <div id="pantalla-cast" style="display: none; position: fixed; inset: 0; background: #000; z-index: 20000; justify-content: center; align-items: center;">
-        <img id="cast-img" alt="Proyección" style="width: 100vw; height: 100vh; display: none; object-fit: contain; margin: 0; padding: 0;">
-        <video id="cast-video" autoplay loop muted playsinline style="width: 100vw; height: 100vh; display: none; object-fit: contain; margin: 0; padding: 0;"></video>
-    </div>
-
     <header>
         <div class="logo-container">
             <img src="/static/Logo-LMI.png" class="club-logo" alt="LMI" onerror="this.style.display='none';">
@@ -862,9 +852,6 @@
         const elSetup = document.getElementById('pantalla-setup');
         const elJuego = document.getElementById('pantalla-juego');
         const elFinalizado = document.getElementById('pantalla-finalizado');
-        const elCast = document.getElementById('pantalla-cast');
-        const elCastImg = document.getElementById('cast-img');
-        const elCastVideo = document.getElementById('cast-video');
         const elCortina = document.getElementById('flash-cortina');
         const elTextoCortina = document.getElementById('texto-cortina');
         const elContenedorPrincipal = document.getElementById('contenedor-principal');
@@ -885,6 +872,7 @@
         setInterval(actualizarReloj, 1000);
         actualizarReloj();
 
+        let ultimaSesion = null;
         let ultimaVersion = null;
         let fetchEnCurso = false;
         let ultimoTickerMostrado = null;
@@ -896,7 +884,6 @@
         let hayResultadosActual = false;
         let mostrarTablaActual = false;
         let ultimaClaveRonda = null;
-        let castUrlActual = "";
         let ultimoDataCache = null;
         let resizeTimer = null;
 
@@ -917,15 +904,6 @@
                 renderizarJuego(ultimoDataCache, false);
             }, 120);
         });
-
-        function detenerVideoCast() {
-            elCastVideo.pause();
-            if (elCastVideo.getAttribute('src')) {
-                elCastVideo.removeAttribute('src');
-                elCastVideo.load();
-            }
-            castUrlActual = "";
-        }
 
         function mostrarCortinaEpica(numeroRonda, numeroVuelta, desempateInfo) {
             if (desempateInfo) {
@@ -1100,8 +1078,6 @@
         }
 
         function renderizarTablaParcial(data) {
-            elCast.style.display = 'none';
-            detenerVideoCast();
             elSetup.style.display = 'none';
             elJuego.style.display = 'none';
             elFinalizado.style.display = 'flex';
@@ -1134,8 +1110,6 @@
 
         function renderizarFinalizado(data) {
             elRondaPill.style.display = 'none';
-            elCast.style.display = 'none';
-            detenerVideoCast();
             elSetup.style.display = 'none';
             elJuego.style.display = 'none';
             elFinalizado.style.display = 'flex';
@@ -1167,123 +1141,110 @@
             }
         }
 
+        function aplicarEstadoPantalla(data) {
+            if (!data || typeof data !== 'object') return;
+            const nuevaSesion = data.session_id || null;
+            const nuevaVersion = (data.version !== undefined) ? data.version : null;
+
+            if (ultimaSesion !== null && nuevaSesion === ultimaSesion
+                && ultimaVersion !== null && nuevaVersion !== null && nuevaVersion < ultimaVersion) {
+                return;
+            }
+
+            if (ultimaSesion !== null && nuevaSesion !== ultimaSesion) {
+                ultimoTickerMostrado = null;
+                ultimaFirmaCuerpo = "";
+                ultimoAvisoId = null;
+                ultimaClaveRonda = null;
+            }
+
+            ultimaSesion = nuevaSesion;
+            ultimaVersion = nuevaVersion;
+            ultimoDataCache = data;
+
+            // Actualización independiente del zócalo (no redibuja mesas ni footer)
+            const tickerNuevo = data.ticker_msg || "¡BIENVENIDOS A LA MESITA!";
+            if (tickerNuevo !== ultimoTickerMostrado) {
+                elTicker.textContent = tickerNuevo;
+                ultimoTickerMostrado = tickerNuevo;
+            }
+
+            // Avisos temporales en vivo (deduplicados por ID)
+            if (data.aviso && data.aviso.id && data.aviso.id !== ultimoAvisoId) {
+                ultimoAvisoId = data.aviso.id;
+                mostrarAvisoPantalla(data.aviso);
+            }
+
+            // Comparamos el resto del estado excluyendo ticker_msg, aviso y version
+            const firmaCuerpo = JSON.stringify({
+                estado: data.estado,
+                jugadores: data.jugadores,
+                apodos: data.apodos,
+                ronda_actual_idx: data.ronda_actual_idx,
+                ronda_actual: data.ronda_actual,
+                proxima_ronda: data.proxima_ronda,
+                numero_vuelta: data.numero_vuelta,
+                hay_resultados: data.hay_resultados,
+                mostrar_tabla: data.mostrar_tabla,
+                en_desempate: data.en_desempate,
+                desempate_info: data.desempate_info,
+                empate_podio: data.empate_podio,
+                posiciones: data.posiciones,
+                total_rondas: (data.fixture || []).length
+            });
+            if (firmaCuerpo === ultimaFirmaCuerpo) return;
+            ultimaFirmaCuerpo = firmaCuerpo;
+
+            hayResultadosActual = Boolean(data.hay_resultados);
+            mostrarTablaActual = Boolean(data.mostrar_tabla);
+
+            if (data.estado === 'finalizado') {
+                ultimaClaveRonda = null;
+                renderizarFinalizado(data);
+                estadoActualStr = 'finalizado';
+
+            } else if (data.estado === 'setup') {
+                ultimaClaveRonda = null;
+                renderizarSetup(data);
+                estadoActualStr = 'setup';
+
+            } else {
+                const numeroVuelta = data.numero_vuelta || 1;
+                const numeroRondaHumano = (data.ronda_actual_idx !== undefined ? data.ronda_actual_idx + 1 : 1);
+                const prefijoDes = data.en_desempate && data.desempate_info ? `D${data.desempate_info.puesto}-` : '';
+                const claveRonda = `${prefijoDes}${numeroVuelta}-${numeroRondaHumano}`;
+                const cambioDeRonda = (ultimaClaveRonda !== claveRonda);
+
+                if (data.mostrar_tabla) {
+                    ultimaClaveRonda = claveRonda;
+                    renderizarTablaParcial(data);
+                } else if (estadoActualStr === 'setup' || estadoActualStr === 'finalizado' || cambioDeRonda) {
+                    ultimaClaveRonda = claveRonda;
+                    mostrarCortinaEpica(numeroRondaHumano, numeroVuelta, data.en_desempate ? data.desempate_info : null);
+                    setTimeout(() => { renderizarJuego(data, true); }, 280);
+                } else {
+                    ultimaClaveRonda = claveRonda;
+                    renderizarJuego(data, false);
+                }
+                estadoActualStr = 'jugando';
+            }
+
+            actualizarEstadoCamara();
+        }
+
         async function loop() {
             if (fetchEnCurso) return;
             fetchEnCurso = true;
             try {
-                const url = ultimaVersion !== null ? `/api/estado?v=${ultimaVersion}` : '/api/estado';
+                const url = (ultimaVersion !== null && ultimaSesion !== null)
+                    ? `/api/estado?v=${ultimaVersion}&s=${encodeURIComponent(ultimaSesion)}`
+                    : (ultimaVersion !== null ? `/api/estado?v=${ultimaVersion}` : '/api/estado');
                 const res = await fetch(url, { cache: 'no-store' });
                 if (res.status === 304) return;
                 if (!res.ok) return;
 
                 const data = await res.json();
-                ultimaVersion = (data.version !== undefined) ? data.version : null;
-                ultimoDataCache = data;
-
-                // Actualización independiente del zócalo (no redibuja mesas ni footer)
-                const tickerNuevo = data.ticker_msg || "¡BIENVENIDOS A LA MESITA!";
-                if (tickerNuevo !== ultimoTickerMostrado) {
-                    elTicker.textContent = tickerNuevo;
-                    ultimoTickerMostrado = tickerNuevo;
-                }
-
-                // Avisos temporales en vivo (deduplicados por ID)
-                if (data.aviso && data.aviso.id && data.aviso.id !== ultimoAvisoId) {
-                    ultimoAvisoId = data.aviso.id;
-                    if (data.estado !== 'casting') {
-                        mostrarAvisoPantalla(data.aviso);
-                    }
-                }
-
-                // Comparamos el resto del estado excluyendo ticker_msg, aviso y version
-                const firmaCuerpo = JSON.stringify({
-                    estado: data.estado,
-                    cast_url: data.cast_url,
-                    cast_type: data.cast_type,
-                    jugadores: data.jugadores,
-                    apodos: data.apodos,
-                    ronda_actual_idx: data.ronda_actual_idx,
-                    ronda_actual: data.ronda_actual,
-                    proxima_ronda: data.proxima_ronda,
-                    numero_vuelta: data.numero_vuelta,
-                    hay_resultados: data.hay_resultados,
-                    mostrar_tabla: data.mostrar_tabla,
-                    en_desempate: data.en_desempate,
-                    desempate_info: data.desempate_info,
-                    empate_podio: data.empate_podio,
-                    posiciones: data.posiciones,
-                    total_rondas: (data.fixture || []).length
-                });
-                if (firmaCuerpo === ultimaFirmaCuerpo) return;
-                ultimaFirmaCuerpo = firmaCuerpo;
-
-                hayResultadosActual = Boolean(data.hay_resultados);
-                mostrarTablaActual = Boolean(data.mostrar_tabla);
-                document.body.classList.toggle('pausar-animaciones', data.estado === 'casting');
-
-                if (data.estado === 'casting') {
-                    elSetup.style.display = 'none';
-                    elJuego.style.display = 'none';
-                    elFinalizado.style.display = 'none';
-                    elCast.style.display = 'flex';
-
-                    if (data.cast_type === 'image') {
-                        elCastVideo.style.display = 'none';
-                        if (elCastVideo.getAttribute('src')) { elCastVideo.pause(); elCastVideo.removeAttribute('src'); elCastVideo.load(); }
-                        if (castUrlActual !== data.cast_url) {
-                            elCastImg.src = data.cast_url;
-                            castUrlActual = data.cast_url;
-                        }
-                        elCastImg.style.display = 'block';
-                    } else {
-                        elCastImg.style.display = 'none';
-                        if (castUrlActual !== data.cast_url) {
-                            elCastVideo.src = data.cast_url;
-                            castUrlActual = data.cast_url;
-                            elCastVideo.load();
-                            elCastVideo.play().catch(e => console.log("Autoplay bloqueado:", e));
-                        }
-                        elCastVideo.style.display = 'block';
-                    }
-                    estadoActualStr = 'casting';
-
-                } else if (data.estado === 'finalizado') {
-                    ultimaClaveRonda = null;
-                    renderizarFinalizado(data);
-                    estadoActualStr = 'finalizado';
-
-                } else if (data.estado === 'setup') {
-                    elCast.style.display = 'none';
-                    detenerVideoCast();
-                    ultimaClaveRonda = null;
-                    renderizarSetup(data);
-                    estadoActualStr = 'setup';
-
-                } else {
-                    elCast.style.display = 'none';
-                    detenerVideoCast();
-
-                    const numeroVuelta = data.numero_vuelta || 1;
-                    const numeroRondaHumano = (data.ronda_actual_idx !== undefined ? data.ronda_actual_idx + 1 : 1);
-                    const prefijoDes = data.en_desempate && data.desempate_info ? `D${data.desempate_info.puesto}-` : '';
-                    const claveRonda = `${prefijoDes}${numeroVuelta}-${numeroRondaHumano}`;
-                    const cambioDeRonda = (ultimaClaveRonda !== claveRonda);
-
-                    if (data.mostrar_tabla) {
-                        ultimaClaveRonda = claveRonda;
-                        renderizarTablaParcial(data);
-                    } else if (estadoActualStr === 'setup' || estadoActualStr === 'finalizado' || (estadoActualStr !== 'casting' && cambioDeRonda)) {
-                        ultimaClaveRonda = claveRonda;
-                        mostrarCortinaEpica(numeroRondaHumano, numeroVuelta, data.en_desempate ? data.desempate_info : null);
-                        setTimeout(() => { renderizarJuego(data, true); }, 280);
-                    } else {
-                        ultimaClaveRonda = claveRonda;
-                        renderizarJuego(data, false);
-                    }
-                    estadoActualStr = 'jugando';
-                }
-
-                actualizarEstadoCamara();
+                aplicarEstadoPantalla(data);
             } catch (e) {
                 console.error("Error", e);
             } finally {
@@ -1337,7 +1298,7 @@
                     intervaloCamara = null;
                 }
                 resetearHudGesto();
-                // Pausamos la decodificación de webcam mientras no hace falta (ej. durante Casting 1080p)
+                // Pausamos la decodificación de webcam mientras no hace falta (ej. durante Lobby o Podio)
                 if (!video.paused) video.pause();
             }
         }
@@ -1383,7 +1344,13 @@
                         hudProgreso.style.transform = `scaleX(${escala})`;
 
                         if (tiempoPasado >= TIEMPO_REQUERIDO) {
-                            fetch('/api/avanzar', { method: 'POST' }).then(() => loop());
+                            fetch('/api/avanzar', { method: 'POST' })
+                                .then(r => r.ok ? r.json() : null)
+                                .then(resData => {
+                                    if (resData && resData.estado) aplicarEstadoPantalla(resData.estado);
+                                    else loop();
+                                })
+                                .catch(() => loop());
                             resetearHudGesto();
                             cooldownCamara = true;
                             setTimeout(() => { cooldownCamara = false; }, TIEMPO_COOLDOWN);

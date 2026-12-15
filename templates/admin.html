@@ -59,7 +59,7 @@
         h3, h4 { font-family: 'Barlow Condensed', system-ui, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; }
         h3 { margin-top: 0; font-size: 1.35rem; font-weight: 800; }
         .card { background: var(--bg-card); padding: 16px; border-radius: 12px; margin-bottom: 16px; border: 1.5px solid var(--border-subtle); }
-        input[type="text"], input[type="file"], select { width: 100%; padding: 12px; background: var(--bg-arena); color: #ffffff; border: 1.5px solid #2b4270; border-radius: 8px; box-sizing: border-box; font-family: inherit; font-size: 1rem; margin-bottom: 10px; }
+        input[type="text"], select { width: 100%; padding: 12px; background: var(--bg-arena); color: #ffffff; border: 1.5px solid #2b4270; border-radius: 8px; box-sizing: border-box; font-family: inherit; font-size: 1rem; margin-bottom: 10px; }
         input[type="text"]:focus, select:focus { outline: none; border-color: var(--accent-cyan); }
         button { width: 100%; padding: 14px; background: var(--accent-cyan); color: #04101f; border: none; border-radius: 8px; font-weight: 900; font-size: 1.05rem; cursor: pointer; text-transform: uppercase; margin-bottom: 10px; }
         button:active { opacity: 0.85; transform: scale(0.98); }
@@ -121,7 +121,6 @@
         details.panel-desplegable summary { color: var(--accent-cyan); font-weight: 900; font-size: 1rem; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
         details.panel-desplegable.panel-gold summary { color: var(--accent-gold); }
         details.panel-desplegable summary::-webkit-details-marker { display: none; }
-        .cast-badge { display: none; background: var(--accent-red); color: #fff; font-size: 0.75rem; padding: 3px 8px; border-radius: 4px; letter-spacing: 1px; }
         .panel-body { margin-top: 14px; }
 
         .habitual-row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; background: var(--bg-arena); padding: 8px; border-radius: 8px; border: 1px solid var(--border-subtle); }
@@ -134,30 +133,6 @@
 <body>
 
     <h1>🏓 LA MESITA <span>ADMIN</span></h1>
-
-    <!-- SECCIÓN PROYECTOR SMART (Disponible en cualquier momento) -->
-    <details id="panel-cast" class="panel-desplegable">
-        <summary>
-            <span>📡 PROYECTOR SMART</span>
-            <span id="cast-badge-activo" class="cast-badge">EN VIVO</span>
-        </summary>
-        <div class="panel-body">
-            <input type="file" id="mediaInput" accept="image/*,video/mp4,video/webm,video/quicktime" style="color: white; background: #222;">
-
-            <button id="btn-enviar-cast" onclick="enviarCast()" style="padding: 12px;">
-                📺 ENVIAR A PANTALLA
-            </button>
-
-            <div id="progreso-container" style="display: none; width: 100%; background: #222; border-radius: 5px; margin-bottom: 10px; border: 1px solid #555; overflow: hidden; height: 20px;">
-                <div id="progreso-barra" style="width: 0%; height: 100%; background: #00f0ff; transition: width 0.1s; box-shadow: 0 0 10px #00f0ff;"></div>
-            </div>
-            <div id="progreso-texto" style="color: #00f0ff; text-align: center; font-size: 0.9rem; margin-bottom: 10px; display: none; font-family: monospace;">0%</div>
-
-            <button onclick="detenerCast()" style="background: transparent; color: #ff0055; border: 2px solid #ff0055; padding: 12px; margin-bottom: 0;">
-                ❌ DETENER PROYECCIÓN
-            </button>
-        </div>
-    </details>
 
     <!-- SECCIÓN CLUB Y APODOS (Editable en cualquier momento) -->
     <details id="panel-club" class="panel-desplegable panel-gold">
@@ -312,9 +287,12 @@
 
     <script>
         let estadoActual = null;
+        let ultimaSesion = null;
         let ultimaVersion = null;
         let fetchEnCurso = false;
         let refrescoPendiente = false;
+        let navegacionEnCurso = false;
+        const jugadoresEnVuelo = new Set();
         let clavePartidosRenderizados = "";
         let ultimoTickerServidor = null;
         let ultimaFirmaClub = "";
@@ -331,6 +309,177 @@
                 .replace(/'/g, '&#39;');
         }
 
+        function actualizarBotonTablaTV() {
+            const btnTabla = document.getElementById('btn-toggle-tabla');
+            if (!btnTabla || !estadoActual) return;
+            if (estadoActual.hay_resultados || estadoActual.mostrar_tabla) {
+                btnTabla.style.display = 'block';
+                if (estadoActual.mostrar_tabla) {
+                    btnTabla.textContent = '🏓 VOLVER A MESAS';
+                    btnTabla.className = 'btn-green';
+                } else {
+                    btnTabla.textContent = '📊 TABLA EN TV';
+                    btnTabla.className = 'btn-gold';
+                }
+            } else {
+                btnTabla.style.display = 'none';
+            }
+        }
+
+        function aplicarEstado(nuevoEstado, forzar = false) {
+            if (!nuevoEstado || typeof nuevoEstado !== 'object') return;
+            const nuevaSesion = nuevoEstado.session_id || null;
+            const nuevaVersion = (nuevoEstado.version !== undefined) ? nuevoEstado.version : null;
+
+            // Protección contra respuestas fuera de orden al tocar varios jugadores rápido
+            if (!forzar && ultimaSesion !== null && nuevaSesion === ultimaSesion
+                && ultimaVersion !== null && nuevaVersion !== null && nuevaVersion < ultimaVersion) {
+                return;
+            }
+
+            // Si cambió la sesión (reinicio del servidor), forzamos redibujado limpio
+            if (ultimaSesion !== null && nuevaSesion !== ultimaSesion) {
+                clavePartidosRenderizados = "";
+                ultimoTickerServidor = null;
+                ultimaFirmaClub = "";
+                ultimaFirmaSetup = "";
+                ultimaFirmaProximas = "";
+                ultimaFirmaVivo = "";
+            }
+
+            ultimaSesion = nuevaSesion;
+            ultimaVersion = nuevaVersion;
+            estadoActual = nuevoEstado;
+
+            // Actualizamos editor de club/apodos solo si cambió y el usuario no está escribiendo adentro
+            renderEditorClubSiCorresponde();
+
+            const estadoCelular = estadoActual.estado;
+
+            if (estadoCelular === 'setup') {
+                document.getElementById('seccion-setup').style.display = 'block';
+                document.getElementById('seccion-juego').style.display = 'none';
+                document.getElementById('seccion-finalizado').style.display = 'none';
+                const firmaSetup = JSON.stringify({
+                    hab: estadoActual.habituales,
+                    jug: estadoActual.jugadores,
+                    ap: estadoActual.apodos
+                });
+                if (firmaSetup !== ultimaFirmaSetup) {
+                    renderChipsSetup();
+                    renderListaSetup();
+                    ultimaFirmaSetup = firmaSetup;
+                }
+                clavePartidosRenderizados = "";
+                ultimaFirmaProximas = "";
+                ultimaFirmaVivo = "";
+            }
+            else if (estadoCelular === 'finalizado') {
+                document.getElementById('seccion-setup').style.display = 'none';
+                document.getElementById('seccion-juego').style.display = 'none';
+                document.getElementById('seccion-finalizado').style.display = 'block';
+                clavePartidosRenderizados = "";
+                ultimaFirmaSetup = "";
+                ultimaFirmaProximas = "";
+                ultimaFirmaVivo = "";
+                renderFinalizadoAdmin();
+            }
+            else {
+                document.getElementById('seccion-setup').style.display = 'none';
+                document.getElementById('seccion-juego').style.display = 'block';
+                document.getElementById('seccion-finalizado').style.display = 'none';
+                ultimaFirmaSetup = "";
+
+                const totalRondas = (estadoActual.fixture || []).length;
+                const numeroRondaVisual = estadoActual.ronda_actual_idx + 1;
+                const numVuelta = estadoActual.numero_vuelta || 1;
+                const prefijoVuelta = numVuelta > 1 ? `VUELTA ${numVuelta} · ` : "";
+                const tituloRonda = document.getElementById('titulo-ronda-activa');
+                if (estadoActual.en_desempate && estadoActual.desempate_info) {
+                    const dInfo = estadoActual.desempate_info;
+                    tituloRonda.style.color = '#ffbb00';
+                    tituloRonda.textContent = totalRondas > 1
+                        ? `⚔️ DESEMPATE ${dInfo.puesto}º (${dInfo.formato}) · R${numeroRondaVisual}/${totalRondas}`
+                        : `⚔️ DESEMPATE ${dInfo.puesto}º PUESTO (${dInfo.formato})`;
+                } else {
+                    tituloRonda.style.color = '#ff0055';
+                    tituloRonda.textContent = totalRondas
+                        ? `${prefijoVuelta}RONDA ${numeroRondaVisual} / ${totalRondas}`
+                        : `${prefijoVuelta}RONDA ${numeroRondaVisual}`;
+                }
+
+                const enDesempate = Boolean(estadoActual.en_desempate);
+                document.getElementById('btn-remezclar').style.display = enDesempate ? 'none' : 'block';
+                document.getElementById('panel-en-vivo').style.display = enDesempate ? 'none' : 'block';
+                document.getElementById('btn-retroceder').disabled = (estadoActual.ronda_actual_idx <= 0);
+                document.getElementById('badge-cant-activos').textContent = `${(estadoActual.jugadores || []).length} activos`;
+
+                actualizarBotonTablaTV();
+
+                const inputTicker = document.getElementById('input-ticker');
+                const tickerServidor = estadoActual.ticker_msg || "";
+                if (tickerServidor !== ultimoTickerServidor && document.activeElement !== inputTicker) {
+                    inputTicker.value = tickerServidor;
+                    ultimoTickerServidor = tickerServidor;
+                }
+
+                const partidos = (estadoActual.ronda_actual && estadoActual.ronda_actual.partidos) || [];
+                const maxSets = estadoActual.max_sets || 2;
+                const nuevaClave = `${numVuelta}|${estadoActual.ronda_actual_idx}|${maxSets}|` + partidos.map(p => `${p.mesa}:${p.jugador1}-${p.jugador2}`).join(',');
+                if (clavePartidosRenderizados !== nuevaClave) {
+                    renderizarPartidosAdmin();
+                    clavePartidosRenderizados = nuevaClave;
+                }
+
+                const futuras = (estadoActual.fixture || []).slice(estadoActual.ronda_actual_idx + 1);
+                const firmaProximas = JSON.stringify({ idx: estadoActual.ronda_actual_idx, futuras });
+                if (firmaProximas !== ultimaFirmaProximas) {
+                    renderProximasRondasAdmin();
+                    ultimaFirmaProximas = firmaProximas;
+                }
+
+                const firmaVivo = JSON.stringify({
+                    hab: Object.keys(estadoActual.habituales || {}),
+                    jug: estadoActual.jugadores,
+                    ap: estadoActual.apodos
+                });
+                if (firmaVivo !== ultimaFirmaVivo) {
+                    renderPanelEnVivo();
+                    ultimaFirmaVivo = firmaVivo;
+                }
+            }
+        }
+
+        async function enviarAccion(url, payload = null, opts = {}) {
+            const bloquearNav = Boolean(opts.bloquearNavegacion);
+            if (bloquearNav && navegacionEnCurso) {
+                return { ok: false, skipped: true, status: 0, data: {} };
+            }
+            if (bloquearNav) navegacionEnCurso = true;
+            try {
+                const fetchOpts = { method: 'POST', cache: 'no-store' };
+                if (payload !== null) {
+                    fetchOpts.headers = { 'Content-Type': 'application/json' };
+                    fetchOpts.body = JSON.stringify(payload);
+                }
+                const res = await fetch(url, fetchOpts);
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    if (data && data.estado) {
+                        aplicarEstado(data.estado);
+                    } else {
+                        fetchEstado(false);
+                    }
+                }
+                return { ok: res.ok, skipped: false, status: res.status, data };
+            } catch (e) {
+                console.error("Error en acción admin:", url, e);
+                return { ok: false, skipped: false, status: 0, data: {} };
+            } finally {
+                if (bloquearNav) navegacionEnCurso = false;
+            }
+        }
+
         async function fetchEstado(forzar = false) {
             // Ahorra tráfico de hotspot y batería si el celu está bloqueado o en otra app
             if (!forzar && document.hidden) return;
@@ -342,140 +491,25 @@
             refrescoPendiente = false;
 
             try {
-                const url = (!forzar && ultimaVersion !== null)
-                    ? `/api/estado?v=${ultimaVersion}`
-                    : '/api/estado';
+                let url = '/api/estado';
+                if (!forzar && ultimaVersion !== null) {
+                    url = ultimaSesion !== null
+                        ? `/api/estado?v=${ultimaVersion}&s=${encodeURIComponent(ultimaSesion)}`
+                        : `/api/estado?v=${ultimaVersion}`;
+                }
                 const res = await fetch(url, { cache: 'no-store' });
                 if (res.status === 304) return;
                 if (!res.ok) return;
 
-                estadoActual = await res.json();
-                ultimaVersion = (estadoActual.version !== undefined) ? estadoActual.version : null;
-
-                // Indicador visual cuando el Proyector Smart está activo
-                const badgeCast = document.getElementById('cast-badge-activo');
-                badgeCast.style.display = (estadoActual.estado === 'casting') ? 'inline-block' : 'none';
-
-                // Actualizamos editor de club/apodos solo si cambió y el usuario no está escribiendo adentro
-                renderEditorClubSiCorresponde();
-
-                let estadoCelular = estadoActual.estado;
-                if (estadoCelular === 'casting') {
-                    estadoCelular = estadoActual.estado_anterior || 'setup';
-                }
-
-                if (estadoCelular === 'setup') {
-                    document.getElementById('seccion-setup').style.display = 'block';
-                    document.getElementById('seccion-juego').style.display = 'none';
-                    document.getElementById('seccion-finalizado').style.display = 'none';
-                    const firmaSetup = JSON.stringify({
-                        hab: estadoActual.habituales,
-                        jug: estadoActual.jugadores,
-                        ap: estadoActual.apodos
-                    });
-                    if (firmaSetup !== ultimaFirmaSetup) {
-                        renderChipsSetup();
-                        renderListaSetup();
-                        ultimaFirmaSetup = firmaSetup;
-                    }
-                    clavePartidosRenderizados = "";
-                    ultimaFirmaProximas = "";
-                    ultimaFirmaVivo = "";
-                }
-                else if (estadoCelular === 'finalizado') {
-                    document.getElementById('seccion-setup').style.display = 'none';
-                    document.getElementById('seccion-juego').style.display = 'none';
-                    document.getElementById('seccion-finalizado').style.display = 'block';
-                    clavePartidosRenderizados = "";
-                    ultimaFirmaSetup = "";
-                    ultimaFirmaProximas = "";
-                    ultimaFirmaVivo = "";
-                    renderFinalizadoAdmin();
-                }
-                else {
-                    document.getElementById('seccion-setup').style.display = 'none';
-                    document.getElementById('seccion-juego').style.display = 'block';
-                    document.getElementById('seccion-finalizado').style.display = 'none';
-                    ultimaFirmaSetup = "";
-
-                    const totalRondas = (estadoActual.fixture || []).length;
-                    const numeroRondaVisual = estadoActual.ronda_actual_idx + 1;
-                    const numVuelta = estadoActual.numero_vuelta || 1;
-                    const prefijoVuelta = numVuelta > 1 ? `VUELTA ${numVuelta} · ` : "";
-                    const tituloRonda = document.getElementById('titulo-ronda-activa');
-                    if (estadoActual.en_desempate && estadoActual.desempate_info) {
-                        const dInfo = estadoActual.desempate_info;
-                        tituloRonda.style.color = '#ffbb00';
-                        tituloRonda.textContent = totalRondas > 1
-                            ? `⚔️ DESEMPATE ${dInfo.puesto}º (${dInfo.formato}) · R${numeroRondaVisual}/${totalRondas}`
-                            : `⚔️ DESEMPATE ${dInfo.puesto}º PUESTO (${dInfo.formato})`;
-                    } else {
-                        tituloRonda.style.color = '#ff0055';
-                        tituloRonda.textContent = totalRondas
-                            ? `${prefijoVuelta}RONDA ${numeroRondaVisual} / ${totalRondas}`
-                            : `${prefijoVuelta}RONDA ${numeroRondaVisual}`;
-                    }
-
-                    const enDesempate = Boolean(estadoActual.en_desempate);
-                    document.getElementById('btn-remezclar').style.display = enDesempate ? 'none' : 'block';
-                    document.getElementById('panel-en-vivo').style.display = enDesempate ? 'none' : 'block';
-                    document.getElementById('btn-retroceder').disabled = (estadoActual.ronda_actual_idx <= 0);
-                    document.getElementById('badge-cant-activos').textContent = `${(estadoActual.jugadores || []).length} activos`;
-
-                    // Botón de tabla parcial en TV (aparece apenas se carga algún resultado)
-                    const btnTabla = document.getElementById('btn-toggle-tabla');
-                    if (estadoActual.hay_resultados || estadoActual.mostrar_tabla) {
-                        btnTabla.style.display = 'block';
-                        if (estadoActual.mostrar_tabla) {
-                            btnTabla.textContent = '🏓 VOLVER A MESAS';
-                            btnTabla.className = 'btn-green';
-                        } else {
-                            btnTabla.textContent = '📊 TABLA EN TV';
-                            btnTabla.className = 'btn-gold';
-                        }
-                    } else {
-                        btnTabla.style.display = 'none';
-                    }
-
-                    const inputTicker = document.getElementById('input-ticker');
-                    const tickerServidor = estadoActual.ticker_msg || "";
-                    if (tickerServidor !== ultimoTickerServidor && document.activeElement !== inputTicker) {
-                        inputTicker.value = tickerServidor;
-                        ultimoTickerServidor = tickerServidor;
-                    }
-
-                    const partidos = (estadoActual.ronda_actual && estadoActual.ronda_actual.partidos) || [];
-                    const maxSets = estadoActual.max_sets || 2;
-                    const nuevaClave = `${numVuelta}|${estadoActual.ronda_actual_idx}|${maxSets}|` + partidos.map(p => `${p.mesa}:${p.jugador1}-${p.jugador2}`).join(',');
-                    if (clavePartidosRenderizados !== nuevaClave) {
-                        renderizarPartidosAdmin();
-                        clavePartidosRenderizados = nuevaClave;
-                    }
-
-                    const futuras = (estadoActual.fixture || []).slice(estadoActual.ronda_actual_idx + 1);
-                    const firmaProximas = JSON.stringify({ idx: estadoActual.ronda_actual_idx, futuras });
-                    if (firmaProximas !== ultimaFirmaProximas) {
-                        renderProximasRondasAdmin();
-                        ultimaFirmaProximas = firmaProximas;
-                    }
-
-                    const firmaVivo = JSON.stringify({
-                        hab: Object.keys(estadoActual.habituales || {}),
-                        jug: estadoActual.jugadores,
-                        ap: estadoActual.apodos
-                    });
-                    if (firmaVivo !== ultimaFirmaVivo) {
-                        renderPanelEnVivo();
-                        ultimaFirmaVivo = firmaVivo;
-                    }
-                }
+                const data = await res.json();
+                aplicarEstado(data, forzar);
             } catch (e) {
                 console.error("Error en fetchEstado admin:", e);
             } finally {
                 fetchEnCurso = false;
                 if (refrescoPendiente) {
                     refrescoPendiente = false;
-                    fetchEstado(true);
+                    fetchEstado(false);
                 }
             }
         }
@@ -497,24 +531,23 @@
                 btn.type = 'button';
                 btn.className = 'chip-btn' + (activo ? ' activo' : '');
                 btn.textContent = (activo ? '✓ ' : '+ ') + nombre;
-                btn.addEventListener('click', () => toggleJugadorSetup(nombre, activo));
+                btn.disabled = jugadoresEnVuelo.has(nombre);
+                btn.addEventListener('click', () => toggleJugadorSetup(nombre, activo, btn));
                 cont.appendChild(btn);
             });
         }
 
-        async function toggleJugadorSetup(nombre, yaEsta) {
-            if (yaEsta) {
-                await fetch('/api/quitar_jugador', {
-                    method: 'POST', headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({jugador: nombre})
-                });
-            } else {
-                await fetch('/api/agregar_jugador', {
-                    method: 'POST', headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({jugador: nombre})
-                });
+        async function toggleJugadorSetup(nombre, yaEsta, btnEl) {
+            if (jugadoresEnVuelo.has(nombre)) return;
+            jugadoresEnVuelo.add(nombre);
+            if (btnEl) btnEl.disabled = true;
+            try {
+                const endpoint = yaEsta ? '/api/quitar_jugador' : '/api/agregar_jugador';
+                await enviarAccion(endpoint, { jugador: nombre });
+            } finally {
+                jugadoresEnVuelo.delete(nombre);
+                if (btnEl && document.body.contains(btnEl)) btnEl.disabled = false;
             }
-            fetchEstado();
         }
 
         function renderListaSetup() {
@@ -596,13 +629,9 @@
                 btnGuardar.textContent = '💾';
                 btnGuardar.title = 'Guardar apodo';
                 btnGuardar.addEventListener('click', async () => {
-                    await fetch('/api/habituales/guardar', {
-                        method: 'POST', headers: {'Content-Type': 'application/json'},
-                        body: JSON.stringify({jugador: nombre, apodo: input.value})
-                    });
-                    btnGuardar.textContent = '✓';
                     ultimaFirmaClub = "";
-                    setTimeout(() => { fetchEstado(); }, 400);
+                    const r = await enviarAccion('/api/habituales/guardar', { jugador: nombre, apodo: input.value });
+                    if (r.ok) btnGuardar.textContent = '✓';
                 });
 
                 row.appendChild(label);
@@ -615,12 +644,8 @@
                     btnBorrar.textContent = '🗑';
                     btnBorrar.title = 'Quitar de habituales';
                     btnBorrar.addEventListener('click', async () => {
-                        await fetch('/api/habituales/eliminar', {
-                            method: 'POST', headers: {'Content-Type': 'application/json'},
-                            body: JSON.stringify({jugador: nombre})
-                        });
                         ultimaFirmaClub = "";
-                        fetchEstado();
+                        await enviarAccion('/api/habituales/eliminar', { jugador: nombre });
                     });
                     row.appendChild(btnBorrar);
                 }
@@ -635,14 +660,11 @@
             const nombre = inpNombre.value.trim().toUpperCase();
             if (!nombre) return;
 
-            await fetch('/api/habituales/guardar', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({jugador: nombre, apodo: inpApodo.value.trim()})
-            });
+            const apodo = inpApodo.value.trim();
             inpNombre.value = "";
             inpApodo.value = "";
             ultimaFirmaClub = "";
-            fetchEstado();
+            await enviarAccion('/api/habituales/guardar', { jugador: nombre, apodo: apodo });
         }
 
         async function agregarManual() {
@@ -652,19 +674,16 @@
             const nombre = input.value.trim().toUpperCase();
             if (!nombre) return;
 
-            await fetch('/api/agregar_jugador', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({
-                    jugador: nombre,
-                    apodo: inputApodo.value.trim(),
-                    guardar_habitual: checkHab.checked
-                })
-            });
+            const payload = {
+                jugador: nombre,
+                apodo: inputApodo.value.trim(),
+                guardar_habitual: checkHab.checked
+            };
             input.value = "";
             inputApodo.value = "";
             checkHab.checked = false;
             ultimaFirmaClub = "";
-            fetchEstado();
+            await enviarAccion('/api/agregar_jugador', payload);
         }
 
         function renderPanelEnVivo() {
@@ -685,12 +704,17 @@
                     btn.type = 'button';
                     btn.className = 'chip-btn';
                     btn.textContent = `+ ${nombre}`;
+                    btn.disabled = jugadoresEnVuelo.has(nombre);
                     btn.addEventListener('click', async () => {
-                        await fetch('/api/agregar_jugador', {
-                            method: 'POST', headers: {'Content-Type': 'application/json'},
-                            body: JSON.stringify({jugador: nombre})
-                        });
-                        fetchEstado();
+                        if (jugadoresEnVuelo.has(nombre)) return;
+                        jugadoresEnVuelo.add(nombre);
+                        btn.disabled = true;
+                        try {
+                            await enviarAccion('/api/agregar_jugador', { jugador: nombre });
+                        } finally {
+                            jugadoresEnVuelo.delete(nombre);
+                            if (document.body.contains(btn)) btn.disabled = false;
+                        }
                     });
                     contChips.appendChild(btn);
                 });
@@ -717,8 +741,8 @@
                 const btn = document.createElement('button');
                 btn.className = 'btn-quitar';
                 btn.textContent = '🚪 SE FUE';
-                btn.disabled = activos.length <= 2;
-                btn.addEventListener('click', () => retirarJugadorEnVivo(j));
+                btn.disabled = activos.length <= 2 || jugadoresEnVuelo.has(j);
+                btn.addEventListener('click', () => retirarJugadorEnVivo(j, btn));
 
                 item.appendChild(info);
                 item.appendChild(btn);
@@ -733,31 +757,31 @@
             const nombre = inpNombre.value.trim().toUpperCase();
             if (!nombre) return;
 
-            await fetch('/api/agregar_jugador', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({
-                    jugador: nombre,
-                    apodo: inpApodo.value.trim(),
-                    guardar_habitual: checkHab.checked
-                })
-            });
+            const payload = {
+                jugador: nombre,
+                apodo: inpApodo.value.trim(),
+                guardar_habitual: checkHab.checked
+            };
             inpNombre.value = "";
             inpApodo.value = "";
             checkHab.checked = false;
             ultimaFirmaClub = "";
-            fetchEstado();
+            await enviarAccion('/api/agregar_jugador', payload);
         }
 
-        async function retirarJugadorEnVivo(nombre) {
-            const res = await fetch('/api/retirar_en_juego', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({jugador: nombre})
-            });
-            if (!res.ok) {
-                const data = await res.json().catch(() => ({}));
-                alert(data.error || "No se pudo retirar al jugador.");
+        async function retirarJugadorEnVivo(nombre, btnEl) {
+            if (jugadoresEnVuelo.has(nombre)) return;
+            jugadoresEnVuelo.add(nombre);
+            if (btnEl) btnEl.disabled = true;
+            try {
+                const r = await enviarAccion('/api/retirar_en_juego', { jugador: nombre });
+                if (!r.ok && !r.skipped) {
+                    alert((r.data && r.data.error) || "No se pudo retirar al jugador.");
+                }
+            } finally {
+                jugadoresEnVuelo.delete(nombre);
+                if (btnEl && document.body.contains(btnEl)) btnEl.disabled = false;
             }
-            fetchEstado();
         }
 
         function renderFinalizadoAdmin() {
@@ -804,58 +828,48 @@
         }
 
         async function iniciarDesempate() {
-            const res = await fetch('/api/iniciar_desempate', { method: 'POST' });
-            if (!res.ok) {
-                const data = await res.json().catch(() => ({}));
-                alert(data.error || "No se pudo iniciar el desempate.");
-            }
             clavePartidosRenderizados = "";
-            fetchEstado(true);
+            const r = await enviarAccion('/api/iniciar_desempate', null, { bloquearNavegacion: true });
+            if (!r.ok && !r.skipped) {
+                alert((r.data && r.data.error) || "No se pudo iniciar el desempate.");
+            }
         }
 
         async function volverAlLobby() {
-            await fetch('/api/volver_lobby', { method: 'POST' });
-            fetchEstado();
+            await enviarAccion('/api/volver_lobby', null, { bloquearNavegacion: true });
         }
 
         async function quitarJugador(nombre) {
-            await fetch('/api/quitar_jugador', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({jugador: nombre})
-            });
-            fetchEstado();
+            if (jugadoresEnVuelo.has(nombre)) return;
+            jugadoresEnVuelo.add(nombre);
+            try {
+                await enviarAccion('/api/quitar_jugador', { jugador: nombre });
+            } finally {
+                jugadoresEnVuelo.delete(nombre);
+            }
         }
 
         async function iniciarTorneo() {
             let maxMesas = parseInt(document.getElementById('select-mesas').value, 10) || 4;
             let maxSets = parseInt(document.getElementById('select-sets').value, 10) || 2;
 
-            let res = await fetch('/api/iniciar', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ max_mesas: maxMesas, max_sets: maxSets })
-            });
-
-            if (res.status === 400) {
+            const r = await enviarAccion('/api/iniciar', { max_mesas: maxMesas, max_sets: maxSets }, { bloquearNavegacion: true });
+            if (r.status === 400) {
                 alert("Cargá mínimo 2 jugadores loco");
             }
-            fetchEstado();
         }
 
         async function iniciarNuevaVuelta() {
-            await fetch('/api/nueva_vuelta', { method: 'POST' });
-            fetchEstado();
+            await enviarAccion('/api/nueva_vuelta', null, { bloquearNavegacion: true });
         }
 
         async function remezclarFixture() {
-            await fetch('/api/remezclar', { method: 'POST' });
             clavePartidosRenderizados = "";
-            fetchEstado();
+            await enviarAccion('/api/remezclar', null, { bloquearNavegacion: true });
         }
 
         async function toggleTablaTV() {
-            await fetch('/api/toggle_tabla', { method: 'POST' });
-            fetchEstado();
+            await enviarAccion('/api/toggle_tabla', null, { bloquearNavegacion: true });
         }
 
         function renderProximasRondasAdmin() {
@@ -905,27 +919,23 @@
         }
 
         async function avanzarRonda() {
-            await fetch('/api/avanzar', { method: 'POST' });
-            fetchEstado();
+            await enviarAccion('/api/avanzar', null, { bloquearNavegacion: true });
         }
 
         async function retrocederRonda() {
-            await fetch('/api/retroceder', { method: 'POST' });
-            fetchEstado();
+            await enviarAccion('/api/retroceder', null, { bloquearNavegacion: true });
         }
 
         async function actualizarTicker() {
             const inputTicker = document.getElementById('input-ticker');
             const btnTicker = document.getElementById('btn-ticker');
             const texto = inputTicker.value;
-            await fetch('/api/ticker', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ticker: texto})
-            });
-            ultimoTickerServidor = texto;
-            btnTicker.textContent = "✅ ENVIADO";
-            setTimeout(() => { btnTicker.textContent = "ENVIAR A PANTALLA"; }, 1200);
-            fetchEstado(true);
+            const r = await enviarAccion('/api/ticker', { ticker: texto });
+            if (r.ok) {
+                ultimoTickerServidor = texto;
+                btnTicker.textContent = "✅ ENVIADO";
+                setTimeout(() => { btnTicker.textContent = "ENVIAR A PANTALLA"; }, 1200);
+            }
         }
 
         function generarOpcionesSets(valorActual, maxSets) {
@@ -976,7 +986,7 @@
             let res1 = document.getElementById(`res1-${mesa}`).value;
             let res2 = document.getElementById(`res2-${mesa}`).value;
 
-            await fetch('/api/guardar_resultado', {
+            const res = await fetch('/api/guardar_resultado', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({
@@ -985,6 +995,18 @@
                     res2: res2 !== "" ? parseInt(res2, 10) : ""
                 })
             });
+            if (res.ok) {
+                const data = await res.json().catch(() => null);
+                if (data && data.session_id === ultimaSesion && typeof data.version === 'number') {
+                    if (ultimaVersion === null || data.version > ultimaVersion) {
+                        ultimaVersion = data.version;
+                    }
+                }
+                if (data && estadoActual && typeof data.hay_resultados === 'boolean') {
+                    estadoActual.hay_resultados = data.hay_resultados;
+                    actualizarBotonTablaTV();
+                }
+            }
 
             let feedback = document.getElementById(`feedback-${mesa}`);
             let tarjeta = document.getElementById(`tarjeta-mesa-${mesa}`);
@@ -999,93 +1021,9 @@
             }, 1500);
         }
 
-        function enviarCast() {
-            let input = document.getElementById('mediaInput');
-            let boton = document.getElementById('btn-enviar-cast');
-            let barraContainer = document.getElementById('progreso-container');
-            let barra = document.getElementById('progreso-barra');
-            let textoProgreso = document.getElementById('progreso-texto');
-
-            if (input.files.length === 0) {
-                alert("⚠️ Por favor seleccioná una foto o video primero.");
-                return;
-            }
-
-            let file = input.files[0];
-            let formData = new FormData();
-            formData.append("file", file);
-
-            boton.disabled = true;
-            boton.innerHTML = "⏳ Transfiriendo...";
-            boton.style.background = "#555";
-            boton.style.color = "#fff";
-
-            barraContainer.style.display = 'block';
-            textoProgreso.style.display = 'block';
-            barra.style.width = '0%';
-            textoProgreso.innerText = 'Preparando...';
-
-            let peticion = new XMLHttpRequest();
-            peticion.open('POST', '/api/cast', true);
-
-            peticion.upload.addEventListener('progress', function(e) {
-                if (e.lengthComputable) {
-                    let porcentaje = Math.round((e.loaded / e.total) * 100);
-                    let subidoMB = (e.loaded / 1048576).toFixed(1);
-                    let totalMB = (e.total / 1048576).toFixed(1);
-
-                    barra.style.width = porcentaje + '%';
-                    textoProgreso.innerText = `Subiendo: ${porcentaje}% (${subidoMB} MB / ${totalMB} MB)`;
-                }
-            });
-
-            peticion.onload = function() {
-                let data = {};
-                try { data = JSON.parse(peticion.responseText || "{}"); } catch (_) {}
-
-                if (peticion.status === 200 && !data.error) {
-                    boton.innerHTML = "✅ ¡PROYECTANDO!";
-                    boton.style.background = "#00ff66";
-                    boton.style.color = "black";
-                    barra.style.background = "#00ff66";
-                    textoProgreso.innerText = "¡Transferencia Completa!";
-                    textoProgreso.style.color = "#00ff66";
-                    fetchEstado();
-                } else {
-                    alert("Error: " + (data.error || "No se pudo subir el archivo."));
-                }
-
-                setTimeout(restaurarInterfaz, 2500);
-            };
-
-            peticion.onerror = function() {
-                alert("Hubo un error de conexión.");
-                restaurarInterfaz();
-            };
-
-            peticion.send(formData);
-
-            function restaurarInterfaz() {
-                boton.disabled = false;
-                boton.innerHTML = "📺 ENVIAR A PANTALLA";
-                boton.style.background = "#00f0ff";
-                boton.style.color = "black";
-                barra.style.background = "#00f0ff";
-                textoProgreso.style.color = "#00f0ff";
-                barraContainer.style.display = 'none';
-                textoProgreso.style.display = 'none';
-                input.value = "";
-            }
-        }
-
-        function detenerCast() {
-            fetch('/api/stop_cast', { method: 'POST' })
-            .then(() => { fetchEstado(); })
-            .catch(err => console.error(err));
-        }
-
         document.addEventListener('visibilitychange', () => {
-            if (!document.hidden) fetchEstado(true);
+            // Al despertar el celu consulta con ?v=&s=: 0 bytes (304) si nada cambió, 200 si cambió o reinició el servidor
+            if (!document.hidden) fetchEstado(false);
         });
 
         fetchEstado(true);

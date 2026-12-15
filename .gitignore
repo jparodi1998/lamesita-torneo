@@ -6,13 +6,11 @@ __pycache__/
 .venv/
 venv/
 
-# Estado en tiempo de ejecución, catálogo local y archivos proyectados
+# Catálogo local en tiempo de ejecución
 estado.json
 estado.json.tmp
 jugadores.json
 jugadores.json.tmp
-static/uploads/*
-!static/uploads/.gitkeep
 
 # Sistema operativo / IDE
 .DS_Store
