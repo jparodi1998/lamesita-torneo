@@ -169,13 +169,23 @@ else
 fi
 
 # ------------------------------------------------------------------------------
+# 3B. PRUEBA EN VIVO OPCIONAL ANTES DE CAPTURAR LOGS DE RED
+# ------------------------------------------------------------------------------
+if [ -t 0 ] && [ "$HOTSPOT_ESTADO" = "ok_wpa2_activo" ]; then
+    echo ""
+    printf "${AMARILLO}>>> Probá conectar tu Moto G52 a LAMESITA_ADMIN AHORA y luego apretá ENTER...${RESET}\n"
+    echo "    (Si falla, los logs de red van a capturar exactamente el motivo en diagnostico_club.txt)"
+    read -r _
+fi
+
+# ------------------------------------------------------------------------------
 # 4. GENERACIÓN DE DIAGNÓSTICO SANITIZADO (SIN CONTRASEÑAS NI SECRETOS)
 # ------------------------------------------------------------------------------
 titulo "4. Generando diagnóstico completo en diagnostico_club.txt"
 
 sanitizar() {
-    # Filtra cualquier línea que pueda contener claves, contraseñas o tokens
-    grep -viE '(psk|password|passwd|secret|token|authorization|cookie|private[_ -]?key)' || true
+    # Filtra líneas con contraseñas/claves reales pero conserva nombres de protocolo como key-mgmt: wpa-psk
+    grep -viE '(802-11-wireless-security\.psk|(^|[[:space:]])psk[[:space:]]*[=:]|passphrase|password|passwd|secret|token|authorization|cookie|private[_ -]?key|wep-key|leap-password)' || true
 }
 
 {
@@ -216,6 +226,54 @@ sanitizar() {
     echo "--- DISPOSITIVOS USB Y RED (SIN SECRETOS) ---"
     lsusb 2>/dev/null || true
     echo ""
+    echo "[lsusb -t (árbol USB / drivers)]"
+    lsusb -t 2>/dev/null || true
+    echo ""
+    echo "[ip -brief addr / ip route]"
+    ip -brief addr 2>/dev/null || ip addr 2>/dev/null | head -n 40 || true
+    ip route 2>/dev/null || true
+    echo ""
+    echo "[Interfaces Wi-Fi y driver del kernel]"
+    for iface_path in /sys/class/net/wl*; do
+        [ -e "$iface_path" ] || continue
+        iface="$(basename "$iface_path")"
+        drv="$(basename "$(readlink -f "$iface_path/device/driver" 2>/dev/null)" 2>/dev/null || echo 'desconocido')"
+        echo "  Interfaz: $iface | Driver: $drv"
+        [ -f "$iface_path/device/uevent" ] && sed 's/^/    /' "$iface_path/device/uevent" | sanitizar || true
+        if command -v iw >/dev/null 2>&1; then
+            echo "  [iw dev $iface station dump]"
+            iw dev "$iface" station dump 2>/dev/null | head -n 40 || true
+        fi
+    done
+    echo ""
+    if command -v iw >/dev/null 2>&1; then
+        echo "[iw dev]"
+        iw dev 2>/dev/null || true
+        echo ""
+        echo "[iw reg get]"
+        iw reg get 2>/dev/null || true
+        echo ""
+        echo "[iw list (modos, cifrados y bandas soportadas)]"
+        iw list 2>/dev/null | grep -E 'Wiphy|Supported interface modes|^\t\t \* (managed|AP|P2P)|Supported Ciphers|^\t\t\* (CCMP|TKIP|GCMP|CMAC)|Band [0-9]|Capabilities:|HT20|HT40|VHT|SAE|MFP|PMF' | head -n 100 || true
+    else
+        echo "(iw no está instalado)"
+    fi
+    echo ""
+    if command -v rfkill >/dev/null 2>&1; then
+        echo "[rfkill list]"
+        rfkill list 2>/dev/null || true
+    fi
+    echo ""
+    echo "[Puertos locales relevantes (DHCP :67 / DNS :53 / Flask :5050)]"
+    ss -tulnp 2>/dev/null | grep -E ':5050\b|:67\b|:53\b|dnsmasq|python' || true
+    echo ""
+    echo "[Configuración global NetworkManager]"
+    for nmf in /etc/NetworkManager/NetworkManager.conf /etc/NetworkManager/conf.d/*; do
+        [ -f "$nmf" ] || continue
+        echo ">>> $nmf"
+        cat "$nmf" 2>/dev/null | sanitizar || true
+    done
+    echo ""
     if command -v nmcli >/dev/null 2>&1; then
         echo "[nmcli device status]"
         nmcli device status 2>/dev/null || true
@@ -224,10 +282,23 @@ sanitizar() {
         nmcli -f NAME,TYPE,DEVICE,AUTOCONNECT con show 2>/dev/null || true
         if [ -n "$HOTSPOT_PERFIL" ]; then
             echo ""
-            echo "[Config seguridad y Wi-Fi de '$HOTSPOT_PERFIL' (sin secretos)]"
-            nmcli -f connection.id,connection.autoconnect,connection.interface-name,802-11-wireless,802-11-wireless-security,ipv4.method,ipv4.addresses con show "$HOTSPOT_PERFIL" 2>/dev/null | sanitizar
+            echo "[Config completa de '$HOTSPOT_PERFIL' (sin secretos)]"
+            nmcli -f connection,802-11-wireless,802-11-wireless-security,ipv4,ipv6 con show "$HOTSPOT_PERFIL" 2>/dev/null | sanitizar
         fi
     fi
+
+    echo ""
+    echo "--- LOGS RECIENTES DE RED / WI-FI / HOTSPOT (ÚLTIMOS 20 MIN) ---"
+    if command -v journalctl >/dev/null 2>&1; then
+        echo "[journalctl: NetworkManager + wpa_supplicant]"
+        journalctl -u NetworkManager -u wpa_supplicant --since "20 minutes ago" -n 150 --no-pager 2>/dev/null | sanitizar || echo "(sin permisos o sin entradas en journalctl)"
+        echo ""
+        echo "[journalctl: dnsmasq / DHCP]"
+        journalctl --since "20 minutes ago" -n 80 --no-pager 2>/dev/null | grep -iE 'dnsmasq|dhcp|10\.42\.0' | sanitizar || true
+    fi
+    echo ""
+    echo "[dmesg Wi-Fi / USB (últimas 60 líneas relevantes)]"
+    dmesg 2>/dev/null | grep -iE 'wlx|wlan|wifi|rtw|rtl|mt76|ath|iwl|cfg80211|mac80211|firmware|80211|regdom' | tail -n 60 | sanitizar || echo "(dmesg restringido sin sudo)"
 
     echo ""
     echo "--- STARTUP / AUTOSTART ACTUAL ---"
