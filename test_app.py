@@ -173,6 +173,12 @@ def test_no_external_links_in_templates():
                     if '${' in match:
                         continue
                     assert False, f"URL externa detectada en {filename}: {match}"
+                # Evita sintaxis ES2020 (?? / ?.) que rompe Chrome 55-79 en celulares antiguos (ej. S4 Mini)
+                if '<script>' in content:
+                    script = content.split('<script>')[-1].split('</script>')[0]
+                    assert '??' not in script and '?.' not in script, (
+                        f"Sintaxis ES2020 incompatible con Chrome antiguo en {filename}"
+                    )
                 assert '<audio' not in content.lower(), f"Elemento <audio> encontrado en {filename}"
                 assert '/static/sfx/' not in content, f"Referencia a /static/sfx/ encontrada en {filename}"
 

@@ -83,11 +83,11 @@
         .jugador-apodo-mini { color: var(--accent-gold); font-size: 0.88rem; margin-left: 6px; font-weight: 600; }
         .btn-quitar { background: var(--accent-red); color: white; width: auto; min-width: 38px; padding: 7px 11px; margin: 0; border-radius: 6px; font-size: 0.85rem; }
 
-        /* Chips de asistencia rápida */
-        .chips-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+        /* Chips de asistencia rápida (márgenes compatibles con Chrome viejo sin flex-gap) */
+        .chips-grid { display: flex; flex-wrap: wrap; margin: -4px -4px 10px -4px; }
         .chip-btn {
             width: auto;
-            margin: 0;
+            margin: 4px;
             padding: 10px 15px;
             border-radius: 22px;
             font-size: 0.95rem;
@@ -301,7 +301,7 @@
         let ultimaFirmaVivo = "";
 
         function escapeHtml(texto) {
-            return String(texto ?? '')
+            return String(texto === null || texto === undefined ? '' : texto)
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')

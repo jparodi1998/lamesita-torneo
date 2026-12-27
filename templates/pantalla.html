@@ -811,7 +811,7 @@
 
     <script>
         function escapeHtml(texto) {
-            return String(texto ?? '')
+            return String(texto === null || texto === undefined ? '' : texto)
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')

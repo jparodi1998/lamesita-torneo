@@ -15,3 +15,7 @@ jugadores.json.tmp
 # Sistema operativo / IDE
 .DS_Store
 Thumbs.db
+
+# Paquetes offline y diagnósticos locales
+*.bundle
+diagnostico_club.txt
