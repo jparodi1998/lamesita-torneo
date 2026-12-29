@@ -356,7 +356,7 @@
 <body>
 
     <div class="topbar">
-        <div class="topbar-brand">
+        <div class="topbar-brand" id="brand-secreto" onclick="tapLogoSecreto()">
             <img src="/static/Logo-LMI.png" class="topbar-logo" alt="LMI" onerror="this.style.display='none';">
             <h1 class="topbar-title">LA MESITA <span>ADMIN</span></h1>
         </div>
@@ -1315,6 +1315,19 @@
                     if (fb) fb.style.opacity = "0";
                 }, 1200);
             }
+        }
+
+        let tapsLogo = 0;
+        let timerTapsLogo = null;
+        function tapLogoSecreto() {
+            tapsLogo++;
+            clearTimeout(timerTapsLogo);
+            if (tapsLogo >= 5) {
+                tapsLogo = 0;
+                window.location.href = '/api/diagnostico';
+                return;
+            }
+            timerTapsLogo = setTimeout(() => { tapsLogo = 0; }, 1500);
         }
 
         document.addEventListener('visibilitychange', () => {

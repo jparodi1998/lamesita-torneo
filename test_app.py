@@ -888,3 +888,29 @@ def test_relleno_mesas_libres_y_proteccion_torneo(client):
     pos = {x['jugador']: x['stats'] for x in calcular_posiciones(fixture_mixto)}
     assert pos['A']['victorias'] == 1 and pos['A']['sets_favor'] == 2
     assert pos['C']['victorias'] == 0 and pos['C']['sets_favor'] == 0
+
+
+# TEST 32: Endpoint /api/diagnostico para descargar diagnostico_club.txt desde /admin sin GitHub
+def test_api_diagnostico_descarga(client, tmp_path, monkeypatch):
+    import app as app_mod
+
+    ruta_fake = str(tmp_path / "diagnostico_club.txt")
+    monkeypatch.setattr(app_mod, 'DIAG_FILE', ruta_fake)
+
+    # Si todavía no se generó el archivo, responde 404 claro
+    r_missing = client.get('/api/diagnostico')
+    assert r_missing.status_code == 404
+
+    # Si existe, lo devuelve descargable (plano y comprimido con gzip)
+    with open(ruta_fake, 'w', encoding='utf-8') as f:
+        f.write("DIAGNOSTICO DE PRUEBA " * 40)
+
+    r_ok = client.get('/api/diagnostico')
+    assert r_ok.status_code == 200
+    assert 'diagnostico_club.txt' in (r_ok.headers.get('Content-Disposition') or '')
+    assert b'DIAGNOSTICO DE PRUEBA' in r_ok.data
+
+    r_gz = client.get('/api/diagnostico', headers={'Accept-Encoding': 'gzip'})
+    assert r_gz.status_code == 200
+    assert r_gz.headers.get('Content-Encoding') == 'gzip'
+    assert b'DIAGNOSTICO DE PRUEBA' in gzip.decompress(r_gz.data)

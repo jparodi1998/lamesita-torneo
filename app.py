@@ -32,6 +32,7 @@ def get_ip():
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATES_DIR = os.path.join(BASE_DIR, 'templates')
 PLAYERS_FILE = os.path.join(BASE_DIR, 'jugadores.json')
+DIAG_FILE = os.path.join(BASE_DIR, 'diagnostico_club.txt')
 
 # Catálogo base de habituales y apodos del club (se persiste y edita en jugadores.json)
 HABITUALES_DEFAULT = {
@@ -970,6 +971,24 @@ def index():
 @app.route('/admin')
 def admin():
     return _servir_html_cacheado('admin.html')
+
+
+@app.route('/api/diagnostico', methods=['GET'])
+def descargar_diagnostico():
+    if not os.path.isfile(DIAG_FILE):
+        return jsonify({"error": "No existe diagnostico_club.txt todavía. Corré actualizar_club.sh en la notebook."}), 404
+    with open(DIAG_FILE, 'rb') as f:
+        raw = f.read()
+    gz = gzip.compress(raw, compresslevel=6) if (len(raw) >= 512 and _cliente_acepta_gzip()) else None
+    return _respuesta_bytes_comprimible(
+        raw,
+        gz,
+        mimetype='text/plain; charset=utf-8',
+        extra_headers={
+            'Content-Disposition': 'attachment; filename="diagnostico_club.txt"',
+            'Cache-Control': 'no-store',
+        },
+    )
 
 
 @app.route('/api/estado', methods=['GET'])

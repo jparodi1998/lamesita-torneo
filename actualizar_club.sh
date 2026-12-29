@@ -95,11 +95,12 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# 3. ARREGLO SEGURO DEL HOTSPOT (WPA2 PURO + SIN PMF + ROLLBACK AUTOMÁTICO)
+# 3. ARREGLO SEGURO DEL HOTSPOT (INTENTO PROGRESIVO + ROLLBACK AUTOMÁTICO)
 # ------------------------------------------------------------------------------
 titulo "3. Configuración segura del Hotspot (WPA2 puro para Moto G52)"
 HOTSPOT_PERFIL=""
 HOTSPOT_ESTADO="no_verificado"
+HOTSPOT_ERROR_LOG=""
 
 if command -v nmcli >/dev/null 2>&1; then
     # Buscamos perfiles Wi-Fi en modo AP o con SSID LAMESITA_ADMIN
@@ -128,36 +129,48 @@ if command -v nmcli >/dev/null 2>&1; then
 
         echo "   Estado previo: key-mgmt=${PREV_KEY_MGMT:-vacío} | proto=${PREV_PROTO:-vacío} | pmf=${PREV_PMF:-vacío} | activo=${ESTABA_ACTIVO:-no}"
 
-        if nmcli con modify "$HOTSPOT_PERFIL" \
-            wifi-sec.key-mgmt wpa-psk \
-            wifi-sec.proto rsn \
-            wifi-sec.pairwise ccmp \
-            wifi-sec.group ccmp \
-            wifi-sec.pmf disable; then
-
+        # Intento 1 (el más limpio): solo key-mgmt=wpa-psk + pmf=disable (sin forzar proto/pairwise/group)
+        OUT_MOD1="$(nmcli con modify "$HOTSPOT_PERFIL" wifi-sec.key-mgmt wpa-psk wifi-sec.pmf disable 2>&1)"
+        RC_MOD1=$?
+        if [ $RC_MOD1 -eq 0 ]; then
             nmcli con down "$HOTSPOT_PERFIL" >/dev/null 2>&1 || true
             sleep 1
-            if nmcli con up "$HOTSPOT_PERFIL" >/dev/null 2>&1; then
+            OUT_UP1="$(nmcli con up "$HOTSPOT_PERFIL" 2>&1)"
+            if [ $? -eq 0 ]; then
                 NUEVO_KEY="$(nmcli -g 802-11-wireless-security.key-mgmt con show "$HOTSPOT_PERFIL" 2>/dev/null || true)"
                 NUEVO_PMF="$(nmcli -g 802-11-wireless-security.pmf con show "$HOTSPOT_PERFIL" 2>/dev/null || true)"
                 NUEVO_ESTADO="$(nmcli -g GENERAL.STATE con show "$HOTSPOT_PERFIL" 2>/dev/null || true)"
                 ok "Hotspot '$HOTSPOT_PERFIL' reiniciado en WPA2 puro (key-mgmt=$NUEVO_KEY, pmf=$NUEVO_PMF, state=$NUEVO_ESTADO)."
-                HOTSPOT_ESTADO="ok_wpa2_activo"
+                HOTSPOT_ESTADO="ok_wpa2_pmf_disable"
             else
-                err "No pudo levantar '$HOTSPOT_PERFIL' con los nuevos parámetros. Ejecutando ROLLBACK automático..."
-                nmcli con modify "$HOTSPOT_PERFIL" \
-                    wifi-sec.key-mgmt "${PREV_KEY_MGMT:-wpa-psk}" \
-                    wifi-sec.proto "${PREV_PROTO:-}" \
-                    wifi-sec.pairwise "${PREV_PAIRWISE:-}" \
-                    wifi-sec.group "${PREV_GROUP:-}" \
-                    wifi-sec.pmf "${PREV_PMF:-0}" >/dev/null 2>&1 || true
-                nmcli con up "$HOTSPOT_PERFIL" >/dev/null 2>&1 || true
-                aviso "Rollback aplicado. El hotspot volvió a su configuración anterior."
-                HOTSPOT_ESTADO="rollback_aplicado"
+                HOTSPOT_ERROR_LOG="Intento 1 (wpa-psk + pmf disable) falló al levantar: $OUT_UP1"
+                aviso "$HOTSPOT_ERROR_LOG"
+                echo "   Probando Intento 2: solo key-mgmt=wpa-psk (sin tocar pmf)..."
+                OUT_MOD2="$(nmcli con modify "$HOTSPOT_PERFIL" wifi-sec.key-mgmt wpa-psk wifi-sec.pmf "${PREV_PMF:-0}" 2>&1)"
+                OUT_UP2="$(nmcli con up "$HOTSPOT_PERFIL" 2>&1)"
+                if [ $? -eq 0 ]; then
+                    NUEVO_KEY="$(nmcli -g 802-11-wireless-security.key-mgmt con show "$HOTSPOT_PERFIL" 2>/dev/null || true)"
+                    NUEVO_PMF="$(nmcli -g 802-11-wireless-security.pmf con show "$HOTSPOT_PERFIL" 2>/dev/null || true)"
+                    ok "Hotspot '$HOTSPOT_PERFIL' levantó con Intento 2 (key-mgmt=$NUEVO_KEY, pmf=$NUEVO_PMF)."
+                    HOTSPOT_ESTADO="ok_wpa2_sin_tocar_pmf"
+                else
+                    HOTSPOT_ERROR_LOG="$HOTSPOT_ERROR_LOG | Intento 2 (solo wpa-psk) falló: $OUT_MOD2 / $OUT_UP2"
+                    err "Fallaron ambos intentos. Ejecutando ROLLBACK automático..."
+                    nmcli con modify "$HOTSPOT_PERFIL" \
+                        wifi-sec.key-mgmt "${PREV_KEY_MGMT:-wpa-psk}" \
+                        wifi-sec.proto "${PREV_PROTO:-}" \
+                        wifi-sec.pairwise "${PREV_PAIRWISE:-}" \
+                        wifi-sec.group "${PREV_GROUP:-}" \
+                        wifi-sec.pmf "${PREV_PMF:-0}" >/dev/null 2>&1 || true
+                    nmcli con up "$HOTSPOT_PERFIL" >/dev/null 2>&1 || true
+                    aviso "Rollback aplicado. El hotspot volvió a su configuración anterior."
+                    HOTSPOT_ESTADO="rollback_aplicado"
+                fi
             fi
         else
-            aviso "No se pudo modificar '$HOTSPOT_PERFIL' (puede requerir permisos sudo). Probá correr: sudo nmcli con modify ..."
-            HOTSPOT_ESTADO="sin_permisos"
+            HOTSPOT_ERROR_LOG="nmcli con modify rechazado: $OUT_MOD1"
+            aviso "$HOTSPOT_ERROR_LOG"
+            HOTSPOT_ESTADO="sin_permisos_o_rechazado"
         fi
     else
         aviso "No se encontró un perfil de hotspot AP / LAMESITA_ADMIN en nmcli."
@@ -171,7 +184,7 @@ fi
 # ------------------------------------------------------------------------------
 # 3B. PRUEBA EN VIVO OPCIONAL ANTES DE CAPTURAR LOGS DE RED
 # ------------------------------------------------------------------------------
-if [ -t 0 ] && [ "$HOTSPOT_ESTADO" = "ok_wpa2_activo" ]; then
+if [ -t 0 ] && [ -n "$HOTSPOT_PERFIL" ]; then
     echo ""
     printf "${AMARILLO}>>> Probá conectar tu Moto G52 a LAMESITA_ADMIN AHORA y luego apretá ENTER...${RESET}\n"
     echo "    (Si falla, los logs de red van a capturar exactamente el motivo en diagnostico_club.txt)"
@@ -196,6 +209,9 @@ sanitizar() {
     echo "Commit actual: $(git log -1 --oneline 2>/dev/null || echo 'N/A')"
     echo "Python usado: $PYTHON_BIN ($("$PYTHON_BIN" --version 2>&1))"
     echo "Estado hotspot tras script: $HOTSPOT_ESTADO (perfil: ${HOTSPOT_PERFIL:-N/A})"
+    if [ -n "$HOTSPOT_ERROR_LOG" ]; then
+        echo "Detalle error hotspot: $HOTSPOT_ERROR_LOG" | sanitizar
+    fi
     echo "================================================================"
 
     echo ""
@@ -346,44 +362,48 @@ sanitizar() {
     done
 
     echo ""
+    echo "--- ENERGÍA, SLEEP, PROTECTORES DE PANTALLA Y WEBCAM USB ---"
+    echo "[xset q (DPMS / Screen Saver)]"
+    if command -v xset >/dev/null 2>&1; then
+        DISPLAY="${DISPLAY:-:0}" xset q 2>/dev/null | grep -A 4 -E 'Screen Saver:|DPMS' || true
+    else
+        echo "(xset no encontrado)"
+    fi
+    echo ""
+    echo "[Procesos de energía / bloqueo / protector de pantalla]"
+    ps aux 2>/dev/null | grep -iE 'xscreensaver|xfce4-power|lxqt-power|light-locker|mate-screensaver|xss-lock|upowerd|power-manager' | grep -v grep | sanitizar || echo "(ninguno detectado)"
+    echo ""
+    echo "[Configs de energía / protector de pantalla]"
+    for pf in "$HOME/.xscreensaver" "$HOME/.config/lxqt/lxqt-powermanagement.conf" "$HOME/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml" "/etc/systemd/logind.conf"; do
+        [ -f "$pf" ] || continue
+        echo ">>> $pf"
+        grep -v '^[[:space:]]*#' "$pf" 2>/dev/null | grep -v '^[[:space:]]*$' | head -n 50 | sanitizar || true
+    done
+    echo ""
+    echo "[systemd sleep/suspend targets]"
+    systemctl is-enabled sleep.target suspend.target hibernate.target hybrid-sleep.target 2>/dev/null || true
+    echo ""
+    echo "[Webcam (/dev/video* y USB autosuspend)]"
+    ls -la /dev/video* 2>/dev/null || echo "(sin /dev/video*)"
+    if command -v v4l2-ctl >/dev/null 2>&1; then
+        v4l2-ctl --list-devices 2>/dev/null || true
+    fi
+    echo "usbcore.autosuspend=$(cat /sys/module/usbcore/parameters/autosuspend 2>/dev/null || echo 'N/A')"
+    for udev in /sys/bus/usb/devices/*/power/control; do
+        [ -f "$udev" ] || continue
+        udir="$(dirname "$(dirname "$udev")")"
+        prod="$(cat "$udir/product" 2>/dev/null || true)"
+        [ -n "$prod" ] || continue
+        printf "  USB %-38s | power/control=%s | autosuspend=%s\n" \
+            "$prod" "$(cat "$udev" 2>/dev/null || echo '?')" "$(cat "$udir/power/autosuspend_delay_ms" 2>/dev/null || echo '?')"
+    done
+
+    echo ""
     echo "--- PROCESOS RELEVANTES ACTIVOS ---"
     ps aux 2>/dev/null | grep -iE 'app\.py|firefox|hostapd|wpa_supplicant|NetworkManager|dnsmasq' | grep -v grep | sanitizar || true
 } > "$DIAG_FILE"
 
 ok "Diagnóstico guardado en: $DIAG_FILE ($(wc -l < "$DIAG_FILE") líneas)."
-
-# ------------------------------------------------------------------------------
-# 5. SUBIR DIAGNÓSTICO A GITHUB (si hay internet y permisos de push)
-# ------------------------------------------------------------------------------
-titulo "5. Subiendo diagnóstico a GitHub"
-if command -v git >/dev/null 2>&1 && [ -d "$REPO_DIR/.git" ]; then
-    # Solo agregamos diagnostico_club.txt para no subir archivos sin querer
-    if git add -f "$DIAG_FILE" >/dev/null 2>&1; then
-        if git diff --cached --quiet; then
-            ok "diagnostico_club.txt no tuvo cambios respecto al último envío."
-        else
-            # Configuramos autor local de respaldo solo si git no tiene user.name/email
-            GIT_NAME="$(git config user.name || true)"
-            GIT_EMAIL="$(git config user.email || true)"
-            if [ -z "$GIT_NAME" ] || [ -z "$GIT_EMAIL" ]; then
-                git -c user.name="Club La Mesita" -c user.email="club@lamesita.local" \
-                    commit -m "Diagnostico notebook del club ($FECHA)" -- "$DIAG_FILE" >/dev/null 2>&1
-            else
-                git commit -m "Diagnostico notebook del club ($FECHA)" -- "$DIAG_FILE" >/dev/null 2>&1
-            fi
-
-            if git push origin HEAD; then
-                ok "diagnostico_club.txt subido a GitHub. Ya lo podemos revisar desde casa."
-            else
-                aviso "No se pudo hacer git push (sin internet o sin credenciales de escritura en esta compu)."
-                aviso "El archivo quedó guardado en: $DIAG_FILE"
-                # Deshacemos el commit local si no se pudo pushear, para que el próximo git pull no choque
-                git reset --soft HEAD~1 >/dev/null 2>&1 || true
-                git reset HEAD -- "$DIAG_FILE" >/dev/null 2>&1 || true
-            fi
-        fi
-    fi
-fi
 
 echo ""
 echo "================================================================"
@@ -393,4 +413,8 @@ echo "  - Hotspot WPA2:   $HOTSPOT_ESTADO"
 echo "  - Diagnóstico:    $DIAG_FILE"
 echo "  - Arranque actual: INTACTO (lo optimizamos tras ver el diagnóstico)"
 echo "================================================================"
-echo "Tip: Probá ahora mismo conectar el Moto G52 a LAMESITA_ADMIN."
+echo "Siguiente paso SIN contraseña de GitHub:"
+echo "  1) Reiniciá app.py (o reiniciá la compu si ya arrancó sola)."
+echo "  2) En tu Edge 50 Ultra conectado a LAMESITA_ADMIN:"
+echo "     tocá 5 veces seguidas el logo 'LA MESITA' en /admin"
+echo "     (o abrí http://10.42.0.1:5050/api/diagnostico)."

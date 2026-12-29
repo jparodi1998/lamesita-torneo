@@ -85,7 +85,7 @@
             gap: 14px;
             background: linear-gradient(180deg, #0b1326 0%, #060b17 100%);
             border-bottom: 1px solid rgba(0, 240, 255, 0.22);
-            padding: clamp(10px, 1.2vh, 18px) clamp(16px, 2.4vw, 32px) clamp(13px, 1.5vh, 21px);
+            padding: clamp(10px, 1.3vh, 20px) clamp(16px, 2.4vw, 32px) clamp(14px, 1.6vh, 22px);
             flex-shrink: 0;
             z-index: 10;
         }
@@ -98,12 +98,12 @@
             justify-self: start;
         }
         .club-logo {
-            height: clamp(46px, 4.8vh, 72px);
+            height: clamp(64px, 6.4vh, 98px);
             width: auto;
             object-fit: contain;
         }
         .brand-title {
-            font-size: clamp(1.85rem, 3.5vw, 3.1rem);
+            font-size: clamp(2.1rem, 4.1vw, 3.6rem);
             font-weight: 900;
             margin: 0;
             letter-spacing: 0.1em;
@@ -116,14 +116,13 @@
             display: none;
             justify-self: center;
             background: linear-gradient(180deg, #ff1a66 0%, #cc0044 100%);
-            border: 1.5px solid rgba(255, 255, 255, 0.24);
             color: #ffffff;
-            font-size: clamp(1.7rem, 3.7vw, 3.2rem);
+            font-size: clamp(2.2rem, 4.8vw, 4.2rem);
             font-weight: 900;
             letter-spacing: 0.08em;
             text-transform: uppercase;
-            padding: clamp(5px, 0.7vh, 10px) clamp(22px, 3vw, 40px);
-            border-radius: 999px;
+            padding: clamp(7px, 0.9vh, 13px) clamp(34px, 4.5vw, 60px);
+            clip-path: polygon(18px 0%, 100% 0%, calc(100% - 18px) 100%, 0% 100%);
             white-space: nowrap;
         }
 
@@ -299,6 +298,8 @@
         .mesa-4 { --mesa-color: #ff6a00; --mesa-border: rgba(255, 106, 0, 0.50); --mesa-tint: rgba(255, 106, 0, 0.11); --mesa-text: #04101f; }
 
         .mesa-card {
+            position: relative;
+            overflow: hidden;
             background: linear-gradient(108deg, var(--mesa-tint, rgba(0, 240, 255, 0.10)) 0%, #070b15 36%, #050811 100%);
             border: 1.5px solid var(--mesa-border, var(--border-subtle));
             border-top: 1.5px solid rgba(255, 255, 255, 0.13);
@@ -313,6 +314,21 @@
             opacity: 0;
             transform: translateY(18px);
             animation: cardSlideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        /* Número gigante fantasma 01..04 en el fondo (estático, 0% CPU) */
+        .mesa-card::after {
+            content: attr(data-mesa-num);
+            position: absolute;
+            right: clamp(14px, 2.4vw, 32px);
+            bottom: -0.16em;
+            font-size: clamp(7rem, 22vw, 15rem);
+            font-weight: 800;
+            line-height: 0.85;
+            color: var(--mesa-color, #00f0ff);
+            opacity: 0.055;
+            pointer-events: none;
+            z-index: 0;
+            letter-spacing: -0.04em;
         }
         .mesa-card:nth-child(1) { animation-delay: 0.04s; }
         .mesa-card:nth-child(2) { animation-delay: 0.11s; }
@@ -334,6 +350,8 @@
         }
 
         .mesa-top {
+            position: relative;
+            z-index: 1;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -347,10 +365,10 @@
             background: var(--mesa-color, var(--accent-cyan));
             color: var(--mesa-text, #04101f);
             font-weight: 900;
-            padding: clamp(4px, 0.5vh, 7px) clamp(18px, 2.5vw, 32px);
+            padding: clamp(4px, 0.5vh, 7px) clamp(22px, 3vw, 38px);
             font-size: clamp(1.35rem, 2.8vw, 2.35rem);
             letter-spacing: 0.12em;
-            border-radius: 999px;
+            clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
             text-transform: uppercase;
         }
         .mesa-terminada .mesa-badge {
@@ -362,22 +380,21 @@
             background: var(--accent-green);
             color: #04101f;
             font-weight: 900;
-            padding: clamp(4px, 0.5vh, 7px) clamp(16px, 2.2vw, 28px);
+            padding: clamp(4px, 0.5vh, 7px) clamp(20px, 2.8vw, 34px);
             font-size: clamp(1.2rem, 2.4vw, 2rem);
             letter-spacing: 0.08em;
-            border-radius: 999px;
+            clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
             text-transform: uppercase;
             animation: badgePop 0.26s ease-out;
         }
         .amistoso-badge {
-            background: rgba(0, 240, 255, 0.12);
-            border: 1.5px solid rgba(0, 240, 255, 0.55);
+            background: rgba(0, 240, 255, 0.15);
             color: var(--accent-cyan);
             font-weight: 800;
-            padding: clamp(3px, 0.45vh, 6px) clamp(14px, 2vw, 24px);
+            padding: clamp(3px, 0.45vh, 6px) clamp(18px, 2.5vw, 30px);
             font-size: clamp(1.05rem, 2.1vw, 1.75rem);
             letter-spacing: 0.09em;
-            border-radius: 999px;
+            clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
             text-transform: uppercase;
         }
         @keyframes badgePop {
@@ -385,8 +402,10 @@
             100% { transform: scale(1); opacity: 1; }
         }
 
-        /* Enfrentamiento LADO A LADO — alto contraste, tipografía recta y gruesa */
+        /* Enfrentamiento LADO A LADO con red punteada sutil en el centro */
         .enfrentamiento {
+            position: relative;
+            z-index: 1;
             flex: 1;
             min-height: 0;
             display: flex;
@@ -395,6 +414,19 @@
             gap: clamp(8px, 1.4vw, 20px);
             width: 100%;
         }
+        .enfrentamiento::before {
+            content: "";
+            position: absolute;
+            top: 8%;
+            bottom: 8%;
+            left: 50%;
+            width: 0;
+            border-left: 2px dashed rgba(255, 255, 255, 0.10);
+            transform: translateX(-50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .enfrentamiento > * { position: relative; z-index: 1; }
 
         .jugador-box {
             flex: 1;
@@ -405,6 +437,15 @@
             justify-content: center;
             align-items: center;
             text-align: center;
+        }
+        .jugador-box.perdedor-box { opacity: 0.42; }
+        .ganador-tag-mini {
+            font-size: clamp(0.9rem, 1.7vw, 1.35rem);
+            font-weight: 900;
+            letter-spacing: 0.14em;
+            color: var(--accent-green);
+            margin-bottom: 2px;
+            text-transform: uppercase;
         }
 
         .jugador-nombre {
@@ -423,10 +464,13 @@
         }
 
         .jugador-apodo {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
             font-size: clamp(1.35rem, 2.9vw, 2.5rem);
             font-weight: 800;
-            color: #ffd147;
-            letter-spacing: 0.08em;
+            color: #ffd54f;
+            letter-spacing: 0.13em;
             text-transform: uppercase;
             margin-top: clamp(4px, 0.55vh, 9px);
             white-space: nowrap;
@@ -434,19 +478,27 @@
             overflow: hidden;
             text-overflow: ellipsis;
         }
+        .jugador-apodo::before,
+        .jugador-apodo::after {
+            content: "";
+            display: inline-block;
+            width: clamp(14px, 2.2vw, 28px);
+            height: 2px;
+            background: rgba(255, 209, 71, 0.55);
+            flex-shrink: 0;
+        }
 
         .vs {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: clamp(56px, 7.4vw, 84px);
-            height: clamp(56px, 7.4vw, 84px);
-            border-radius: 50%;
-            background: #060a14;
-            border: 3px solid var(--accent-red);
+            width: clamp(58px, 7.6vw, 86px);
+            height: clamp(58px, 7.6vw, 86px);
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            background: var(--accent-red);
             font-weight: 900;
             color: #ffffff;
-            font-size: clamp(1.7rem, 3.2vw, 2.75rem);
+            font-size: clamp(1.7rem, 3.2vw, 2.8rem);
             letter-spacing: 0.06em;
             flex-shrink: 0;
             padding: 0;
@@ -459,8 +511,8 @@
             gap: clamp(8px, 1.2vw, 16px);
             background: #050811;
             border: 2.5px solid var(--accent-cyan);
-            border-radius: 8px;
-            padding: clamp(6px, 0.9vh, 12px) clamp(16px, 2.2vw, 26px);
+            clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
+            padding: clamp(6px, 0.9vh, 12px) clamp(22px, 3vw, 34px);
             flex-shrink: 0;
             animation: badgePop 0.25s ease-out;
         }
@@ -642,20 +694,43 @@
         }
 
         /* ============================================================
-           ZÓCALO INFERIOR ARCADE CLÁSICO (NEGRO + LÍNEAS CIAN)
+           ZÓCALO INFERIOR BROADCAST (PLACA FIJA LA MESITA + TEXTO CORRIENDO)
            ============================================================ */
         .ticker-wrap {
+            position: relative;
             width: 100%;
+            height: clamp(38px, 4.2vh, 52px);
             background: #000000;
             border-top: 2px solid var(--accent-cyan);
             border-bottom: 2px solid var(--accent-cyan);
             color: var(--accent-cyan);
-            padding: clamp(6px, 0.8vh, 10px) 0;
+            display: flex;
+            align-items: center;
             overflow: hidden;
             flex-shrink: 0;
             z-index: 10;
-            white-space: nowrap;
             contain: layout style paint;
+        }
+        .ticker-badge-fijo {
+            position: relative;
+            z-index: 5;
+            background: linear-gradient(180deg, #ff1a66 0%, #cc0044 100%);
+            color: #ffffff;
+            font-weight: 900;
+            font-size: clamp(1.15rem, 2.2vw, 1.75rem);
+            letter-spacing: 0.1em;
+            padding: 0 26px 0 18px;
+            height: 100%;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+            clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+        }
+        .ticker-track {
+            flex: 1;
+            overflow: hidden;
+            white-space: nowrap;
         }
         .ticker {
             display: inline-block;
@@ -673,50 +748,82 @@
         }
 
         /* ============================================================
-           BARRIDO ARCADE-BROADCAST ("STINGER") ENTRE RONDAS
+           TRANSICIÓN #3: IMPACTO ESTADIO (LÁSER CIAN/ROJO + ZOOM LOGO)
+           100% GPU (solo transform y opacity, 60 FPS en Pentium)
            ============================================================ */
         #flash-cortina {
             position: fixed;
             inset: 0;
             z-index: 9999;
-            background-color: var(--bg-arena);
-            background-image:
-                linear-gradient(rgba(0, 240, 255, 0.08) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0, 240, 255, 0.08) 1px, transparent 1px);
-            background-size: 40px 40px;
-            border-top: 8px solid var(--accent-cyan);
-            border-bottom: 8px solid var(--accent-red);
+            background: radial-gradient(circle at 50% 50%, #0d1a38 0%, #03060e 72%);
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            gap: 16px;
+            gap: 20px;
             pointer-events: none;
             opacity: 0;
-            transform: translateX(-100%);
-            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+            will-change: opacity;
+            transition: opacity 0.22s ease;
         }
         #flash-cortina.activo {
             opacity: 1;
-            transform: translateX(0);
+        }
+        .estadio-linea {
+            width: 84vw;
+            height: 5px;
+            transform: scaleX(0);
+            will-change: transform;
+            transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1) 0.08s;
+        }
+        .estadio-linea.cyan { background: linear-gradient(90deg, transparent, #00f0ff 20%, #00f0ff 80%, transparent); }
+        .estadio-linea.red  { background: linear-gradient(90deg, transparent, #ff0055 20%, #ff0055 80%, transparent); }
+        #flash-cortina.activo .estadio-linea { transform: scaleX(1); }
+
+        .estadio-contenido {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            transform: scale(0.76);
+            opacity: 0;
+            will-change: transform, opacity;
+            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1) 0.10s, opacity 0.22s ease 0.10s;
+        }
+        #flash-cortina.activo .estadio-contenido {
+            transform: scale(1);
+            opacity: 1;
+        }
+        .cortina-logo {
+            height: clamp(120px, 15vh, 220px);
+            width: auto;
+            object-fit: contain;
         }
         .cortina-sub {
-            font-size: clamp(1.4rem, 3vw, 2.4rem);
+            font-size: clamp(1.7rem, 3.6vw, 2.9rem);
             font-weight: 900;
             color: var(--accent-cyan);
-            letter-spacing: 0.18em;
+            letter-spacing: 0.22em;
             text-transform: uppercase;
         }
         .cartel-epico {
-            font-size: clamp(3.2rem, 8.5vw, 7rem);
+            font-size: clamp(3.8rem, 10.5vw, 8.2rem);
             font-weight: 900;
             color: #ffffff;
-            background: var(--accent-red);
-            padding: 14px 44px;
-            border-radius: 8px;
+            background: linear-gradient(180deg, #ff1a66 0%, #cc0044 100%);
+            padding: 16px 72px;
+            clip-path: polygon(26px 0%, 100% 0%, calc(100% - 26px) 100%, 0% 100%);
             text-transform: uppercase;
             letter-spacing: 0.08em;
+            line-height: 1;
             text-align: center;
+        }
+        .cortina-hint {
+            font-size: clamp(1.45rem, 3vw, 2.3rem);
+            font-weight: 800;
+            color: var(--accent-gold);
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
         }
 
         /* INDICADOR DE GESTO DE CÁMARA */
@@ -820,8 +927,14 @@
     </div>
 
     <div id="flash-cortina">
-        <div class="cortina-sub">LA MESITA</div>
-        <div class="cartel-epico" id="texto-cortina">RONDA 1</div>
+        <div class="estadio-linea cyan"></div>
+        <div class="estadio-contenido">
+            <img src="/static/Logo-LMI.png" class="cortina-logo" alt="LMI" onerror="this.style.display='none';">
+            <div class="cortina-sub">LA MESITA ARENA</div>
+            <div class="cartel-epico" id="texto-cortina">RONDA 1</div>
+            <div class="cortina-hint">¡A LAS MESAS!</div>
+        </div>
+        <div class="estadio-linea red"></div>
     </div>
 
     <header>
@@ -861,7 +974,10 @@
         <div id="podio-container"></div>
     </div>
 
-    <div class="ticker-wrap"><div class="ticker" id="ticker-texto">CONECTANDO SISTEMA...</div></div>
+    <div class="ticker-wrap">
+        <div class="ticker-badge-fijo"><span class="live-dot" style="background:#ffffff;margin-right:0;"></span>LA MESITA</div>
+        <div class="ticker-track"><div class="ticker" id="ticker-texto">CONECTANDO SISTEMA...</div></div>
+    </div>
 
     <video id="webcam" autoplay muted playsinline style="display:none;"></video>
 
@@ -912,9 +1028,10 @@
                 if (boxW <= 0 || enfH <= 0) return;
 
                 const apodo = box.querySelector('.jugador-apodo');
-                const apodoH = apodo ? (apodo.offsetHeight + 10) : 0;
+                const tagG = box.querySelector('.ganador-tag-mini');
+                const extraH = (apodo ? (apodo.offsetHeight + 10) : 0) + (tagG ? (tagG.offsetHeight + 4) : 0);
                 const maxW = Math.max(70, Math.floor(boxW * 0.95));
-                const maxH = Math.max(30, Math.min(220, Math.floor((enfH - apodoH) * 0.90)));
+                const maxH = Math.max(30, Math.min(220, Math.floor((enfH - extraH) * 0.90)));
 
                 // Arrancamos al máximo alto de la tarjeta para que nombres cortos llenen el máximo espacio
                 let px = maxH;
@@ -1007,15 +1124,15 @@
         function mostrarCortinaEpica(numeroRonda, numeroVuelta, desempateInfo) {
             if (desempateInfo) {
                 elTextoCortina.textContent = numeroRonda === 1
-                    ? `⚔️ DESEMPATE ${desempateInfo.puesto}º PUESTO`
-                    : `⚔️ DESEMPATE · RONDA ${numeroRonda}`;
+                    ? `⚔️ DESEMPATE ${desempateInfo.puesto}º`
+                    : `⚔️ DESEMPATE · R${numeroRonda}`;
             } else {
                 elTextoCortina.textContent = (numeroVuelta > 1 && numeroRonda === 1)
                     ? `¡VUELTA ${numeroVuelta}!`
                     : `RONDA ${numeroRonda}`;
             }
             elCortina.classList.add('activo');
-            setTimeout(() => { elCortina.classList.remove('activo'); }, 750);
+            setTimeout(() => { elCortina.classList.remove('activo'); }, 1050);
         }
 
         function actualizarProgresoHeader(ratio) {
@@ -1085,8 +1202,8 @@
                 const numMesa = Math.max(1, Math.min(4, p.mesa || 1));
                 const apodo1Txt = apodos[p.jugador1];
                 const apodo2Txt = apodos[p.jugador2];
-                const apodo1 = apodo1Txt ? `<div class="jugador-apodo">"${escapeHtml(apodo1Txt)}"</div>` : "";
-                const apodo2 = apodo2Txt ? `<div class="jugador-apodo">"${escapeHtml(apodo2Txt)}"</div>` : "";
+                const apodo1 = apodo1Txt ? `<div class="jugador-apodo">${escapeHtml(apodo1Txt)}</div>` : "";
+                const apodo2 = apodo2Txt ? `<div class="jugador-apodo">${escapeHtml(apodo2Txt)}</div>` : "";
 
                 const tieneRes1 = (p.res1 !== undefined && p.res1 !== null && p.res1 !== "");
                 const tieneRes2 = (p.res2 !== undefined && p.res2 !== null && p.res2 !== "");
@@ -1099,6 +1216,10 @@
                 const claseCard = `mesa-card mesa-${numMesa}${claseAnim}${terminado ? ' mesa-terminada' : ''}`;
                 const claseJ1 = `jugador-nombre${p.ganador === p.jugador1 ? ' ganador-nombre' : ''}`;
                 const claseJ2 = `jugador-nombre${p.ganador === p.jugador2 ? ' ganador-nombre' : ''}`;
+                const claseBox1 = `jugador-box${terminado && p.ganador !== p.jugador1 ? ' perdedor-box' : ''}`;
+                const claseBox2 = `jugador-box${terminado && p.ganador !== p.jugador2 ? ' perdedor-box' : ''}`;
+                const tagG1 = (p.ganador === p.jugador1) ? `<div class="ganador-tag-mini">★ GANADOR</div>` : "";
+                const tagG2 = (p.ganador === p.jugador2) ? `<div class="ganador-tag-mini">★ GANADOR</div>` : "";
                 const badgeDerecho = terminado
                     ? `<div class="terminado-badge">TERMINADO ✓</div>`
                     : (p.amistoso ? `<div class="amistoso-badge">AMISTOSO</div>` : "");
@@ -1118,18 +1239,20 @@
                 }
 
                 htmlPartidos += `
-                    <div class="${claseCard}">
+                    <div class="${claseCard}" data-mesa-num="0${p.mesa}">
                         <div class="mesa-top">
                             <div class="mesa-badge">MESA ${p.mesa}</div>
                             ${badgeDerecho}
                         </div>
                         <div class="enfrentamiento">
-                            <div class="jugador-box">
+                            <div class="${claseBox1}">
+                                ${tagG1}
                                 <div class="${claseJ1}" style="font-size: ${size1};">${escapeHtml(p.jugador1)}</div>
                                 ${apodo1}
                             </div>
                             ${centroHtml}
-                            <div class="jugador-box">
+                            <div class="${claseBox2}">
+                                ${tagG2}
                                 <div class="${claseJ2}" style="font-size: ${size2};">${escapeHtml(p.jugador2)}</div>
                                 ${apodo2}
                             </div>
