@@ -390,6 +390,8 @@ def ronda_tiene_resultados(ronda):
     if not ronda:
         return False
     for p in ronda.get('partidos', []):
+        if p.get('amistoso'):
+            continue
         if p.get('res1') not in ("", None) or p.get('res2') not in ("", None) or p.get('ganador'):
             return True
     return False
@@ -1112,6 +1114,19 @@ def quitar_jugador():
         return _respuesta_ok_con_estado()
 
 
+@app.route('/api/limpiar_jugadores', methods=['POST'])
+def limpiar_jugadores():
+    with estado_lock:
+        if estado_global['estado'] != 'setup':
+            return jsonify({"error": "Solo se puede limpiar la lista en el lobby"}), 403
+
+        if estado_global['jugadores']:
+            estado_global['jugadores'] = []
+            marcar_cambio()
+
+        return _respuesta_ok_con_estado()
+
+
 @app.route('/api/retirar_en_juego', methods=['POST'])
 def retirar_en_juego():
     data = request.get_json(silent=True) or {}
@@ -1381,6 +1396,8 @@ def guardar_resultado():
         if estado_global['estado'] == 'jugando' and estado_global.get('ronda_actual'):
             for p in estado_global['ronda_actual']['partidos']:
                 if p['mesa'] == mesa:
+                    if p.get('amistoso'):
+                        return jsonify({"error": "Los partidos amistosos no suman puntaje"}), 400
                     p['res1'] = res1
                     p['res2'] = res2
                     p['ganador'] = None
@@ -1438,9 +1455,9 @@ def calcular_posiciones(fixture):
             j2 = p.get('jugador2')
 
             if j1 not in tabla:
-                tabla[j1] = {'victorias': 0, 'sets_favor': 0}
+                tabla[j1] = {'victorias': 0, 'derrotas': 0, 'sets_favor': 0, 'sets_contra': 0}
             if j2 not in tabla:
-                tabla[j2] = {'victorias': 0, 'sets_favor': 0}
+                tabla[j2] = {'victorias': 0, 'derrotas': 0, 'sets_favor': 0, 'sets_contra': 0}
 
             # Los partidos amistosos de relleno de mesa libre no alteran el puntaje oficial del torneo
             if p.get('amistoso'):
@@ -1448,16 +1465,22 @@ def calcular_posiciones(fixture):
 
             try:
                 if p.get('res1') not in ["", None]:
-                    tabla[j1]['sets_favor'] += int(p['res1'])
+                    s1 = int(p['res1'])
+                    tabla[j1]['sets_favor'] += s1
+                    tabla[j2]['sets_contra'] += s1
                 if p.get('res2') not in ["", None]:
-                    tabla[j2]['sets_favor'] += int(p['res2'])
+                    s2 = int(p['res2'])
+                    tabla[j2]['sets_favor'] += s2
+                    tabla[j1]['sets_contra'] += s2
             except (ValueError, TypeError):
                 pass
 
             if p.get('ganador') == j1:
                 tabla[j1]['victorias'] += 1
+                tabla[j2]['derrotas'] += 1
             elif p.get('ganador') == j2:
                 tabla[j2]['victorias'] += 1
+                tabla[j1]['derrotas'] += 1
 
     # Ordenamos 1º por victorias, 2º por sets a favor
     ordenada = sorted(tabla.items(), key=lambda x: (x[1]['victorias'], x[1]['sets_favor']), reverse=True)

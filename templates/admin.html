@@ -163,8 +163,118 @@
         .btn-green { background: linear-gradient(180deg, #00ff66 0%, #00cc52 100%); color: #04101f; }
         .btn-gold { background: linear-gradient(180deg, #ffd147 0%, #e6a200 100%); color: #04101f; }
         .btn-secondary { background: #13203a; color: #e2edff; border: 1.5px solid #28406e; }
+        .btn-confirmando {
+            background: linear-gradient(180deg, #ff8800 0%, #d95b00 100%) !important;
+            color: #ffffff !important;
+            border: 1.5px solid #ffd147 !important;
+        }
         .btn-row { display: flex; margin: 0 -5px 10px -5px; }
         .btn-row button { flex: 1; margin: 0 5px; font-size: 0.96rem; padding: 13px 10px; }
+
+        /* Selectores táctiles tipo pill en Lobby (sin flex-gap para Chrome viejo) */
+        .opt-pills { display: flex; margin: 0 -4px 14px -4px; }
+        .opt-pill {
+            flex: 1;
+            margin: 0 4px;
+            padding: 12px 6px;
+            border-radius: 10px;
+            background: #060a14;
+            color: #9fb3d9;
+            border: 1.5px solid #243860;
+            font-family: 'Barlow Condensed', system-ui, sans-serif;
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+        }
+        .opt-pill.sel-cyan {
+            background: linear-gradient(180deg, #00f0ff 0%, #00c4d4 100%);
+            color: #04101f;
+            border-color: #00f0ff;
+        }
+        .opt-pill.sel-gold {
+            background: linear-gradient(180deg, #ffd147 0%, #e6a200 100%);
+            color: #04101f;
+            border-color: #ffd147;
+        }
+
+        /* Tabla final unificada Broadcast Pro + Carbono */
+        .podio-admin-row {
+            background: linear-gradient(105deg, rgba(0, 240, 255, 0.08) 0%, #060b16 50%);
+            border: 1.5px solid #182540;
+            border-left: 6px solid #00f0ff;
+            border-radius: 11px;
+            padding: 11px 13px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .podio-admin-row.podio-1 {
+            background: linear-gradient(105deg, rgba(0, 255, 102, 0.18) 0%, #071612 58%);
+            border-color: rgba(0, 255, 102, 0.65);
+            border-left-color: #00ff66;
+        }
+        .podio-admin-row.podio-2 {
+            background: linear-gradient(105deg, rgba(0, 240, 255, 0.14) 0%, #071020 58%);
+            border-color: rgba(0, 240, 255, 0.5);
+            border-left-color: #00f0ff;
+        }
+        .podio-admin-row.podio-3 {
+            background: linear-gradient(105deg, rgba(255, 187, 0, 0.14) 0%, #141007 58%);
+            border-color: rgba(255, 187, 0, 0.5);
+            border-left-color: #ffbb00;
+        }
+        .podio-admin-izq { display: flex; flex-direction: column; min-width: 0; padding-right: 8px; }
+        .podio-admin-nom {
+            font-family: 'Barlow Condensed', system-ui, sans-serif;
+            font-size: 1.45rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            line-height: 1.05;
+        }
+        .podio-admin-apo {
+            color: #ffd54f;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+        .podio-admin-pts {
+            font-family: 'Barlow Condensed', system-ui, sans-serif;
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: #ffffff;
+            white-space: nowrap;
+        }
+        .mini-amistoso-tag {
+            margin-left: auto;
+            font-family: 'Barlow Condensed', system-ui, sans-serif;
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            color: var(--accent-cyan);
+            background: rgba(0, 240, 255, 0.12);
+            border: 1px solid rgba(0, 240, 255, 0.35);
+            padding: 1px 7px;
+            border-radius: 999px;
+        }
+        .partido-amistoso-cuerpo {
+            text-align: center;
+            padding: 8px 4px 4px 4px;
+        }
+        .partido-amistoso-cruce {
+            font-family: 'Barlow Condensed', system-ui, sans-serif;
+            font-size: 1.55rem;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            color: #ffffff;
+            text-transform: uppercase;
+        }
+        .partido-amistoso-nota {
+            font-size: 0.82rem;
+            color: #9fb3d9;
+            margin-top: 4px;
+        }
 
         .ronda-futura-box { background: #040710; border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
         .ronda-futura-titulo { font-family: 'Barlow Condensed', system-ui, sans-serif; color: var(--accent-cyan); font-size: 1.15rem; font-weight: 800; letter-spacing: 0.06em; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
@@ -173,6 +283,34 @@
         .mini-mesa-pill { background: var(--m-color, var(--accent-cyan)); color: #04101f; font-family: 'Barlow Condensed', system-ui, sans-serif; font-weight: 800; font-size: 0.85rem; padding: 2px 9px; border-radius: 999px; letter-spacing: 0.05em; margin-right: 8px; }
         .ronda-futura-banca { color: var(--accent-gold); font-size: 0.85rem; font-weight: 700; margin-top: 6px; }
 
+        .setup-anotados-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 18px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #182540;
+            padding-bottom: 6px;
+        }
+        .setup-anotados-head h4 { margin: 0; }
+        .btn-limpiar-mini {
+            width: auto;
+            margin: 0;
+            padding: 5px 11px;
+            font-size: 0.78rem;
+            border-radius: 8px;
+        }
+        .ticker-presets { display: flex; flex-wrap: wrap; margin: -3px -3px 10px -3px; }
+        .ticker-preset-btn {
+            width: auto;
+            margin: 3px;
+            padding: 7px 11px;
+            font-size: 0.82rem;
+            border-radius: 999px;
+            background: #060a14;
+            color: #c5d6f5;
+            border: 1px solid #243860;
+        }
         .lista-jugadores { display: flex; flex-direction: column; margin-bottom: 14px; }
         .jugador-item { display: flex; justify-content: space-between; align-items: center; background: #040710; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-subtle); border-left: 4px solid var(--accent-cyan); font-weight: 700; margin-bottom: 7px; }
         .jugador-apodo-mini { color: var(--accent-gold); font-size: 0.88rem; margin-left: 6px; font-weight: 600; }
@@ -399,24 +537,25 @@
         </label>
         <button onclick="agregarManual()" class="btn-secondary" style="padding: 11px;">➕ AGREGAR JUGADOR</button>
 
-        <h4 style="margin-top: 18px; border-bottom: 1px solid #182540; padding-bottom: 5px;">
-            ANOTADOS HOY (<span id="contador-anotados">0</span>):
-        </h4>
+        <div class="setup-anotados-head">
+            <h4>ANOTADOS HOY (<span id="contador-anotados">0</span>):</h4>
+            <button type="button" id="btn-limpiar-lista" class="btn-secondary btn-limpiar-mini" style="display: none;" onclick="confirmarDobleToque(this, '⚠️ ¿VACIAR LISTA?', limpiarListaSetup)">🗑 LIMPIAR</button>
+        </div>
         <div class="lista-jugadores" id="lista-setup"></div>
 
         <h4 style="margin-top: 18px; border-bottom: 1px solid #182540; padding-bottom: 5px;">🏓 MESAS HABILITADAS:</h4>
-        <select id="select-mesas" style="margin-bottom: 14px; color: #00f0ff;">
-            <option value="4" selected>4 Mesas (Por defecto)</option>
-            <option value="3">3 Mesas</option>
-            <option value="2">2 Mesas</option>
-            <option value="1">1 Mesa</option>
-        </select>
+        <div id="pills-mesas" class="opt-pills">
+            <button type="button" class="opt-pill" data-val="1" onclick="elegirMesas(1)">1 MESA</button>
+            <button type="button" class="opt-pill" data-val="2" onclick="elegirMesas(2)">2 MESAS</button>
+            <button type="button" class="opt-pill" data-val="3" onclick="elegirMesas(3)">3 MESAS</button>
+            <button type="button" class="opt-pill sel-cyan" data-val="4" onclick="elegirMesas(4)">4 MESAS</button>
+        </div>
 
         <h4 style="margin-top: 10px; border-bottom: 1px solid #182540; padding-bottom: 5px;">🏆 FORMATO DE SETS (Si cargan puntos):</h4>
-        <select id="select-sets" style="margin-bottom: 16px; color: #ffbb00;">
-            <option value="2" selected>Al mejor de 3 (hasta 2 sets)</option>
-            <option value="3">Al mejor de 5 (hasta 3 sets)</option>
-        </select>
+        <div id="pills-sets" class="opt-pills">
+            <button type="button" class="opt-pill sel-gold" data-val="2" onclick="elegirSets(2)">AL MEJOR DE 3 (2 SETS)</button>
+            <button type="button" class="opt-pill" data-val="3" onclick="elegirSets(3)">AL MEJOR DE 5 (3 SETS)</button>
+        </div>
 
         <button onclick="iniciarTorneo()" class="btn-green" style="margin-top: 8px; padding: 17px; font-size: 1.25rem; font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.06em;">🔥 INICIAR JORNADA</button>
     </div>
@@ -482,12 +621,18 @@
                 <span class="summary-right">Editar <span class="chev">▾</span></span>
             </summary>
             <div class="panel-body">
+                <div class="ticker-presets">
+                    <button type="button" class="ticker-preset-btn" onclick="usarPresetTicker('BIENVENIDOS A LA MESITA /// MANTENER LA LIMPIEZA DEL SALÓN')">🏓 Bienvenidos</button>
+                    <button type="button" class="ticker-preset-btn" onclick="usarPresetTicker('🏆 MODO TORNEO ACTIVADO /// ¡BUEN TENIS DE MESA PARA TODOS!')">🏆 Torneo</button>
+                    <button type="button" class="ticker-preset-btn" onclick="usarPresetTicker('🧹 RECORDATORIO /// CUIDAR LAS MESAS Y MANTENER EL SALÓN ORDENADO')">🧹 Limpieza</button>
+                    <button type="button" class="ticker-preset-btn" onclick="usarPresetTicker('🔥 ÚLTIMAS RONDAS DE LA NOCHE /// ¡SE DEFINE EL PODIO DE LA MESITA!')">🔥 Definición</button>
+                </div>
                 <input type="text" id="input-ticker" placeholder="Escribí una noticia...">
                 <button id="btn-ticker" onclick="actualizarTicker()" style="padding: 11px; font-size: 0.92rem; margin-bottom: 0;">ENVIAR A PANTALLA</button>
             </div>
         </details>
 
-        <button onclick="volverAlLobby()" class="btn-red" style="padding: 13px; margin-top: 4px;">
+        <button id="btn-volver-lobby-juego" onclick="confirmarDobleToque(this, '⚠️ ¿SEGURO? TOCÁ DE NUEVO PARA REINICIAR', volverAlLobby)" class="btn-red" style="padding: 13px; margin-top: 4px;">
             ⏹ VOLVER AL LOBBY (Reiniciar Fixture)
         </button>
 
@@ -539,12 +684,96 @@
         let refrescoPendiente = false;
         let navegacionEnCurso = false;
         const jugadoresEnVuelo = new Set();
+        const colaGuardadoMesa = {};
+        let mesasSeleccionadas = 4;
+        let setsSeleccionados = 2;
         let clavePartidosRenderizados = "";
         let ultimoTickerServidor = null;
         let ultimaFirmaClub = "";
         let ultimaFirmaSetup = "";
         let ultimaFirmaProximas = "";
         let ultimaFirmaVivo = "";
+
+        function elegirMesas(valor) {
+            mesasSeleccionadas = valor;
+            const btns = document.querySelectorAll('#pills-mesas .opt-pill');
+            btns.forEach(b => {
+                const v = parseInt(b.getAttribute('data-val'), 10);
+                b.className = 'opt-pill' + (v === valor ? ' sel-cyan' : '');
+            });
+        }
+
+        function elegirSets(valor) {
+            setsSeleccionados = valor;
+            const btns = document.querySelectorAll('#pills-sets .opt-pill');
+            btns.forEach(b => {
+                const v = parseInt(b.getAttribute('data-val'), 10);
+                b.className = 'opt-pill' + (v === valor ? ' sel-gold' : '');
+            });
+        }
+
+        function confirmarDobleToque(btn, textoConfirmacion, callback) {
+            if (!btn) {
+                callback();
+                return;
+            }
+            if (btn.dataset.confirmando === '1') {
+                clearTimeout(Number(btn.dataset.confirmTimer || 0));
+                btn.dataset.confirmando = '0';
+                btn.classList.remove('btn-confirmando');
+                if (btn.dataset.textoOriginal) btn.textContent = btn.dataset.textoOriginal;
+                callback();
+                return;
+            }
+            btn.dataset.textoOriginal = btn.textContent;
+            btn.dataset.confirmando = '1';
+            btn.textContent = textoConfirmacion;
+            btn.classList.add('btn-confirmando');
+            const tid = setTimeout(() => {
+                if (btn.dataset.confirmando === '1') {
+                    btn.dataset.confirmando = '0';
+                    btn.classList.remove('btn-confirmando');
+                    if (btn.dataset.textoOriginal) btn.textContent = btn.dataset.textoOriginal;
+                }
+            }, 3000);
+            btn.dataset.confirmTimer = String(tid);
+        }
+
+        function actualizarProgresoRondaAdmin() {
+            if (!estadoActual) return;
+            const partidos = (estadoActual.ronda_actual && estadoActual.ronda_actual.partidos) || [];
+            const oficiales = partidos.filter(p => !p.amistoso);
+            let listas = 0;
+            let hayAlgunSetEnRonda = false;
+
+            oficiales.forEach(p => {
+                const v1 = (p.res1 !== undefined && p.res1 !== null && p.res1 !== "") ? parseInt(p.res1, 10) : "";
+                const v2 = (p.res2 !== undefined && p.res2 !== null && p.res2 !== "") ? parseInt(p.res2, 10) : "";
+                if (v1 !== "" || v2 !== "") hayAlgunSetEnRonda = true;
+                if (v1 !== "" && v2 !== "" && v1 !== v2) listas++;
+            });
+
+            const badge = document.getElementById('badge-ronda-activos');
+            const cantActivosTxt = `${(estadoActual.jugadores || []).length} activos`;
+            if (badge) {
+                if ((estadoActual.hay_resultados || hayAlgunSetEnRonda) && oficiales.length > 0) {
+                    badge.textContent = `${listas}/${oficiales.length} listas ✓`;
+                } else {
+                    badge.textContent = cantActivosTxt;
+                }
+            }
+
+            const btnAvanzarDock = document.getElementById('btn-avanzar-dock');
+            if (btnAvanzarDock) {
+                const totalRondas = (estadoActual.fixture || []).length;
+                const numeroRondaVisual = estadoActual.ronda_actual_idx + 1;
+                const todasListas = (oficiales.length > 0 && listas === oficiales.length);
+                btnAvanzarDock.className = todasListas ? 'btn-green' : '';
+                btnAvanzarDock.textContent = (totalRondas > 0 && numeroRondaVisual >= totalRondas)
+                    ? 'FINALIZAR VUELTA 🏁'
+                    : (todasListas ? 'RONDA LISTA · SIGUIENTE ⏭' : 'SIGUIENTE RONDA ⏭');
+            }
+        }
 
         function escapeHtml(texto) {
             return String(texto === null || texto === undefined ? '' : texto)
@@ -620,6 +849,10 @@
                 document.getElementById('seccion-juego').style.display = 'none';
                 document.getElementById('seccion-finalizado').style.display = 'none';
                 document.getElementById('dock-juego').style.display = 'none';
+                if (ultimaFirmaSetup === "") {
+                    if (estadoActual.max_mesas) elegirMesas(estadoActual.max_mesas);
+                    if (estadoActual.max_sets) elegirSets(estadoActual.max_sets);
+                }
                 const firmaSetup = JSON.stringify({
                     hab: estadoActual.habituales,
                     jug: estadoActual.jugadores,
@@ -679,13 +912,7 @@
                 document.getElementById('panel-en-vivo').style.display = enDesempate ? 'none' : 'block';
                 document.getElementById('btn-retroceder').disabled = (estadoActual.ronda_actual_idx <= 0);
                 document.getElementById('badge-cant-activos').textContent = cantActivosTxt;
-                document.getElementById('badge-ronda-activos').textContent = cantActivosTxt;
-                const btnAvanzarDock = document.getElementById('btn-avanzar-dock');
-                if (btnAvanzarDock) {
-                    btnAvanzarDock.textContent = (totalRondas > 0 && numeroRondaVisual >= totalRondas)
-                        ? 'FINALIZAR VUELTA 🏁'
-                        : 'SIGUIENTE RONDA ⏭';
-                }
+                actualizarProgresoRondaAdmin();
 
                 actualizarBotonTablaTV();
 
@@ -701,7 +928,7 @@
                 const nuevaClave = `${numVuelta}|${estadoActual.ronda_actual_idx}|${maxSets}|` + partidos.map(p => {
                     const r1 = (p.res1 !== undefined && p.res1 !== null) ? p.res1 : '';
                     const r2 = (p.res2 !== undefined && p.res2 !== null) ? p.res2 : '';
-                    return `${p.mesa}:${p.jugador1}-${p.jugador2}:${r1}-${r2}`;
+                    return `${p.mesa}:${p.amistoso ? 'A' : 'O'}:${p.jugador1}-${p.jugador2}:${r1}-${r2}`;
                 }).join(',');
                 if (clavePartidosRenderizados !== nuevaClave) {
                     renderizarPartidosAdmin();
@@ -836,6 +1063,8 @@
             const jugadores = (estadoActual && estadoActual.jugadores) || [];
             const apodos = (estadoActual && estadoActual.apodos) || {};
             document.getElementById('contador-anotados').innerText = jugadores.length;
+            const btnLimpiar = document.getElementById('btn-limpiar-lista');
+            if (btnLimpiar) btnLimpiar.style.display = jugadores.length >= 2 ? 'inline-block' : 'none';
 
             cont.innerHTML = "";
             if (jugadores.length === 0) {
@@ -924,9 +1153,11 @@
                     btnBorrar.className = 'btn-mini btn-red';
                     btnBorrar.textContent = '🗑';
                     btnBorrar.title = 'Quitar de habituales';
-                    btnBorrar.addEventListener('click', async () => {
-                        ultimaFirmaClub = "";
-                        await enviarAccion('/api/habituales/eliminar', { jugador: nombre });
+                    btnBorrar.addEventListener('click', () => {
+                        confirmarDobleToque(btnBorrar, '¿BORRAR?', async () => {
+                            ultimaFirmaClub = "";
+                            await enviarAccion('/api/habituales/eliminar', { jugador: nombre });
+                        });
                     });
                     row.appendChild(btnBorrar);
                 }
@@ -1023,7 +1254,9 @@
                 btn.className = 'btn-quitar';
                 btn.textContent = '🚪 SE FUE';
                 btn.disabled = activos.length <= 2 || jugadoresEnVuelo.has(j);
-                btn.addEventListener('click', () => retirarJugadorEnVivo(j, btn));
+                btn.addEventListener('click', () => {
+                    confirmarDobleToque(btn, '⚠️ ¿CONFIRMAR?', () => retirarJugadorEnVivo(j, btn));
+                });
 
                 item.appendChild(info);
                 item.appendChild(btn);
@@ -1078,16 +1311,28 @@
                 titulo.innerText = '🏆 JORNADA FINALIZADA';
                 sub.innerText = 'Tabla de posiciones final:';
 
+                const apodos = estadoActual.apodos || {};
                 let htmlTabla = "";
                 (estadoActual.posiciones || []).forEach((pos, idx) => {
-                    let corona = idx === 0 ? "👑" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : ""));
-                    let extraDes = (pos.stats && (pos.stats.desempate_v > 0 || pos.stats.desempate_s > 0))
+                    const corona = idx === 0 ? "👑" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : ""));
+                    const clasePos = idx === 0 ? ' podio-1' : (idx === 1 ? ' podio-2' : (idx === 2 ? ' podio-3' : ''));
+                    const colorNom = idx === 0 ? '#00ff66' : (idx === 1 ? '#00f0ff' : (idx === 2 ? '#ffbb00' : '#ffffff'));
+                    const apodoTxt = apodos[pos.jugador];
+                    const apodoHtml = apodoTxt ? `<span class="podio-admin-apo">"${escapeHtml(apodoTxt)}"</span>` : "";
+                    const extraDes = (pos.stats && (pos.stats.desempate_v > 0 || pos.stats.desempate_s > 0))
                         ? ` <span style="color:#ffbb00; font-size:0.85em;">+${pos.stats.desempate_v}V Des.</span>`
                         : "";
+                    const derrotas = (pos.stats && typeof pos.stats.derrotas === 'number') ? pos.stats.derrotas : null;
+                    const recordTxt = (derrotas !== null)
+                        ? `${pos.stats.victorias}G - ${derrotas}P`
+                        : `${pos.stats.victorias} V`;
                     htmlTabla += `
-                    <div style="background: #111; padding: 10px; margin-bottom: 5px; border-radius: 5px; display: flex; justify-content: space-between;">
-                        <strong style="color: ${idx === 0 ? '#00ff66' : '#fff'};">${idx + 1}. ${corona} ${escapeHtml(pos.jugador)}</strong>
-                        <span style="color: #00f0ff;">${pos.stats.victorias} V (${pos.stats.sets_favor} Sets)${extraDes}</span>
+                    <div class="podio-admin-row${clasePos}">
+                        <div class="podio-admin-izq">
+                            <span class="podio-admin-nom" style="color: ${colorNom};">${idx + 1}. ${corona} ${escapeHtml(pos.jugador)}</span>
+                            ${apodoHtml}
+                        </div>
+                        <span class="podio-admin-pts">${recordTxt} <span style="color:#9fb3d9; font-size:0.82em;">(${pos.stats.sets_favor} Sets)</span>${extraDes}</span>
                     </div>`;
                 });
                 tabla.innerHTML = htmlTabla;
@@ -1130,9 +1375,19 @@
             }
         }
 
+        async function limpiarListaSetup() {
+            await enviarAccion('/api/limpiar_jugadores', null, { bloquearNavegacion: true });
+        }
+
+        async function usarPresetTicker(texto) {
+            const inputTicker = document.getElementById('input-ticker');
+            if (inputTicker) inputTicker.value = texto;
+            await actualizarTicker();
+        }
+
         async function iniciarTorneo() {
-            let maxMesas = parseInt(document.getElementById('select-mesas').value, 10) || 4;
-            let maxSets = parseInt(document.getElementById('select-sets').value, 10) || 2;
+            const maxMesas = mesasSeleccionadas || 4;
+            const maxSets = setsSeleccionados || 2;
 
             const r = await enviarAccion('/api/iniciar', { max_mesas: maxMesas, max_sets: maxSets }, { bloquearNavegacion: true });
             if (r.status === 400) {
@@ -1174,10 +1429,12 @@
                 const numRonda = idxActual + 2 + offset;
                 const partidosHtml = (ronda.partidos || []).map(p => {
                     const numMesa = Math.max(1, Math.min(4, p.mesa || 1));
+                    const amBadge = p.amistoso ? `<span class="mini-amistoso-tag">AMIST.</span>` : '';
                     return `
                         <div class="ronda-futura-partido mesa-${numMesa}">
                             <span class="mini-mesa-pill">M${p.mesa}</span>
                             <span>${escapeHtml(p.jugador1)} <span style="color:#ff0055;">vs</span> ${escapeHtml(p.jugador2)}</span>
+                            ${amBadge}
                         </div>`;
                 }).join('');
 
@@ -1233,18 +1490,31 @@
             const partidos = (estadoActual && estadoActual.ronda_actual && estadoActual.ronda_actual.partidos) || [];
             const maxSets = (estadoActual && estadoActual.max_sets) || 2;
             partidos.forEach((p) => {
+                const numMesa = Math.max(1, Math.min(4, p.mesa || 1));
+                if (p.amistoso) {
+                    html += `
+                        <div class="partido mesa-${numMesa}" id="tarjeta-mesa-${p.mesa}">
+                            <div class="partido-top">
+                                <span class="mesa-titulo">MESA ${p.mesa} · AMISTOSO</span>
+                            </div>
+                            <div class="partido-amistoso-cuerpo">
+                                <div class="partido-amistoso-cruce">${escapeHtml(p.jugador1)} <span style="color:#ff0055;">VS</span> ${escapeHtml(p.jugador2)}</div>
+                                <div class="partido-amistoso-nota">Partido libre de relleno · no suma puntos</div>
+                            </div>
+                        </div>`;
+                    return;
+                }
+
                 const val1 = (p.res1 !== undefined && p.res1 !== null && p.res1 !== "") ? parseInt(p.res1, 10) : "";
                 const val2 = (p.res2 !== undefined && p.res2 !== null && p.res2 !== "") ? parseInt(p.res2, 10) : "";
-                const numMesa = Math.max(1, Math.min(4, p.mesa || 1));
                 const g1 = (val1 !== "" && val2 !== "" && val1 > val2);
                 const g2 = (val1 !== "" && val2 !== "" && val2 > val1);
                 const term = g1 || g2;
 
-                const etiquetaAmistoso = p.amistoso ? ' · AMISTOSO' : '';
                 html += `
                     <div class="partido mesa-${numMesa}${term ? ' partido-terminado' : ''}" id="tarjeta-mesa-${p.mesa}">
                         <div class="partido-top">
-                            <span class="mesa-titulo">MESA ${p.mesa}${etiquetaAmistoso}${term ? ' · ✓' : ''}</span>
+                            <span class="mesa-titulo">MESA ${p.mesa}${term ? ' · ✓' : ''}</span>
                             <span id="feedback-${p.mesa}" class="partido-feedback">Guardado ✓</span>
                         </div>
                         <div class="jugador-score-fila">
@@ -1258,12 +1528,66 @@
                     </div>`;
             });
             document.getElementById('contenedor-partidos').innerHTML = html || "<span class='nota-suave'>No hay partidos activos en esta ronda.</span>";
+            actualizarProgresoRondaAdmin();
         }
 
-        async function seleccionarSet(mesa, lado, valor) {
+        async function procesarColaMesa(mesa) {
+            const cola = colaGuardadoMesa[mesa];
+            if (!cola || cola.enVuelo) return;
+            cola.enVuelo = true;
+
+            while (cola.pendiente !== null) {
+                const item = cola.pendiente;
+                cola.pendiente = null;
+                if (!estadoActual || estadoActual.estado !== 'jugando' || estadoActual.ronda_actual_idx !== item.rondaIdx) {
+                    break;
+                }
+                try {
+                    const res = await fetch('/api/guardar_resultado', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({
+                            mesa: item.mesa,
+                            res1: item.res1,
+                            res2: item.res2
+                        })
+                    });
+                    setEstadoConexion(true);
+                    if (res.ok) {
+                        const data = await res.json().catch(() => null);
+                        if (data && data.session_id === ultimaSesion && typeof data.version === 'number') {
+                            if (ultimaVersion === null || data.version > ultimaVersion) {
+                                ultimaVersion = data.version;
+                            }
+                        }
+                        if (data && estadoActual && typeof data.hay_resultados === 'boolean') {
+                            estadoActual.hay_resultados = data.hay_resultados;
+                            actualizarBotonTablaTV();
+                            actualizarProgresoRondaAdmin();
+                        }
+                        const feedback = document.getElementById(`feedback-${mesa}`);
+                        if (feedback) {
+                            feedback.style.opacity = "1";
+                            setTimeout(() => {
+                                const fb = document.getElementById(`feedback-${mesa}`);
+                                if (fb) fb.style.opacity = "0";
+                            }, 1200);
+                        }
+                    }
+                } catch (e) {
+                    setEstadoConexion(false);
+                    console.error("Error guardando resultado:", e);
+                    break;
+                }
+            }
+
+            cola.enVuelo = false;
+        }
+
+        function seleccionarSet(mesa, lado, valor) {
             const partidos = (estadoActual && estadoActual.ronda_actual && estadoActual.ronda_actual.partidos) || [];
             const partido = partidos.find(p => p.mesa === mesa);
-            if (!partido) return;
+            if (!partido || partido.amistoso) return;
 
             const actual1 = (partido.res1 !== undefined && partido.res1 !== null && partido.res1 !== "") ? parseInt(partido.res1, 10) : "";
             const actual2 = (partido.res2 !== undefined && partido.res2 !== null && partido.res2 !== "") ? parseInt(partido.res2, 10) : "";
@@ -1278,43 +1602,16 @@
             renderizarPartidosAdmin();
             clavePartidosRenderizados = "";
 
-            try {
-                const res = await fetch('/api/guardar_resultado', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({
-                        mesa: mesa,
-                        res1: nuevo1,
-                        res2: nuevo2
-                    })
-                });
-                setEstadoConexion(true);
-                if (res.ok) {
-                    const data = await res.json().catch(() => null);
-                    if (data && data.session_id === ultimaSesion && typeof data.version === 'number') {
-                        if (ultimaVersion === null || data.version > ultimaVersion) {
-                            ultimaVersion = data.version;
-                        }
-                    }
-                    if (data && estadoActual && typeof data.hay_resultados === 'boolean') {
-                        estadoActual.hay_resultados = data.hay_resultados;
-                        actualizarBotonTablaTV();
-                    }
-                }
-            } catch (e) {
-                setEstadoConexion(false);
-                console.error("Error guardando resultado:", e);
-                return;
+            if (!colaGuardadoMesa[mesa]) {
+                colaGuardadoMesa[mesa] = { enVuelo: false, pendiente: null };
             }
-
-            const feedback = document.getElementById(`feedback-${mesa}`);
-            if (feedback) {
-                feedback.style.opacity = "1";
-                setTimeout(() => {
-                    const fb = document.getElementById(`feedback-${mesa}`);
-                    if (fb) fb.style.opacity = "0";
-                }, 1200);
-            }
+            colaGuardadoMesa[mesa].pendiente = {
+                mesa: mesa,
+                res1: nuevo1,
+                res2: nuevo2,
+                rondaIdx: estadoActual ? estadoActual.ronda_actual_idx : 0
+            };
+            procesarColaMesa(mesa);
         }
 
         let tapsLogo = 0;

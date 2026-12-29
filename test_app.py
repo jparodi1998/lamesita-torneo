@@ -914,3 +914,75 @@ def test_api_diagnostico_descarga(client, tmp_path, monkeypatch):
     assert r_gz.status_code == 200
     assert r_gz.headers.get('Content-Encoding') == 'gzip'
     assert b'DIAGNOSTICO DE PRUEBA' in gzip.decompress(r_gz.data)
+
+
+# TEST 33: Guardar resultado en partido amistoso se rechaza limpiamente sin activar modo torneo
+def test_guardar_resultado_rechaza_amistoso(client):
+    estado_global['jugadores'] = ["J1", "J2", "J3", "J4", "J5", "J6", "J7", "J8"]
+    client.post('/api/iniciar', json={'max_mesas': 3})
+
+    # Avanzamos hasta la última ronda donde hay amistosos de relleno
+    while estado_global['ronda_actual_idx'] < len(estado_global['fixture']) - 1:
+        client.post('/api/avanzar')
+
+    amistoso = next((p for p in estado_global['ronda_actual']['partidos'] if p.get('amistoso')), None)
+    assert amistoso is not None
+
+    r_bad = client.post('/api/guardar_resultado', json={'mesa': amistoso['mesa'], 'res1': 2, 'res2': 0})
+    assert r_bad.status_code == 400
+    assert estado_global['hay_resultados'] is False
+    assert amistoso.get('ganador') is None
+    assert amistoso.get('res1') is None
+
+
+# TEST 34: Verificación de mejoras de prolijidad en templates (sin cronómetro, con cámara/doble toque/pills)
+def test_mejoras_prolijidad_templates():
+    with open('templates/pantalla.html', 'r', encoding='utf-8') as f:
+        tv = f.read()
+    assert 'cam-status' in tv
+    assert 'actualizarTickerContinuo' in tv
+    assert 'actualizarCardPuntajeEnSitio' in tv
+    assert 'liberarCamaraYProgramarReconexion' in tv
+    assert 'proxima-grid' in tv
+
+    with open('templates/admin.html', 'r', encoding='utf-8') as f:
+        adm = f.read()
+    assert 'confirmarDobleToque' in adm
+    assert 'pills-mesas' in adm
+    assert 'pills-sets' in adm
+    assert 'procesarColaMesa' in adm
+    assert 'podio-admin-row' in adm
+    # En admin.html no usamos flex gap en CSS (compatibilidad Samsung S4 Mini Chrome 55-79)
+    css_adm = adm.split('<style>')[1].split('</style>')[0]
+    assert re.search(r'(^|[;\s{])gap\s*:', css_adm) is None
+    assert 'qr-wifi' in tv
+    assert 'ejecutarAccionTeclado' in tv
+    assert 'sin-senal' in tv
+    assert 'usarPresetTicker' in adm
+    assert 'limpiarListaSetup' in adm
+
+
+# TEST 35: /api/limpiar_jugadores funciona en lobby, se bloquea jugando y calcular_posiciones incluye G-P
+def test_limpiar_jugadores_y_record_gp(client):
+    estado_global['jugadores'] = ["ADRIAN", "EMI", "LEO"]
+    r_ok = client.post('/api/limpiar_jugadores')
+    assert r_ok.status_code == 200
+    assert estado_global['jugadores'] == []
+
+    estado_global['jugadores'] = ["ADRIAN", "EMI", "LEO", "GABI"]
+    client.post('/api/iniciar', json={'max_mesas': 2})
+    r_forb = client.post('/api/limpiar_jugadores')
+    assert r_forb.status_code == 403
+    assert len(estado_global['jugadores']) == 4
+
+    p = estado_global['ronda_actual']['partidos'][0]
+    client.post('/api/guardar_resultado', json={'mesa': p['mesa'], 'res1': 2, 'res2': 1})
+    pos = {x['jugador']: x['stats'] for x in estado_global['posiciones']}
+    assert pos[p['jugador1']]['victorias'] == 1
+    assert pos[p['jugador1']]['derrotas'] == 0
+    assert pos[p['jugador1']]['sets_favor'] == 2
+    assert pos[p['jugador1']]['sets_contra'] == 1
+    assert pos[p['jugador2']]['victorias'] == 0
+    assert pos[p['jugador2']]['derrotas'] == 1
+    assert pos[p['jugador2']]['sets_favor'] == 1
+    assert pos[p['jugador2']]['sets_contra'] == 2

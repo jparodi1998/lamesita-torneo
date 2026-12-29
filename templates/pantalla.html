@@ -126,8 +126,55 @@
             white-space: nowrap;
         }
 
-        #reloj-digital {
+        .header-right {
             justify-self: end;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        #cam-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: clamp(1rem, 1.8vw, 1.45rem);
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: #080d1a;
+            border: 1.5px solid rgba(159, 179, 217, 0.3);
+            color: #9fb3d9;
+            white-space: nowrap;
+        }
+        #cam-status .cam-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #64748b;
+            flex-shrink: 0;
+        }
+        #cam-status.cam-ok {
+            border-color: rgba(0, 255, 102, 0.5);
+            color: var(--accent-green);
+        }
+        #cam-status.cam-ok .cam-dot { background: var(--accent-green); }
+        #cam-status.cam-standby {
+            border-color: rgba(0, 240, 255, 0.3);
+            color: #9fb3d9;
+        }
+        #cam-status.cam-standby .cam-dot { background: var(--accent-cyan); opacity: 0.65; }
+        #cam-status.cam-off {
+            border-color: rgba(255, 0, 85, 0.65);
+            color: #ff4d88;
+        }
+        #cam-status.cam-off .cam-dot {
+            background: var(--accent-red);
+            animation: blink 1.2s infinite steps(2);
+        }
+
+        #reloj-digital {
             font-size: clamp(1.45rem, 2.8vw, 2.4rem);
             font-weight: 800;
             font-variant-numeric: tabular-nums;
@@ -140,6 +187,11 @@
             display: flex;
             align-items: center;
             flex-shrink: 0;
+        }
+        #reloj-digital.sin-senal {
+            border-color: var(--accent-red);
+            color: #ff4d88;
+            background: rgba(255, 0, 85, 0.14);
         }
 
         .header-progreso-track {
@@ -189,15 +241,36 @@
         .qr-gigante {
             background: linear-gradient(180deg, #0b1326 0%, #060a14 100%);
             border: 2px solid rgba(0, 240, 255, 0.55);
-            padding: clamp(22px, 2.8vh, 36px);
+            padding: clamp(20px, 2.6vh, 34px) clamp(20px, 3vw, 40px);
             border-radius: 18px;
             text-align: center;
-            max-width: 92%;
+            max-width: 94%;
         }
+        .qr-par {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: flex-start;
+            gap: clamp(18px, 3vw, 38px);
+        }
+        .qr-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+        .qr-paso {
+            font-size: clamp(1.15rem, 2.2vw, 1.75rem);
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--accent-gold);
+        }
+        .qr-paso.paso-admin { color: var(--accent-cyan); }
         .qr-marco {
             display: inline-block;
             background: #ffffff;
-            padding: 12px;
+            padding: 10px;
             border-radius: 12px;
         }
         .qr-gigante canvas {
@@ -474,15 +547,12 @@
             text-transform: uppercase;
             margin-top: clamp(4px, 0.55vh, 9px);
             white-space: nowrap;
-            max-width: 100%;
-            overflow: hidden;
-            text-overflow: ellipsis;
         }
         .jugador-apodo::before,
         .jugador-apodo::after {
             content: "";
             display: inline-block;
-            width: clamp(14px, 2.2vw, 28px);
+            width: clamp(10px, 1.8vw, 24px);
             height: 2px;
             background: rgba(255, 209, 71, 0.55);
             flex-shrink: 0;
@@ -583,14 +653,21 @@
 
         #proxima-info {
             display: flex;
-            flex-wrap: wrap;
+            flex-direction: column;
             align-items: center;
-            justify-content: center;
-            gap: 6px 10px;
-            padding: 6px 10px;
+            gap: 6px;
+            padding: 7px 12px;
             background: #070b15;
             border: 1px solid #182540;
             border-radius: 10px;
+        }
+        .proxima-head {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 6px 12px;
+            width: 100%;
         }
         .proxima-titulo {
             font-weight: 900;
@@ -599,20 +676,44 @@
             letter-spacing: 0.06em;
             text-transform: uppercase;
         }
+        .proxima-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px 10px;
+            width: 100%;
+        }
+        .proxima-grid.una-col {
+            grid-template-columns: minmax(0, 1fr);
+            max-width: 560px;
+        }
         .mesa-proxima-tag {
+            display: flex;
+            align-items: center;
+            justify-content: center;
             background: rgba(255, 255, 255, 0.08);
-            border-left: 3px solid var(--mesa-color, var(--accent-cyan));
+            border-left: 4px solid var(--mesa-color, var(--accent-cyan));
             color: #ffffff;
-            padding: 3px 10px;
-            border-radius: 4px;
+            padding: 4px 10px;
+            border-radius: 5px;
             font-weight: 800;
-            font-size: clamp(1.15rem, 2.15vw, 1.7rem);
+            font-size: clamp(1.12rem, 2.1vw, 1.68rem);
             white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .mesa-proxima-num {
             color: var(--mesa-color, var(--accent-cyan));
             font-weight: 900;
-            margin-right: 5px;
+            margin-right: 6px;
+            flex-shrink: 0;
+        }
+        .mesa-proxima-amist {
+            color: var(--accent-cyan);
+            font-size: 0.72em;
+            letter-spacing: 0.06em;
+            margin-left: 6px;
+            opacity: 0.85;
+            flex-shrink: 0;
         }
         .proxima-banca {
             font-weight: 800;
@@ -664,9 +765,31 @@
             gap: 16px;
         }
         .podio-row.podio-1 {
-            background: linear-gradient(100deg, rgba(0, 255, 102, 0.20) 0%, rgba(255, 187, 0, 0.10) 45%, #070f1c 100%);
+            background: linear-gradient(100deg, rgba(0, 255, 102, 0.22) 0%, rgba(255, 187, 0, 0.12) 45%, #070f1c 100%);
             border-color: var(--accent-green);
             padding: clamp(18px, 2.5vh, 28px) clamp(22px, 3.2vw, 38px);
+        }
+        .podio-row.podio-2 {
+            background: linear-gradient(100deg, rgba(0, 240, 255, 0.14) 0%, #070d1a 55%);
+            border-color: rgba(0, 240, 255, 0.55);
+        }
+        .podio-row.podio-3 {
+            background: linear-gradient(100deg, rgba(255, 187, 0, 0.13) 0%, #070d1a 55%);
+            border-color: rgba(255, 187, 0, 0.5);
+        }
+        .podio-jugador-col {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .podio-apodo {
+            color: #ffd54f;
+            font-size: clamp(1.1rem, 2.2vw, 1.75rem);
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-top: 2px;
+            opacity: 0.92;
         }
         .vuelta-libre-box {
             background: var(--bg-card);
@@ -733,18 +856,23 @@
             white-space: nowrap;
         }
         .ticker {
-            display: inline-block;
-            padding-left: 100%;
+            display: inline-flex;
+            align-items: center;
             font-weight: 800;
             font-size: clamp(1.25rem, 2.4vw, 1.9rem);
             letter-spacing: 0.12em;
             text-transform: uppercase;
             will-change: transform;
-            animation: ticker-scroll 26s linear infinite;
+            animation: ticker-scroll 18s linear infinite;
+        }
+        .ticker-seg {
+            display: inline-block;
+            white-space: pre;
+            flex-shrink: 0;
         }
         @keyframes ticker-scroll {
             0% { transform: translate3d(0, 0, 0); }
-            100% { transform: translate3d(-100%, 0, 0); }
+            100% { transform: translate3d(-50%, 0, 0); }
         }
 
         /* ============================================================
@@ -943,18 +1071,29 @@
             <h1 class="brand-title">LA MESITA</h1>
         </div>
         <div id="ronda-pill">RONDA 1</div>
-        <div id="reloj-digital"><span class="live-dot"></span><span id="reloj-texto">00:00:00</span></div>
+        <div class="header-right">
+            <div id="cam-status" class="cam-off" title="Sensor manos libres"><span class="cam-dot"></span><span id="cam-texto">📷</span></div>
+            <div id="reloj-digital"><span class="live-dot"></span><span id="reloj-texto">00:00:00</span></div>
+        </div>
         <div class="header-progreso-track"><div id="header-progreso-fill"></div></div>
     </header>
 
     <div id="pantalla-setup">
         <div class="qr-gigante">
-            <div class="qr-marco"><canvas id="qr-admin"></canvas></div>
+            <div class="qr-par">
+                <div class="qr-col">
+                    <div class="qr-paso">1. CONECTAR AL WI-FI</div>
+                    <div class="qr-marco"><canvas id="qr-wifi"></canvas></div>
+                </div>
+                <div class="qr-col">
+                    <div class="qr-paso paso-admin">2. ABRIR ADMIN</div>
+                    <div class="qr-marco"><canvas id="qr-admin"></canvas></div>
+                </div>
+            </div>
             <div class="qr-url" id="qr-texto-url">ESCANEAR PARA ADMIN</div>
 
             <div class="wifi-info">
-                <div>RED: <span class="resalto">LAMESITA_ADMIN</span></div>
-                <div>PASS: <span class="resalto">mesita1234</span></div>
+                <div>RED: <span class="resalto">LAMESITA_ADMIN</span> &nbsp;·&nbsp; PASS: <span class="resalto">mesita1234</span></div>
             </div>
         </div>
         <div id="lobby-contador"></div>
@@ -1017,8 +1156,25 @@
             return `clamp(1.8rem, min(${vwFinal}vw, ${maxVh}vh), ${maxRem}rem)`;
         }
 
-        function ajustarNombresEnPantalla() {
-            const nombres = elContenedorPrincipal.querySelectorAll('.jugador-nombre');
+        function ajustarApodoEnBox(apodo, maxW, enfH) {
+            if (!apodo) return;
+            const basePx = Math.max(16, Math.min(40, Math.floor(enfH * 0.18)));
+            apodo.style.fontSize = `${basePx}px`;
+            if (apodo.scrollWidth > maxW) {
+                let px = Math.max(13, Math.floor(basePx * (maxW / apodo.scrollWidth)));
+                apodo.style.fontSize = `${px}px`;
+                let guard = 0;
+                while (apodo.scrollWidth > maxW && px > 13 && guard < 10) {
+                    px = Math.max(13, px - 1);
+                    apodo.style.fontSize = `${px}px`;
+                    guard++;
+                }
+            }
+        }
+
+        function ajustarNombresEnCard(card) {
+            if (!card) return;
+            const nombres = card.querySelectorAll('.jugador-nombre');
             nombres.forEach((el) => {
                 const box = el.parentElement;
                 const enf = el.closest ? el.closest('.enfrentamiento') : null;
@@ -1027,10 +1183,12 @@
                 const enfH = enf.clientHeight;
                 if (boxW <= 0 || enfH <= 0) return;
 
+                const maxW = Math.max(70, Math.floor(boxW * 0.95));
                 const apodo = box.querySelector('.jugador-apodo');
+                ajustarApodoEnBox(apodo, maxW, enfH);
+
                 const tagG = box.querySelector('.ganador-tag-mini');
                 const extraH = (apodo ? (apodo.offsetHeight + 10) : 0) + (tagG ? (tagG.offsetHeight + 4) : 0);
-                const maxW = Math.max(70, Math.floor(boxW * 0.95));
                 const maxH = Math.max(30, Math.min(220, Math.floor((enfH - extraH) * 0.90)));
 
                 // Arrancamos al máximo alto de la tarjeta para que nombres cortos llenen el máximo espacio
@@ -1051,9 +1209,18 @@
             });
         }
 
+        function ajustarNombresEnPantalla() {
+            const cards = elContenedorPrincipal.querySelectorAll('.mesa-card');
+            cards.forEach((card) => ajustarNombresEnCard(card));
+        }
+
         // Referencias cacheadas del DOM para evitar búsquedas repetidas
+        const elRelojPill = document.getElementById('reloj-digital');
         const elReloj = document.getElementById('reloj-texto');
+        const elCamStatus = document.getElementById('cam-status');
+        const elCamTexto = document.getElementById('cam-texto');
         const elTicker = document.getElementById('ticker-texto');
+        const elTickerTrack = elTicker.parentElement;
         const elRondaPill = document.getElementById('ronda-pill');
         const elProgresoFill = document.getElementById('header-progreso-fill');
         const elLobbyContador = document.getElementById('lobby-contador');
@@ -1068,11 +1235,40 @@
         const elRosterPreview = document.getElementById('roster-preview');
         const elTituloFinalizado = document.getElementById('titulo-finalizado');
         const elPodioContainer = document.getElementById('podio-container');
+        const elQrWifi = document.getElementById('qr-wifi');
         const elQrCanvas = document.getElementById('qr-admin');
         const elQrTexto = document.getElementById('qr-texto-url');
         const elAviso = document.getElementById('aviso-pantalla');
 
+        function actualizarTickerContinuo(texto) {
+            const limpio = (texto || "¡BIENVENIDOS A LA MESITA!").trim() || "¡BIENVENIDOS A LA MESITA!";
+            const unidad = `${limpio}     ///     `;
+            const anchoPista = (elTickerTrack && elTickerTrack.clientWidth) ? elTickerTrack.clientWidth : window.innerWidth;
+            const objetivoAncho = Math.max(anchoPista * 1.35, 900);
+
+            elTicker.style.animation = 'none';
+            elTicker.innerHTML = `<span class="ticker-seg">${escapeHtml(unidad)}</span>`;
+            const segBase = elTicker.firstElementChild;
+            const anchoUnidad = Math.max(120, segBase ? segBase.offsetWidth : 300);
+            const repeticiones = Math.max(2, Math.min(12, Math.ceil(objetivoAncho / anchoUnidad)));
+            const bloque = unidad.repeat(repeticiones);
+            const bloqueEsc = escapeHtml(bloque);
+            elTicker.innerHTML = `<span class="ticker-seg">${bloqueEsc}</span><span class="ticker-seg">${bloqueEsc}</span>`;
+
+            const anchoMitad = elTicker.firstElementChild ? elTicker.firstElementChild.offsetWidth : objetivoAncho;
+            const duracionSeg = Math.max(8, anchoMitad / 95);
+            void elTicker.offsetWidth;
+            elTicker.style.animation = `ticker-scroll ${duracionSeg.toFixed(2)}s linear infinite`;
+        }
+
+        let sinSenalTv = false;
+        let fallosConsecutivosTv = 0;
+
         function actualizarReloj() {
+            if (sinSenalTv) {
+                elReloj.textContent = 'SIN SEÑAL';
+                return;
+            }
             const ahora = new Date();
             elReloj.textContent =
                 `${String(ahora.getHours()).padStart(2,'0')}:${String(ahora.getMinutes()).padStart(2,'0')}:${String(ahora.getSeconds()).padStart(2,'0')}`;
@@ -1085,8 +1281,11 @@
         let fetchEnCurso = false;
         let ultimoTickerMostrado = null;
         let ultimaFirmaCuerpo = "";
+        let ultimaEstructuraMesas = "";
         let ultimoAvisoId = null;
         let avisoTimer = null;
+        let cortinaTimer = null;
+        let renderRondaTimer = null;
         let qrGenerado = false;
         let estadoActualStr = "";
         let hayResultadosActual = false;
@@ -1106,15 +1305,18 @@
         }
 
         window.addEventListener('resize', () => {
-            if (!ultimoDataCache || estadoActualStr !== 'jugando' || mostrarTablaActual) return;
             clearTimeout(resizeTimer);
             resizeTimer = setTimeout(() => {
-                ajustarNombresEnPantalla();
+                if (ultimoTickerMostrado) actualizarTickerContinuo(ultimoTickerMostrado);
+                if (ultimoDataCache && estadoActualStr === 'jugando' && !mostrarTablaActual) {
+                    ajustarNombresEnPantalla();
+                }
             }, 90);
         });
 
         if (document.fonts && document.fonts.ready) {
             document.fonts.ready.then(() => {
+                if (ultimoTickerMostrado) actualizarTickerContinuo(ultimoTickerMostrado);
                 if (estadoActualStr === 'jugando' && !mostrarTablaActual) {
                     ajustarNombresEnPantalla();
                 }
@@ -1122,6 +1324,7 @@
         }
 
         function mostrarCortinaEpica(numeroRonda, numeroVuelta, desempateInfo) {
+            clearTimeout(cortinaTimer);
             if (desempateInfo) {
                 elTextoCortina.textContent = numeroRonda === 1
                     ? `⚔️ DESEMPATE ${desempateInfo.puesto}º`
@@ -1131,8 +1334,13 @@
                     ? `¡VUELTA ${numeroVuelta}!`
                     : `RONDA ${numeroRonda}`;
             }
+            elCortina.classList.remove('activo');
+            void elCortina.offsetWidth;
             elCortina.classList.add('activo');
-            setTimeout(() => { elCortina.classList.remove('activo'); }, 1050);
+            cortinaTimer = setTimeout(() => {
+                elCortina.classList.remove('activo');
+                cortinaTimer = null;
+            }, 1050);
         }
 
         function actualizarProgresoHeader(ratio) {
@@ -1149,7 +1357,17 @@
 
             if (!qrGenerado && data.ip_local) {
                 let adminUrl = `http://${data.ip_local}:5050/admin`;
-                const qrSize = window.innerHeight > window.innerWidth ? 290 : 240;
+                const qrSize = window.innerHeight > window.innerWidth ? 230 : 200;
+                if (elQrWifi) {
+                    new QRious({
+                        element: elQrWifi,
+                        value: 'WIFI:T:WPA;S:LAMESITA_ADMIN;P:mesita1234;;',
+                        size: qrSize,
+                        background: '#ffffff',
+                        foreground: '#000000',
+                        padding: 8
+                    });
+                }
                 new QRious({ element: elQrCanvas, value: adminUrl, size: qrSize, background: '#ffffff', foreground: '#000000', padding: 8 });
                 elQrTexto.textContent = adminUrl;
                 qrGenerado = true;
@@ -1163,6 +1381,76 @@
             let rosterHtml = (data.jugadores || []).map(j => `<div class="roster-tag">${escapeHtml(j)}</div>`).join('');
             if (rosterHtml === "") rosterHtml = '<div style="color: #9fb3d9; font-size: 1.5rem; font-weight: 700;">Tocá los nombres en el celular para arrancar...</div>';
             elRosterPreview.innerHTML = rosterHtml;
+        }
+
+        function construirCentroPartidoHtml(p) {
+            const tieneRes1 = (p.res1 !== undefined && p.res1 !== null && p.res1 !== "");
+            const tieneRes2 = (p.res2 !== undefined && p.res2 !== null && p.res2 !== "");
+            const tieneScore = tieneRes1 || tieneRes2;
+            if (!tieneScore) return `<div class="vs">VS</div>`;
+            const s1 = tieneRes1 ? escapeHtml(p.res1) : "-";
+            const s2 = tieneRes2 ? escapeHtml(p.res2) : "-";
+            const c1 = p.ganador === p.jugador1 ? " score-ganador" : "";
+            const c2 = p.ganador === p.jugador2 ? " score-ganador" : "";
+            return `
+                <div class="marcador-vivo">
+                    <span class="score-num${c1}">${s1}</span>
+                    <span class="score-sep">-</span>
+                    <span class="score-num${c2}">${s2}</span>
+                </div>`;
+        }
+
+        function actualizarCardPuntajeEnSitio(card, p) {
+            const tieneRes1 = (p.res1 !== undefined && p.res1 !== null && p.res1 !== "");
+            const tieneRes2 = (p.res2 !== undefined && p.res2 !== null && p.res2 !== "");
+            const tieneScore = tieneRes1 || tieneRes2;
+            const terminado = Boolean(p.ganador);
+            const firmaScore = `${tieneRes1 ? p.res1 : ''}|${tieneRes2 ? p.res2 : ''}|${p.ganador || ''}`;
+            if (card.dataset.scoreSig === firmaScore) return;
+
+            const teniaScore = card.dataset.tieneScore === '1';
+            const teniaTerm = card.classList.contains('mesa-terminada');
+            card.dataset.scoreSig = firmaScore;
+            card.dataset.tieneScore = tieneScore ? '1' : '0';
+
+            if (terminado) card.classList.add('mesa-terminada');
+            else card.classList.remove('mesa-terminada');
+
+            const slotDer = card.querySelector('.mesa-badge-der');
+            if (slotDer) {
+                slotDer.innerHTML = terminado
+                    ? `<div class="terminado-badge">TERMINADO ✓</div>`
+                    : (p.amistoso ? `<div class="amistoso-badge">AMISTOSO</div>` : "");
+            }
+
+            const slotCentro = card.querySelector('.centro-slot');
+            if (slotCentro) slotCentro.innerHTML = construirCentroPartidoHtml(p);
+
+            const boxes = card.querySelectorAll('.jugador-box');
+            const jugadores = [p.jugador1, p.jugador2];
+            for (let k = 0; k < 2; k++) {
+                const box = boxes[k];
+                if (!box) continue;
+                const esGanador = (p.ganador === jugadores[k]);
+                const esPerdedor = terminado && !esGanador;
+                box.classList.toggle('perdedor-box', esPerdedor);
+                const nomEl = box.querySelector('.jugador-nombre');
+                if (nomEl) nomEl.classList.toggle('ganador-nombre', esGanador);
+
+                let tagEl = box.querySelector('.ganador-tag-mini');
+                if (esGanador && !tagEl) {
+                    tagEl = document.createElement('div');
+                    tagEl.className = 'ganador-tag-mini';
+                    tagEl.textContent = '★ GANADOR';
+                    box.insertBefore(tagEl, box.firstChild);
+                } else if (!esGanador && tagEl) {
+                    tagEl.remove();
+                }
+            }
+
+            if (teniaScore !== tieneScore || teniaTerm !== terminado) {
+                requestAnimationFrame(() => ajustarNombresEnCard(card));
+            }
         }
 
         function renderizarJuego(data, animar) {
@@ -1197,72 +1485,70 @@
             const partidos = (data.ronda_actual && data.ronda_actual.partidos) || [];
             const cantMesas = Math.max(1, Math.min(4, partidos.length));
 
-            let htmlPartidos = `<div class="arena-principal" data-mesas="${cantMesas}">`;
-            partidos.forEach(p => {
-                const numMesa = Math.max(1, Math.min(4, p.mesa || 1));
-                const apodo1Txt = apodos[p.jugador1];
-                const apodo2Txt = apodos[p.jugador2];
-                const apodo1 = apodo1Txt ? `<div class="jugador-apodo">${escapeHtml(apodo1Txt)}</div>` : "";
-                const apodo2 = apodo2Txt ? `<div class="jugador-apodo">${escapeHtml(apodo2Txt)}</div>` : "";
+            const firmaEstructura = `${numeroVuelta}|${data.ronda_actual_idx}|${data.en_desempate ? 1 : 0}|` + partidos.map(p =>
+                `${p.mesa}:${p.jugador1}:${p.jugador2}:${apodos[p.jugador1] || ''}:${apodos[p.jugador2] || ''}:${p.amistoso ? 1 : 0}`
+            ).join(',');
 
-                const tieneRes1 = (p.res1 !== undefined && p.res1 !== null && p.res1 !== "");
-                const tieneRes2 = (p.res2 !== undefined && p.res2 !== null && p.res2 !== "");
-                const tieneScore = tieneRes1 || tieneRes2;
-                const terminado = Boolean(p.ganador);
+            const cardsExistentes = elContenedorPrincipal.querySelectorAll('.mesa-card');
+            if (!animar && firmaEstructura === ultimaEstructuraMesas && cardsExistentes.length === partidos.length) {
+                partidos.forEach((p, i) => actualizarCardPuntajeEnSitio(cardsExistentes[i], p));
+            } else {
+                ultimaEstructuraMesas = firmaEstructura;
+                let htmlPartidos = `<div class="arena-principal" data-mesas="${cantMesas}">`;
+                partidos.forEach(p => {
+                    const numMesa = Math.max(1, Math.min(4, p.mesa || 1));
+                    const apodo1Txt = apodos[p.jugador1];
+                    const apodo2Txt = apodos[p.jugador2];
+                    const apodo1 = apodo1Txt ? `<div class="jugador-apodo">${escapeHtml(apodo1Txt)}</div>` : "";
+                    const apodo2 = apodo2Txt ? `<div class="jugador-apodo">${escapeHtml(apodo2Txt)}</div>` : "";
 
-                const size1 = calcularTamanioLetra(p.jugador1, cantMesas, tieneScore);
-                const size2 = calcularTamanioLetra(p.jugador2, cantMesas, tieneScore);
+                    const tieneRes1 = (p.res1 !== undefined && p.res1 !== null && p.res1 !== "");
+                    const tieneRes2 = (p.res2 !== undefined && p.res2 !== null && p.res2 !== "");
+                    const tieneScore = tieneRes1 || tieneRes2;
+                    const terminado = Boolean(p.ganador);
+                    const firmaScore = `${tieneRes1 ? p.res1 : ''}|${tieneRes2 ? p.res2 : ''}|${p.ganador || ''}`;
 
-                const claseCard = `mesa-card mesa-${numMesa}${claseAnim}${terminado ? ' mesa-terminada' : ''}`;
-                const claseJ1 = `jugador-nombre${p.ganador === p.jugador1 ? ' ganador-nombre' : ''}`;
-                const claseJ2 = `jugador-nombre${p.ganador === p.jugador2 ? ' ganador-nombre' : ''}`;
-                const claseBox1 = `jugador-box${terminado && p.ganador !== p.jugador1 ? ' perdedor-box' : ''}`;
-                const claseBox2 = `jugador-box${terminado && p.ganador !== p.jugador2 ? ' perdedor-box' : ''}`;
-                const tagG1 = (p.ganador === p.jugador1) ? `<div class="ganador-tag-mini">★ GANADOR</div>` : "";
-                const tagG2 = (p.ganador === p.jugador2) ? `<div class="ganador-tag-mini">★ GANADOR</div>` : "";
-                const badgeDerecho = terminado
-                    ? `<div class="terminado-badge">TERMINADO ✓</div>`
-                    : (p.amistoso ? `<div class="amistoso-badge">AMISTOSO</div>` : "");
+                    const size1 = calcularTamanioLetra(p.jugador1, cantMesas, tieneScore);
+                    const size2 = calcularTamanioLetra(p.jugador2, cantMesas, tieneScore);
 
-                let centroHtml = `<div class="vs">VS</div>`;
-                if (tieneScore) {
-                    const s1 = tieneRes1 ? escapeHtml(p.res1) : "-";
-                    const s2 = tieneRes2 ? escapeHtml(p.res2) : "-";
-                    const c1 = p.ganador === p.jugador1 ? " score-ganador" : "";
-                    const c2 = p.ganador === p.jugador2 ? " score-ganador" : "";
-                    centroHtml = `
-                        <div class="marcador-vivo">
-                            <span class="score-num${c1}">${s1}</span>
-                            <span class="score-sep">-</span>
-                            <span class="score-num${c2}">${s2}</span>
+                    const claseCard = `mesa-card mesa-${numMesa}${claseAnim}${terminado ? ' mesa-terminada' : ''}`;
+                    const claseJ1 = `jugador-nombre${p.ganador === p.jugador1 ? ' ganador-nombre' : ''}`;
+                    const claseJ2 = `jugador-nombre${p.ganador === p.jugador2 ? ' ganador-nombre' : ''}`;
+                    const claseBox1 = `jugador-box${terminado && p.ganador !== p.jugador1 ? ' perdedor-box' : ''}`;
+                    const claseBox2 = `jugador-box${terminado && p.ganador !== p.jugador2 ? ' perdedor-box' : ''}`;
+                    const tagG1 = (p.ganador === p.jugador1) ? `<div class="ganador-tag-mini">★ GANADOR</div>` : "";
+                    const tagG2 = (p.ganador === p.jugador2) ? `<div class="ganador-tag-mini">★ GANADOR</div>` : "";
+                    const badgeDerecho = terminado
+                        ? `<div class="terminado-badge">TERMINADO ✓</div>`
+                        : (p.amistoso ? `<div class="amistoso-badge">AMISTOSO</div>` : "");
+                    const centroHtml = construirCentroPartidoHtml(p);
+
+                    htmlPartidos += `
+                        <div class="${claseCard}" data-mesa-num="0${p.mesa}" data-score-sig="${escapeHtml(firmaScore)}" data-tiene-score="${tieneScore ? '1' : '0'}">
+                            <div class="mesa-top">
+                                <div class="mesa-badge">MESA ${p.mesa}</div>
+                                <div class="mesa-badge-der">${badgeDerecho}</div>
+                            </div>
+                            <div class="enfrentamiento">
+                                <div class="${claseBox1}">
+                                    ${tagG1}
+                                    <div class="${claseJ1}" style="font-size: ${size1};">${escapeHtml(p.jugador1)}</div>
+                                    ${apodo1}
+                                </div>
+                                <div class="centro-slot">${centroHtml}</div>
+                                <div class="${claseBox2}">
+                                    ${tagG2}
+                                    <div class="${claseJ2}" style="font-size: ${size2};">${escapeHtml(p.jugador2)}</div>
+                                    ${apodo2}
+                                </div>
+                            </div>
                         </div>`;
-                }
+                });
+                htmlPartidos += '</div>';
 
-                htmlPartidos += `
-                    <div class="${claseCard}" data-mesa-num="0${p.mesa}">
-                        <div class="mesa-top">
-                            <div class="mesa-badge">MESA ${p.mesa}</div>
-                            ${badgeDerecho}
-                        </div>
-                        <div class="enfrentamiento">
-                            <div class="${claseBox1}">
-                                ${tagG1}
-                                <div class="${claseJ1}" style="font-size: ${size1};">${escapeHtml(p.jugador1)}</div>
-                                ${apodo1}
-                            </div>
-                            ${centroHtml}
-                            <div class="${claseBox2}">
-                                ${tagG2}
-                                <div class="${claseJ2}" style="font-size: ${size2};">${escapeHtml(p.jugador2)}</div>
-                                ${apodo2}
-                            </div>
-                        </div>
-                    </div>`;
-            });
-            htmlPartidos += '</div>';
-
-            elContenedorPrincipal.innerHTML = htmlPartidos;
-            requestAnimationFrame(() => ajustarNombresEnPantalla());
+                elContenedorPrincipal.innerHTML = htmlPartidos;
+                requestAnimationFrame(() => ajustarNombresEnPantalla());
+            }
 
             // BANCA ACTUAL COMPACTA (se oculta si no descansa nadie para dar más lugar a las mesas)
             const descansan = (data.ronda_actual && data.ronda_actual.descansan) || [];
@@ -1275,7 +1561,7 @@
                 elDescansan.style.display = 'none';
             }
 
-            // PRÓXIMA RONDA COMPACTA Y CLARA
+            // PRÓXIMA RONDA EN GRILLA SIMÉTRICA 2x2
             const proximaRonda = data.fixture ? data.fixture[data.ronda_actual_idx + 1] : null;
             if (proximaRonda && proximaRonda.partidos && proximaRonda.partidos.length > 0) {
                 const proxNum = data.ronda_actual_idx + 2;
@@ -1286,29 +1572,47 @@
 
                 const tarjetasProx = proximaRonda.partidos.map(p => {
                     const mNum = Math.max(1, Math.min(4, p.mesa || 1));
-                    return `<span class="mesa-proxima-tag mesa-${mNum}"><span class="mesa-proxima-num">M${p.mesa}</span>${escapeHtml(p.jugador1)} vs ${escapeHtml(p.jugador2)}</span>`;
+                    const amTag = p.amistoso ? `<span class="mesa-proxima-amist">(AMIST.)</span>` : '';
+                    return `<span class="mesa-proxima-tag mesa-${mNum}"><span class="mesa-proxima-num">M${p.mesa}</span>${escapeHtml(p.jugador1)} vs ${escapeHtml(p.jugador2)}${amTag}</span>`;
                 }).join('');
+                const claseGrid = proximaRonda.partidos.length === 1 ? 'proxima-grid una-col' : 'proxima-grid';
 
-                elProxima.innerHTML = `<span class="proxima-titulo">PRÓXIMA (${proxNum}):</span>${tarjetasProx}${bancaProxHtml}`;
+                elProxima.innerHTML = `
+                    <div class="proxima-head">
+                        <span class="proxima-titulo">PRÓXIMA (${proxNum}):</span>${bancaProxHtml}
+                    </div>
+                    <div class="${claseGrid}">${tarjetasProx}</div>`;
             } else {
-                elProxima.innerHTML = `<span class="proxima-titulo" style="color: var(--accent-gold);">ÚLTIMA RONDA DE LA VUELTA</span>`;
+                elProxima.innerHTML = `<div class="proxima-head"><span class="proxima-titulo" style="color: var(--accent-gold);">ÚLTIMA RONDA DE LA VUELTA</span></div>`;
             }
         }
 
-        function renderizarTablaPosiciones(posiciones) {
+        function renderizarTablaPosiciones(posiciones, apodos) {
+            const mapaApodos = apodos || {};
             let htmlPodio = "";
             (posiciones || []).forEach((pos, idx) => {
                 const corona = idx === 0 ? "👑" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : ""));
                 const color = idx === 0 ? "#00ff66" : (idx === 1 ? "#00f0ff" : (idx === 2 ? "#ffbb00" : "#ffffff"));
                 const fontSize = idx === 0 ? "clamp(2.5rem, 5.4vw, 4.4rem)" : (idx < 3 ? "clamp(2.1rem, 4.4vw, 3.6rem)" : "clamp(1.7rem, 3.4vw, 2.7rem)");
+                const clasePodio = idx === 0 ? ' podio-1' : (idx === 1 ? ' podio-2' : (idx === 2 ? ' podio-3' : ''));
+                const apodoTxt = mapaApodos[pos.jugador];
+                const apodoHtml = (apodoTxt && idx < 3) ? `<span class="podio-apodo">"${escapeHtml(apodoTxt)}"</span>` : "";
                 const extraDes = (pos.stats && (pos.stats.desempate_v > 0 || pos.stats.desempate_s > 0))
                     ? ` <span style="font-size: 0.58em; color: #ffbb00;">· +${pos.stats.desempate_v}V Desemp.</span>`
                     : "";
 
+                const derrotas = (pos.stats && typeof pos.stats.derrotas === 'number') ? pos.stats.derrotas : null;
+                const recordTxt = (derrotas !== null)
+                    ? `${pos.stats.victorias}G - ${derrotas}P`
+                    : `${pos.stats.victorias} V`;
+
                 htmlPodio += `
-                <div class="podio-row${idx === 0 ? ' podio-1' : ''}" style="border-left-color: ${color};">
-                    <span style="color: ${color}; font-size: ${fontSize}; font-weight: 800; text-transform: uppercase;">${idx + 1}. ${corona} ${escapeHtml(pos.jugador)}</span>
-                    <span style="color: #ffffff; font-size: clamp(1.85rem, 3.9vw, 3.1rem); font-weight: 800; white-space: nowrap;">${pos.stats.victorias} V <span style="font-size: 0.65em; color: #9fb3d9;">(${pos.stats.sets_favor} Sets)</span>${extraDes}</span>
+                <div class="podio-row${clasePodio}" style="border-left-color: ${color};">
+                    <div class="podio-jugador-col">
+                        <span style="color: ${color}; font-size: ${fontSize}; font-weight: 800; text-transform: uppercase;">${idx + 1}. ${corona} ${escapeHtml(pos.jugador)}</span>
+                        ${apodoHtml}
+                    </div>
+                    <span style="color: #ffffff; font-size: clamp(1.85rem, 3.9vw, 3.1rem); font-weight: 800; white-space: nowrap;">${recordTxt} <span style="font-size: 0.65em; color: #9fb3d9;">(${pos.stats.sets_favor} Sets)</span>${extraDes}</span>
                 </div>`;
             });
             return htmlPodio;
@@ -1318,6 +1622,7 @@
             elSetup.style.display = 'none';
             elJuego.style.display = 'none';
             elFinalizado.style.display = 'flex';
+            ultimaEstructuraMesas = "";
 
             const numeroVuelta = data.numero_vuelta || 1;
             const numeroRondaHumano = (data.ronda_actual_idx !== undefined ? data.ronda_actual_idx + 1 : 1);
@@ -1343,7 +1648,7 @@
 
             elTituloFinalizado.style.color = '#00f0ff';
             elTituloFinalizado.textContent = '📊 POSICIONES EN VIVO 📊';
-            elPodioContainer.innerHTML = renderizarTablaPosiciones(data.posiciones);
+            elPodioContainer.innerHTML = renderizarTablaPosiciones(data.posiciones, data.apodos);
         }
 
         function renderizarFinalizado(data) {
@@ -1351,6 +1656,7 @@
             elSetup.style.display = 'none';
             elJuego.style.display = 'none';
             elFinalizado.style.display = 'flex';
+            ultimaEstructuraMesas = "";
             actualizarProgresoHeader(1);
 
             const numeroVuelta = data.numero_vuelta || 1;
@@ -1358,7 +1664,7 @@
             if (data.hay_resultados) {
                 elTituloFinalizado.style.color = '#00ff66';
                 elTituloFinalizado.textContent = '🏆 POSICIONES FINALES 🏆';
-                let html = renderizarTablaPosiciones(data.posiciones);
+                let html = renderizarTablaPosiciones(data.posiciones, data.apodos);
                 if (data.empate_podio) {
                     const emp = data.empate_podio;
                     const nombres = (emp.jugadores || []).map(escapeHtml).join(' · ');
@@ -1393,6 +1699,7 @@
             if (ultimaSesion !== null && nuevaSesion !== ultimaSesion) {
                 ultimoTickerMostrado = null;
                 ultimaFirmaCuerpo = "";
+                ultimaEstructuraMesas = "";
                 ultimoAvisoId = null;
                 ultimaClaveRonda = null;
             }
@@ -1401,11 +1708,11 @@
             ultimaVersion = nuevaVersion;
             ultimoDataCache = data;
 
-            // Actualización independiente del zócalo (no redibuja mesas ni footer)
+            // Actualización independiente del zócalo continuo (no redibuja mesas ni footer)
             const tickerNuevo = data.ticker_msg || "¡BIENVENIDOS A LA MESITA!";
             if (tickerNuevo !== ultimoTickerMostrado) {
-                elTicker.textContent = tickerNuevo;
                 ultimoTickerMostrado = tickerNuevo;
+                actualizarTickerContinuo(tickerNuevo);
             }
 
             // Avisos temporales en vivo (deduplicados por ID)
@@ -1437,13 +1744,18 @@
             hayResultadosActual = Boolean(data.hay_resultados);
             mostrarTablaActual = Boolean(data.mostrar_tabla);
 
+            clearTimeout(renderRondaTimer);
+            renderRondaTimer = null;
+
             if (data.estado === 'finalizado') {
                 ultimaClaveRonda = null;
+                ultimaEstructuraMesas = "";
                 renderizarFinalizado(data);
                 estadoActualStr = 'finalizado';
 
             } else if (data.estado === 'setup') {
                 ultimaClaveRonda = null;
+                ultimaEstructuraMesas = "";
                 renderizarSetup(data);
                 estadoActualStr = 'setup';
 
@@ -1460,7 +1772,10 @@
                 } else if (estadoActualStr === 'setup' || estadoActualStr === 'finalizado' || cambioDeRonda) {
                     ultimaClaveRonda = claveRonda;
                     mostrarCortinaEpica(numeroRondaHumano, numeroVuelta, data.en_desempate ? data.desempate_info : null);
-                    setTimeout(() => { renderizarJuego(data, true); }, 280);
+                    renderRondaTimer = setTimeout(() => {
+                        renderRondaTimer = null;
+                        renderizarJuego(ultimoDataCache || data, true);
+                    }, 280);
                 } else {
                     ultimaClaveRonda = claveRonda;
                     renderizarJuego(data, false);
@@ -1479,17 +1794,66 @@
                     ? `/api/estado?v=${ultimaVersion}&s=${encodeURIComponent(ultimaSesion)}`
                     : (ultimaVersion !== null ? `/api/estado?v=${ultimaVersion}` : '/api/estado');
                 const res = await fetch(url, { cache: 'no-store' });
+                fallosConsecutivosTv = 0;
+                if (sinSenalTv) {
+                    sinSenalTv = false;
+                    if (elRelojPill) elRelojPill.classList.remove('sin-senal');
+                    actualizarReloj();
+                }
                 if (res.status === 304) return;
                 if (!res.ok) return;
 
                 const data = await res.json();
                 aplicarEstadoPantalla(data);
             } catch (e) {
+                fallosConsecutivosTv++;
+                if (fallosConsecutivosTv >= 3 && !sinSenalTv) {
+                    sinSenalTv = true;
+                    if (elRelojPill) elRelojPill.classList.add('sin-senal');
+                    actualizarReloj();
+                }
                 console.error("Error", e);
             } finally {
                 fetchEnCurso = false;
             }
         }
+
+        // Atajos de teclado de emergencia desde la notebook (plan B si no hay celular a mano)
+        let accionTecladoEnCurso = false;
+        function ejecutarAccionTeclado(endpoint) {
+            if (accionTecladoEnCurso) return;
+            accionTecladoEnCurso = true;
+            fetch(endpoint, { method: 'POST', cache: 'no-store' })
+                .then(r => r.ok ? r.json() : null)
+                .then(resData => {
+                    if (resData && resData.estado) aplicarEstadoPantalla(resData.estado);
+                    else loop();
+                })
+                .catch(() => loop())
+                .finally(() => {
+                    setTimeout(() => { accionTecladoEnCurso = false; }, 350);
+                });
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.altKey || e.metaKey) return;
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                if (estadoActualStr === 'jugando' || (estadoActualStr === 'finalizado' && !hayResultadosActual)) {
+                    e.preventDefault();
+                    ejecutarAccionTeclado('/api/avanzar');
+                }
+            } else if (e.key === 'ArrowLeft') {
+                if (estadoActualStr === 'jugando' || estadoActualStr === 'finalizado') {
+                    e.preventDefault();
+                    ejecutarAccionTeclado('/api/retroceder');
+                }
+            } else if (e.key === 't' || e.key === 'T') {
+                if (estadoActualStr === 'jugando' && (hayResultadosActual || mostrarTablaActual)) {
+                    e.preventDefault();
+                    ejecutarAccionTeclado('/api/toggle_tabla');
+                }
+            }
+        });
 
         setInterval(loop, 1000);
 
@@ -1506,10 +1870,28 @@
         let inicioOscuro = null;
         let cooldownCamara = false;
         let camaraLista = false;
+        let camaraStream = null;
+        let camaraSolicitando = false;
+        let timerReconexionCamara = null;
         let intervaloCamara = null;
         const TIEMPO_REQUERIDO = 1000;
         const TIEMPO_COOLDOWN = 3000;
         const INTERVALO_MUESTREO_MS = 125; // 8 chequeos por segundo (suficiente y ultra liviano)
+        const INTERVALO_RECONEXION_CAM_MS = 6000;
+
+        function actualizarIndicadorCamara() {
+            if (!elCamStatus || !elCamTexto) return;
+            if (!camaraLista) {
+                elCamStatus.className = 'cam-off';
+                elCamTexto.textContent = '📷 OFF';
+            } else if (sensorDebeEstarActivo()) {
+                elCamStatus.className = 'cam-ok';
+                elCamTexto.textContent = '📷';
+            } else {
+                elCamStatus.className = 'cam-standby';
+                elCamTexto.textContent = '📷';
+            }
+        }
 
         function sensorDebeEstarActivo() {
             return (estadoActualStr === 'jugando' && !mostrarTablaActual)
@@ -1524,8 +1906,37 @@
             }
         }
 
+        function liberarCamaraYProgramarReconexion() {
+            camaraLista = false;
+            if (intervaloCamara) {
+                clearInterval(intervaloCamara);
+                intervaloCamara = null;
+            }
+            resetearHudGesto();
+            if (camaraStream) {
+                try {
+                    camaraStream.getTracks().forEach(t => t.stop());
+                } catch (e) {}
+                camaraStream = null;
+            }
+            video.srcObject = null;
+            actualizarIndicadorCamara();
+            if (!timerReconexionCamara) {
+                timerReconexionCamara = setTimeout(() => {
+                    timerReconexionCamara = null;
+                    iniciarCamara();
+                }, INTERVALO_RECONEXION_CAM_MS);
+            }
+        }
+
         function actualizarEstadoCamara() {
+            actualizarIndicadorCamara();
             if (!camaraLista) return;
+            const tracks = camaraStream ? camaraStream.getVideoTracks() : [];
+            if (tracks.length === 0 || tracks[0].readyState === 'ended') {
+                liberarCamaraYProgramarReconexion();
+                return;
+            }
             if (sensorDebeEstarActivo()) {
                 if (video.paused) video.play().catch(() => {});
                 if (!intervaloCamara) {
@@ -1542,19 +1953,42 @@
             }
         }
 
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        function iniciarCamara() {
+            if (camaraSolicitando || camaraLista) return;
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                actualizarIndicadorCamara();
+                return;
+            }
+            camaraSolicitando = true;
             navigator.mediaDevices.getUserMedia({
                 video: { width: { ideal: 160 }, height: { ideal: 120 }, frameRate: { ideal: 10 } }
             }).then(stream => {
+                camaraSolicitando = false;
+                camaraStream = stream;
                 video.srcObject = stream;
                 camaraLista = true;
+                stream.getVideoTracks().forEach(track => {
+                    track.onended = () => liberarCamaraYProgramarReconexion();
+                });
                 actualizarEstadoCamara();
-            }).catch(err => console.error("Webcam bloqueada o no detectada.", err));
+            }).catch(err => {
+                camaraSolicitando = false;
+                console.error("Webcam bloqueada o no detectada.", err);
+                liberarCamaraYProgramarReconexion();
+            });
         }
+
+        iniciarCamara();
 
         function chequearBrillo() {
             if (!sensorDebeEstarActivo() || cooldownCamara) {
                 resetearHudGesto();
+                return;
+            }
+
+            const tracks = camaraStream ? camaraStream.getVideoTracks() : [];
+            if (tracks.length === 0 || tracks[0].readyState === 'ended') {
+                liberarCamaraYProgramarReconexion();
                 return;
             }
 
