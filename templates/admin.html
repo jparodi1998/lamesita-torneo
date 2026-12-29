@@ -43,45 +43,140 @@
         }
 
         :root {
-            --bg-arena: #050811;
-            --bg-surface: #0a1020;
-            --bg-card: #0e162b;
-            --border-subtle: #1e3257;
+            --bg-arena: #040710;
+            --bg-surface: #070b15;
+            --bg-card: #080e1d;
+            --border-subtle: #182540;
             --accent-cyan: #00f0ff;
             --accent-red: #ff0055;
             --accent-gold: #ffbb00;
             --accent-green: #00ff66;
             --accent-orange: #ff6a00;
         }
-        body { font-family: 'Ubuntu', 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg-arena); color: #fff; padding: 16px; margin: 0; }
-        h1 { font-family: 'Barlow Condensed', system-ui, sans-serif; color: #ffffff; text-align: center; font-size: 2rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; margin: 4px 0 14px 0; }
-        h1 span { color: var(--accent-cyan); }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Ubuntu', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-arena);
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(0, 240, 255, 0.07), transparent 45%),
+                linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+            color: #fff;
+            padding: 0;
+            margin: 0;
+        }
+        .admin-wrap { padding: 14px 14px 28px 14px; max-width: 560px; margin: 0 auto; }
+
+        /* CABECERA FIJA CON LOGO Y ESTADO DE CONEXIÓN EN VIVO */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: linear-gradient(180deg, #0b1326 0%, #060b17 100%);
+            border-bottom: 1.5px solid rgba(0, 240, 255, 0.28);
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .topbar-brand { display: flex; align-items: center; }
+        .topbar-logo { width: 30px; height: 30px; object-fit: contain; margin-right: 9px; }
+        .topbar-title {
+            font-family: 'Barlow Condensed', system-ui, sans-serif;
+            font-size: 1.65rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #ffffff;
+            margin: 0;
+            line-height: 1;
+        }
+        .topbar-title span { color: var(--accent-cyan); }
+        .conn-pill {
+            display: inline-flex;
+            align-items: center;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: rgba(0, 255, 102, 0.12);
+            border: 1px solid rgba(0, 255, 102, 0.45);
+            color: var(--accent-green);
+            text-transform: uppercase;
+        }
+        .conn-pill.offline {
+            background: rgba(255, 0, 85, 0.16);
+            border-color: rgba(255, 0, 85, 0.55);
+            color: #ff4d88;
+        }
+        .conn-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: currentColor;
+            margin-right: 6px;
+        }
+
         h3, h4 { font-family: 'Barlow Condensed', system-ui, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; }
-        h3 { margin-top: 0; font-size: 1.35rem; font-weight: 800; }
-        .card { background: var(--bg-card); padding: 16px; border-radius: 12px; margin-bottom: 16px; border: 1.5px solid var(--border-subtle); }
-        input[type="text"], select { width: 100%; padding: 12px; background: var(--bg-arena); color: #ffffff; border: 1.5px solid #2b4270; border-radius: 8px; box-sizing: border-box; font-family: inherit; font-size: 1rem; margin-bottom: 10px; }
+        h3 { margin-top: 0; font-size: 1.38rem; font-weight: 800; }
+        .card {
+            background: linear-gradient(180deg, #0a1122 0%, #070b15 100%);
+            padding: 15px;
+            border-radius: 14px;
+            margin-bottom: 14px;
+            border: 1.5px solid var(--border-subtle);
+            border-top-color: rgba(255, 255, 255, 0.10);
+        }
+        .ronda-banner {
+            background: linear-gradient(100deg, rgba(255, 0, 85, 0.22) 0%, #091020 68%);
+            border: 1.5px solid rgba(255, 0, 85, 0.48);
+            border-radius: 14px;
+            padding: 11px 15px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .ronda-banner.desempate {
+            background: linear-gradient(100deg, rgba(255, 187, 0, 0.22) 0%, #091020 68%);
+            border-color: rgba(255, 187, 0, 0.55);
+        }
+        .ronda-banner-pill {
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: var(--accent-cyan);
+            background: rgba(0, 240, 255, 0.12);
+            border: 1px solid rgba(0, 240, 255, 0.35);
+            padding: 3px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
+            text-transform: uppercase;
+        }
+        input[type="text"], select { width: 100%; padding: 12px; background: #040710; color: #ffffff; border: 1.5px solid #243860; border-radius: 10px; box-sizing: border-box; font-family: inherit; font-size: 1rem; margin-bottom: 10px; }
         input[type="text"]:focus, select:focus { outline: none; border-color: var(--accent-cyan); }
-        button { width: 100%; padding: 14px; background: var(--accent-cyan); color: #04101f; border: none; border-radius: 8px; font-weight: 900; font-size: 1.05rem; cursor: pointer; text-transform: uppercase; margin-bottom: 10px; }
+        button { width: 100%; padding: 14px; background: linear-gradient(180deg, #00f0ff 0%, #00c4d4 100%); color: #04101f; border: none; border-radius: 10px; font-weight: 900; font-size: 1.02rem; cursor: pointer; text-transform: uppercase; margin-bottom: 10px; }
         button:active { opacity: 0.85; transform: scale(0.98); }
         button:disabled { opacity: 0.4; cursor: not-allowed; }
-        .btn-red { background: var(--accent-red); color: #fff; }
-        .btn-green { background: var(--accent-green); color: #04101f; }
-        .btn-gold { background: var(--accent-gold); color: #04101f; }
-        .btn-secondary { background: #1a2a4a; color: #fff; border: 1.5px solid #2b4270; }
-        .btn-row { display: flex; gap: 10px; margin-top: 12px; }
-        .btn-row button { flex: 1; margin-bottom: 0; font-size: 0.98rem; padding: 14px 10px; }
+        .btn-red { background: linear-gradient(180deg, #ff1a66 0%, #cc0044 100%); color: #fff; }
+        .btn-green { background: linear-gradient(180deg, #00ff66 0%, #00cc52 100%); color: #04101f; }
+        .btn-gold { background: linear-gradient(180deg, #ffd147 0%, #e6a200 100%); color: #04101f; }
+        .btn-secondary { background: #13203a; color: #e2edff; border: 1.5px solid #28406e; }
+        .btn-row { display: flex; margin: 0 -5px 10px -5px; }
+        .btn-row button { flex: 1; margin: 0 5px; font-size: 0.96rem; padding: 13px 10px; }
 
-        .ronda-futura-box { background: var(--bg-arena); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+        .ronda-futura-box { background: #040710; border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
         .ronda-futura-titulo { font-family: 'Barlow Condensed', system-ui, sans-serif; color: var(--accent-cyan); font-size: 1.15rem; font-weight: 800; letter-spacing: 0.06em; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
-        .ronda-futura-partido { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 0.95rem; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .ronda-futura-partido { display: flex; align-items: center; padding: 5px 0; font-size: 0.95rem; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.05); }
         .ronda-futura-partido:last-of-type { border-bottom: none; }
-        .mini-mesa-pill { background: var(--m-color, var(--accent-cyan)); color: #04101f; font-family: 'Barlow Condensed', system-ui, sans-serif; font-weight: 800; font-size: 0.85rem; padding: 1px 7px; border-radius: 4px; letter-spacing: 0.05em; }
+        .mini-mesa-pill { background: var(--m-color, var(--accent-cyan)); color: #04101f; font-family: 'Barlow Condensed', system-ui, sans-serif; font-weight: 800; font-size: 0.85rem; padding: 2px 9px; border-radius: 999px; letter-spacing: 0.05em; margin-right: 8px; }
         .ronda-futura-banca { color: var(--accent-gold); font-size: 0.85rem; font-weight: 700; margin-top: 6px; }
 
-        .lista-jugadores { display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px; }
-        .jugador-item { display: flex; justify-content: space-between; align-items: center; background: var(--bg-arena); padding: 11px 12px; border-radius: 8px; border: 1px solid var(--border-subtle); border-left: 4px solid var(--accent-cyan); gap: 8px; font-weight: 700; }
+        .lista-jugadores { display: flex; flex-direction: column; margin-bottom: 14px; }
+        .jugador-item { display: flex; justify-content: space-between; align-items: center; background: #040710; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-subtle); border-left: 4px solid var(--accent-cyan); font-weight: 700; margin-bottom: 7px; }
         .jugador-apodo-mini { color: var(--accent-gold); font-size: 0.88rem; margin-left: 6px; font-weight: 600; }
-        .btn-quitar { background: var(--accent-red); color: white; width: auto; min-width: 38px; padding: 7px 11px; margin: 0; border-radius: 6px; font-size: 0.85rem; }
+        .btn-quitar { background: linear-gradient(180deg, #ff1a66 0%, #cc0044 100%); color: white; width: auto; min-width: 38px; padding: 7px 11px; margin: 0; border-radius: 8px; font-size: 0.84rem; }
 
         /* Chips de asistencia rápida (márgenes compatibles con Chrome viejo sin flex-gap) */
         .chips-grid { display: flex; flex-wrap: wrap; margin: -4px -4px 10px -4px; }
@@ -89,12 +184,12 @@
             width: auto;
             margin: 4px;
             padding: 10px 15px;
-            border-radius: 22px;
-            font-size: 0.95rem;
+            border-radius: 999px;
+            font-size: 0.94rem;
             font-weight: 800;
-            background: var(--bg-arena);
+            background: #060a14;
             color: #c5d6f5;
-            border: 1.5px solid #2b4270;
+            border: 1.5px solid #243860;
             text-transform: uppercase;
         }
         .chip-btn.activo {
@@ -103,48 +198,184 @@
             border-color: var(--accent-cyan);
         }
 
-        .checkbox-fila { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 0.95rem; color: #d7e4ff; cursor: pointer; }
-        .checkbox-fila input { width: auto; margin: 0; }
+        .checkbox-fila { display: flex; align-items: center; margin-bottom: 12px; font-size: 0.95rem; color: #d7e4ff; cursor: pointer; }
+        .checkbox-fila input { width: auto; margin: 0 8px 0 0; }
 
-        /* Tarjetas de partido con el mismo código de color por mesa que la TV */
-        .mesa-1 { --m-color: #00e5ff; }
-        .mesa-2 { --m-color: #ffd600; }
-        .mesa-3 { --m-color: #00e676; }
-        .mesa-4 { --m-color: #ff6d00; }
-        .partido { background: var(--bg-arena); padding: 12px; border-radius: 10px; margin-bottom: 12px; border: 1.5px solid var(--border-subtle); border-left: 6px solid var(--m-color, var(--accent-cyan)); }
-        .mesa-titulo { display: inline-block; background: var(--m-color, var(--accent-cyan)); color: #04101f; font-size: 0.85rem; font-weight: 900; padding: 3px 10px; border-radius: 5px; letter-spacing: 0.06em; margin-bottom: 10px; }
-        .vs-fila { display: flex; justify-content: space-around; align-items: center; font-size: 1.4rem; font-weight: 900; margin: 8px 0; }
-        .score-select { width: 68px !important; text-align: center; padding: 10px 6px !important; font-size: 1.25rem !important; font-weight: 900; border-radius: 8px; background: var(--bg-card) !important; color: #ffffff !important; border: 1.5px solid #355084 !important; margin-bottom: 0 !important; }
+        /* Tarjetas de partido unificadas con Broadcast Pro + Carbono pOLED de la TV */
+        .mesa-1 { --m-color: #00f0ff; --m-tint: rgba(0, 240, 255, 0.10); }
+        .mesa-2 { --m-color: #ffbb00; --m-tint: rgba(255, 187, 0, 0.09); }
+        .mesa-3 { --m-color: #00ff66; --m-tint: rgba(0, 255, 102, 0.09); }
+        .mesa-4 { --m-color: #ff6a00; --m-tint: rgba(255, 106, 0, 0.10); }
+        .partido {
+            background: linear-gradient(110deg, var(--m-tint, rgba(0, 240, 255, 0.09)) 0%, #080e1d 44%, #050811 100%);
+            padding: 12px;
+            border-radius: 14px;
+            margin-bottom: 12px;
+            border: 1.5px solid #182540;
+            border-top-color: rgba(255, 255, 255, 0.10);
+            border-left: 7px solid var(--m-color, var(--accent-cyan));
+        }
+        .partido.partido-terminado {
+            border-color: var(--accent-green);
+            border-left-color: var(--accent-green);
+        }
+        .partido-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 7px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .mesa-titulo {
+            display: inline-block;
+            background: var(--m-color, var(--accent-cyan));
+            color: #04101f;
+            font-family: 'Barlow Condensed', system-ui, sans-serif;
+            font-size: 0.98rem;
+            font-weight: 900;
+            padding: 2px 12px;
+            border-radius: 999px;
+            letter-spacing: 0.08em;
+        }
+        .partido-terminado .mesa-titulo { background: var(--accent-green); }
+        .partido-feedback {
+            color: var(--accent-green);
+            font-size: 0.82rem;
+            font-weight: 800;
+            opacity: 0;
+            transition: opacity 0.22s;
+        }
+        .jugador-score-fila {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 7px 0;
+        }
+        .jugador-score-fila + .jugador-score-fila {
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .jugador-score-nombre {
+            font-family: 'Barlow Condensed', system-ui, sans-serif;
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            color: #ffffff;
+            text-transform: uppercase;
+            padding-right: 8px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .jugador-score-nombre.win { color: var(--accent-green); }
+        .sets-pills { display: flex; flex-shrink: 0; }
+        .set-btn {
+            width: 42px;
+            height: 40px;
+            margin: 0 0 0 6px;
+            padding: 0;
+            border-radius: 10px;
+            border: 1.5px solid #243860;
+            background: #070d1c;
+            color: #9fb3d9;
+            font-family: 'Barlow Condensed', system-ui, sans-serif;
+            font-size: 1.35rem;
+            font-weight: 800;
+        }
+        .set-btn.sel {
+            background: var(--m-color, var(--accent-cyan));
+            color: #04101f;
+            border-color: var(--m-color, var(--accent-cyan));
+        }
 
-        details.panel-desplegable { background: var(--bg-surface); padding: 14px; border-radius: 12px; margin-bottom: 14px; border: 1.5px solid #2b4270; border-left: 5px solid var(--accent-cyan); }
+        /* DOCK INFERIOR FIJO EN MODO JUEGO */
+        #dock-juego {
+            display: none;
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 60;
+            background: rgba(6, 11, 23, 0.97);
+            border-top: 1.5px solid rgba(0, 240, 255, 0.30);
+            padding: 10px 14px;
+            justify-content: center;
+        }
+        .dock-inner {
+            width: 100%;
+            max-width: 532px;
+            display: flex;
+            margin: 0 -5px;
+        }
+        .dock-inner button {
+            margin: 0 5px;
+            padding: 13px 10px;
+            font-family: 'Barlow Condensed', system-ui, sans-serif;
+            font-size: 1.25rem;
+            letter-spacing: 0.06em;
+        }
+        #btn-retroceder { flex: 0.85; }
+        #btn-avanzar-dock { flex: 1.45; }
+        #seccion-juego { padding-bottom: 78px; }
+
+        details.panel-desplegable {
+            background: #070c18;
+            padding: 13px 14px;
+            border-radius: 13px;
+            margin-bottom: 12px;
+            border: 1.5px solid #182540;
+            border-left: 5px solid var(--accent-cyan);
+        }
         details.panel-desplegable.panel-gold { border-left-color: var(--accent-gold); }
-        details.panel-desplegable summary { color: var(--accent-cyan); font-weight: 900; font-size: 1rem; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+        details.panel-desplegable summary {
+            color: var(--accent-cyan);
+            font-family: 'Barlow Condensed', system-ui, sans-serif;
+            font-weight: 800;
+            font-size: 1.15rem;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
         details.panel-desplegable.panel-gold summary { color: var(--accent-gold); }
         details.panel-desplegable summary::-webkit-details-marker { display: none; }
-        .panel-body { margin-top: 14px; }
+        .summary-right { display: inline-flex; align-items: center; font-family: 'Ubuntu', 'Segoe UI', system-ui, sans-serif; font-size: 0.8rem; color: #9fb3d9; font-weight: 700; }
+        .chev { display: inline-block; margin-left: 7px; font-size: 1rem; transition: transform 0.2s; }
+        details[open] > summary .chev { transform: rotate(180deg); }
+        .panel-body { margin-top: 13px; }
 
-        .habitual-row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; background: var(--bg-arena); padding: 8px; border-radius: 8px; border: 1px solid var(--border-subtle); }
-        .habitual-nombre { min-width: 92px; font-weight: 900; font-size: 0.92rem; color: var(--accent-cyan); overflow: hidden; text-overflow: ellipsis; }
-        .habitual-input { flex: 1; margin: 0 !important; padding: 8px !important; font-size: 0.92rem !important; color: var(--accent-gold) !important; border-color: #2b4270 !important; }
-        .btn-mini { width: auto; margin: 0; padding: 8px 11px; font-size: 0.88rem; }
+        .habitual-row { display: flex; align-items: center; margin-bottom: 8px; background: #040710; padding: 8px; border-radius: 10px; border: 1px solid var(--border-subtle); }
+        .habitual-nombre { min-width: 88px; font-weight: 900; font-size: 0.9rem; color: var(--accent-cyan); overflow: hidden; text-overflow: ellipsis; margin-right: 6px; }
+        .habitual-input { flex: 1; margin: 0 6px 0 0 !important; padding: 8px !important; font-size: 0.92rem !important; color: var(--accent-gold) !important; border-color: #243860 !important; }
+        .btn-mini { width: auto; margin: 0 0 0 4px; padding: 8px 11px; font-size: 0.88rem; }
         .nota-suave { color: #9fb3d9; font-size: 0.88rem; margin: 0 0 10px 0; }
     </style>
 </head>
 <body>
 
-    <h1>🏓 LA MESITA <span>ADMIN</span></h1>
+    <div class="topbar">
+        <div class="topbar-brand">
+            <img src="/static/Logo-LMI.png" class="topbar-logo" alt="LMI" onerror="this.style.display='none';">
+            <h1 class="topbar-title">LA MESITA <span>ADMIN</span></h1>
+        </div>
+        <div id="estado-conexion" class="conn-pill"><span class="conn-dot"></span><span id="texto-conexion">EN LÍNEA</span></div>
+    </div>
+
+    <div class="admin-wrap">
 
     <!-- SECCIÓN CLUB Y APODOS (Editable en cualquier momento) -->
     <details id="panel-club" class="panel-desplegable panel-gold">
         <summary>
             <span>👥 CLUB Y APODOS</span>
-            <span style="font-size: 0.8rem; color: #aaa;">Editar</span>
+            <span class="summary-right">Editar <span class="chev">▾</span></span>
         </summary>
         <div class="panel-body">
             <p class="nota-suave">Editá apodos en vivo o agregá jugadores habituales del club. Se guarda automáticamente.</p>
-            <div style="display: flex; gap: 6px; margin-bottom: 8px;">
-                <input type="text" id="club-nuevo-nombre" placeholder="Nombre..." maxlength="12" style="margin-bottom: 0; flex: 1;">
-                <input type="text" id="club-nuevo-apodo" placeholder="Apodo..." maxlength="24" style="margin-bottom: 0; flex: 1;">
+            <div style="display: flex; margin: 0 -3px 8px -3px;">
+                <input type="text" id="club-nuevo-nombre" placeholder="Nombre..." maxlength="12" style="margin: 0 3px; flex: 1;">
+                <input type="text" id="club-nuevo-apodo" placeholder="Apodo..." maxlength="24" style="margin: 0 3px; flex: 1;">
             </div>
             <button onclick="guardarNuevoHabitual()" class="btn-secondary" style="padding: 10px; font-size: 0.9rem; margin-bottom: 14px;">
                 ➕ GUARDAR EN HABITUALES
@@ -159,55 +390,48 @@
         <p class="nota-suave">Tocá los nombres para sumar o quitar al instante:</p>
         <div id="chips-habituales" class="chips-grid"></div>
 
-        <h4 style="margin: 14px 0 8px 0; border-bottom: 1px solid #333; padding-bottom: 5px;">O AGREGAR JUGADOR NUEVO:</h4>
+        <h4 style="margin: 14px 0 8px 0; border-bottom: 1px solid #182540; padding-bottom: 5px;">O AGREGAR JUGADOR NUEVO:</h4>
         <input type="text" id="input-nuevo" placeholder="Nombre (máx. 12 letras)..." maxlength="12">
         <input type="text" id="input-nuevo-apodo" placeholder="Apodo opcional..." maxlength="24">
         <label class="checkbox-fila">
             <input type="checkbox" id="check-guardar-habitual">
             Guardar también en "Los de siempre"
         </label>
-        <button onclick="agregarManual()" style="padding: 10px; background: #333; color: #fff;">➕ AGREGAR JUGADOR</button>
+        <button onclick="agregarManual()" class="btn-secondary" style="padding: 11px;">➕ AGREGAR JUGADOR</button>
 
-        <h4 style="margin-top: 18px; border-bottom: 1px solid #333; padding-bottom: 5px;">
+        <h4 style="margin-top: 18px; border-bottom: 1px solid #182540; padding-bottom: 5px;">
             ANOTADOS HOY (<span id="contador-anotados">0</span>):
         </h4>
         <div class="lista-jugadores" id="lista-setup"></div>
 
-        <h4 style="margin-top: 18px; border-bottom: 1px solid #333; padding-bottom: 5px;">🏓 MESAS HABILITADAS:</h4>
-        <select id="select-mesas" style="margin-bottom: 14px; background: #222; color: #00f0ff;">
+        <h4 style="margin-top: 18px; border-bottom: 1px solid #182540; padding-bottom: 5px;">🏓 MESAS HABILITADAS:</h4>
+        <select id="select-mesas" style="margin-bottom: 14px; color: #00f0ff;">
             <option value="4" selected>4 Mesas (Por defecto)</option>
             <option value="3">3 Mesas</option>
             <option value="2">2 Mesas</option>
             <option value="1">1 Mesa</option>
         </select>
 
-        <h4 style="margin-top: 10px; border-bottom: 1px solid #333; padding-bottom: 5px;">🏆 FORMATO DE SETS (Si cargan puntos):</h4>
-        <select id="select-sets" style="margin-bottom: 16px; background: #222; color: #ffbb00;">
+        <h4 style="margin-top: 10px; border-bottom: 1px solid #182540; padding-bottom: 5px;">🏆 FORMATO DE SETS (Si cargan puntos):</h4>
+        <select id="select-sets" style="margin-bottom: 16px; color: #ffbb00;">
             <option value="2" selected>Al mejor de 3 (hasta 2 sets)</option>
             <option value="3">Al mejor de 5 (hasta 3 sets)</option>
         </select>
 
-        <button onclick="iniciarTorneo()" style="margin-top: 8px; padding: 18px; font-size: 1.25rem;">🔥 INICIAR JORNADA</button>
+        <button onclick="iniciarTorneo()" class="btn-green" style="margin-top: 8px; padding: 17px; font-size: 1.25rem; font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.06em;">🔥 INICIAR JORNADA</button>
     </div>
 
     <!-- SECCIÓN JUEGO -->
     <div id="seccion-juego" style="display: none;">
 
-        <div class="card">
-            <h3>📡 Zócalo Deportivo</h3>
-            <input type="text" id="input-ticker" placeholder="Escribí una noticia...">
-            <button id="btn-ticker" onclick="actualizarTicker()" style="padding: 10px; font-size: 0.9rem; margin-bottom: 0;">ENVIAR A PANTALLA</button>
+        <div id="ronda-banner-admin" class="ronda-banner">
+            <h3 id="titulo-ronda-activa" style="color: #ffffff; margin: 0; font-size: 1.55rem;">RONDA ACTIVA</h3>
+            <span id="badge-ronda-activos" class="ronda-banner-pill">0 activos</span>
         </div>
 
         <div class="card">
-            <h3 id="titulo-ronda-activa" style="color: #ff0055; margin-bottom: 4px;">RONDA ACTIVA</h3>
-            <p class="nota-suave">Cargar sets es opcional (solo si quieren modo torneo con podio).</p>
+            <p class="nota-suave" style="margin-bottom: 12px;">Tocá los sets para cargar puntaje (opcional; tocá el mismo número para borrar).</p>
             <div id="contenedor-partidos"></div>
-        </div>
-
-        <div class="btn-row">
-            <button id="btn-retroceder" class="btn-secondary" onclick="retrocederRonda()">⏮️ ANTERIOR</button>
-            <button class="btn-red" onclick="avanzarRonda()">⏭️ SIGUIENTE</button>
         </div>
 
         <div class="btn-row">
@@ -216,19 +440,19 @@
         </div>
 
         <!-- DESPLEGABLE DE PRÓXIMAS RONDAS -->
-        <details id="panel-proximas-rondas" class="panel-desplegable" style="margin-top: 14px;">
+        <details id="panel-proximas-rondas" class="panel-desplegable" style="margin-top: 4px;">
             <summary>
                 <span>📅 PRÓXIMAS RONDAS</span>
-                <span id="badge-proximas-cant" style="font-size: 0.85rem; color: #9fb3d9;"></span>
+                <span class="summary-right"><span id="badge-proximas-cant"></span><span class="chev">▾</span></span>
             </summary>
             <div class="panel-body" id="lista-proximas-rondas"></div>
         </details>
 
         <!-- SUMAR / RETIRAR JUGADORES EN VIVO -->
-        <details id="panel-en-vivo" class="panel-desplegable" style="margin-top: 14px;">
+        <details id="panel-en-vivo" class="panel-desplegable panel-gold">
             <summary>
-                <span>➕ SUMAR / RETIRAR JUGADOR EN VIVO</span>
-                <span id="badge-cant-activos" style="font-size: 0.8rem; color: #aaa;"></span>
+                <span>➕/🚪 JUGADORES EN VIVO</span>
+                <span class="summary-right"><span id="badge-cant-activos"></span><span class="chev">▾</span></span>
             </summary>
             <div class="panel-body">
                 <p class="nota-suave">Sumá a alguien que llegó tarde sin reiniciar el torneo ni repetir partidos ya jugados.</p>
@@ -244,14 +468,26 @@
                     ➕ SUMAR A LA JORNADA
                 </button>
 
-                <h4 style="margin: 14px 0 8px 0; border-bottom: 1px solid #333; padding-bottom: 5px; font-size: 0.9rem; color: #aaa;">
+                <h4 style="margin: 14px 0 8px 0; border-bottom: 1px solid #182540; padding-bottom: 5px; font-size: 0.9rem; color: #9fb3d9;">
                     JUGANDO HOY (Si alguien se va temprano):
                 </h4>
                 <div id="lista-activos-vivo" class="lista-jugadores" style="margin-bottom: 0;"></div>
             </div>
         </details>
 
-        <button onclick="volverAlLobby()" style="background: #ff0055; color: white; padding: 14px; border-radius: 8px; font-weight: bold; width: 100%; margin-top: 6px;">
+        <!-- ZÓCALO DEPORTIVO EN DESPLEGABLE -->
+        <details id="panel-ticker" class="panel-desplegable">
+            <summary>
+                <span>📡 ZÓCALO EN PANTALLA</span>
+                <span class="summary-right">Editar <span class="chev">▾</span></span>
+            </summary>
+            <div class="panel-body">
+                <input type="text" id="input-ticker" placeholder="Escribí una noticia...">
+                <button id="btn-ticker" onclick="actualizarTicker()" style="padding: 11px; font-size: 0.92rem; margin-bottom: 0;">ENVIAR A PANTALLA</button>
+            </div>
+        </details>
+
+        <button onclick="volverAlLobby()" class="btn-red" style="padding: 13px; margin-top: 4px;">
             ⏹ VOLVER AL LOBBY (Reiniciar Fixture)
         </button>
 
@@ -259,19 +495,19 @@
 
     <!-- SECCIÓN FINALIZADO / VUELTA COMPLETADA -->
     <div id="seccion-finalizado" class="card" style="display: none; text-align: center;">
-        <h2 id="titulo-fin-admin" style="color: #00ff66; font-size: 1.8rem; margin-top: 8px;">🏆 JORNADA FINALIZADA</h2>
-        <p id="subtitulo-fin-admin" style="color: #888; font-size: 0.9rem;">Tabla de posiciones final:</p>
+        <h2 id="titulo-fin-admin" style="color: #00ff66; font-family: 'Barlow Condensed', sans-serif; font-size: 2rem; letter-spacing: 0.05em; margin-top: 6px;">🏆 JORNADA FINALIZADA</h2>
+        <p id="subtitulo-fin-admin" style="color: #9fb3d9; font-size: 0.92rem;">Tabla de posiciones final:</p>
 
         <div id="tabla-posiciones" style="margin-top: 16px; text-align: left;"></div>
 
-        <div id="caja-desempate-admin" style="display: none; background: rgba(255, 187, 0, 0.12); border: 2px solid #ffbb00; border-radius: 10px; padding: 14px; margin-top: 16px; text-align: center;">
+        <div id="caja-desempate-admin" style="display: none; background: rgba(255, 187, 0, 0.12); border: 2px solid #ffbb00; border-radius: 12px; padding: 14px; margin-top: 16px; text-align: center;">
             <div id="texto-desempate-admin" style="color: #ffbb00; font-weight: 900; font-size: 1rem; margin-bottom: 10px;"></div>
             <button class="btn-gold" onclick="iniciarDesempate()" style="margin-bottom: 0; padding: 15px;">
                 ⚔️ JUGAR DESEMPATE AHORA
             </button>
         </div>
 
-        <button class="btn-green" onclick="iniciarNuevaVuelta()" style="margin-top: 22px; padding: 16px;">
+        <button class="btn-green" onclick="iniciarNuevaVuelta()" style="margin-top: 20px; padding: 16px;">
             🔁 ARMAR OTRA VUELTA (Mismos Jugadores)
         </button>
 
@@ -279,9 +515,19 @@
             ⏮️ VOLVER A LA ÚLTIMA RONDA
         </button>
 
-        <button onclick="volverAlLobby()" style="background: #00f0ff; color: black; padding: 15px; border-radius: 8px; font-weight: bold; width: 100%; margin-top: 4px;">
+        <button onclick="volverAlLobby()" style="padding: 15px; margin-top: 4px;">
             🔄 VOLVER AL LOBBY (Editar Jugadores)
         </button>
+    </div>
+
+    </div> <!-- /.admin-wrap -->
+
+    <!-- DOCK INFERIOR FIJO PARA AVANZAR / RETROCEDER RONDA -->
+    <div id="dock-juego">
+        <div class="dock-inner">
+            <button id="btn-retroceder" class="btn-secondary" onclick="retrocederRonda()">⏮ ANTERIOR</button>
+            <button id="btn-avanzar-dock" onclick="avanzarRonda()">SIGUIENTE RONDA ⏭</button>
+        </div>
     </div>
 
 
@@ -307,6 +553,19 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
+        }
+
+        function setEstadoConexion(conectado) {
+            const pill = document.getElementById('estado-conexion');
+            const txt = document.getElementById('texto-conexion');
+            if (!pill || !txt) return;
+            if (conectado) {
+                pill.classList.remove('offline');
+                txt.textContent = 'EN LÍNEA';
+            } else {
+                pill.classList.add('offline');
+                txt.textContent = 'SIN SEÑAL';
+            }
         }
 
         function actualizarBotonTablaTV() {
@@ -360,6 +619,7 @@
                 document.getElementById('seccion-setup').style.display = 'block';
                 document.getElementById('seccion-juego').style.display = 'none';
                 document.getElementById('seccion-finalizado').style.display = 'none';
+                document.getElementById('dock-juego').style.display = 'none';
                 const firmaSetup = JSON.stringify({
                     hab: estadoActual.habituales,
                     jug: estadoActual.jugadores,
@@ -378,6 +638,7 @@
                 document.getElementById('seccion-setup').style.display = 'none';
                 document.getElementById('seccion-juego').style.display = 'none';
                 document.getElementById('seccion-finalizado').style.display = 'block';
+                document.getElementById('dock-juego').style.display = 'none';
                 clavePartidosRenderizados = "";
                 ultimaFirmaSetup = "";
                 ultimaFirmaProximas = "";
@@ -388,6 +649,7 @@
                 document.getElementById('seccion-setup').style.display = 'none';
                 document.getElementById('seccion-juego').style.display = 'block';
                 document.getElementById('seccion-finalizado').style.display = 'none';
+                document.getElementById('dock-juego').style.display = 'flex';
                 ultimaFirmaSetup = "";
 
                 const totalRondas = (estadoActual.fixture || []).length;
@@ -395,24 +657,35 @@
                 const numVuelta = estadoActual.numero_vuelta || 1;
                 const prefijoVuelta = numVuelta > 1 ? `VUELTA ${numVuelta} · ` : "";
                 const tituloRonda = document.getElementById('titulo-ronda-activa');
+                const bannerRonda = document.getElementById('ronda-banner-admin');
                 if (estadoActual.en_desempate && estadoActual.desempate_info) {
                     const dInfo = estadoActual.desempate_info;
+                    bannerRonda.classList.add('desempate');
                     tituloRonda.style.color = '#ffbb00';
                     tituloRonda.textContent = totalRondas > 1
                         ? `⚔️ DESEMPATE ${dInfo.puesto}º (${dInfo.formato}) · R${numeroRondaVisual}/${totalRondas}`
                         : `⚔️ DESEMPATE ${dInfo.puesto}º PUESTO (${dInfo.formato})`;
                 } else {
-                    tituloRonda.style.color = '#ff0055';
+                    bannerRonda.classList.remove('desempate');
+                    tituloRonda.style.color = '#ffffff';
                     tituloRonda.textContent = totalRondas
                         ? `${prefijoVuelta}RONDA ${numeroRondaVisual} / ${totalRondas}`
                         : `${prefijoVuelta}RONDA ${numeroRondaVisual}`;
                 }
 
                 const enDesempate = Boolean(estadoActual.en_desempate);
+                const cantActivosTxt = `${(estadoActual.jugadores || []).length} activos`;
                 document.getElementById('btn-remezclar').style.display = enDesempate ? 'none' : 'block';
                 document.getElementById('panel-en-vivo').style.display = enDesempate ? 'none' : 'block';
                 document.getElementById('btn-retroceder').disabled = (estadoActual.ronda_actual_idx <= 0);
-                document.getElementById('badge-cant-activos').textContent = `${(estadoActual.jugadores || []).length} activos`;
+                document.getElementById('badge-cant-activos').textContent = cantActivosTxt;
+                document.getElementById('badge-ronda-activos').textContent = cantActivosTxt;
+                const btnAvanzarDock = document.getElementById('btn-avanzar-dock');
+                if (btnAvanzarDock) {
+                    btnAvanzarDock.textContent = (totalRondas > 0 && numeroRondaVisual >= totalRondas)
+                        ? 'FINALIZAR VUELTA 🏁'
+                        : 'SIGUIENTE RONDA ⏭';
+                }
 
                 actualizarBotonTablaTV();
 
@@ -425,7 +698,11 @@
 
                 const partidos = (estadoActual.ronda_actual && estadoActual.ronda_actual.partidos) || [];
                 const maxSets = estadoActual.max_sets || 2;
-                const nuevaClave = `${numVuelta}|${estadoActual.ronda_actual_idx}|${maxSets}|` + partidos.map(p => `${p.mesa}:${p.jugador1}-${p.jugador2}`).join(',');
+                const nuevaClave = `${numVuelta}|${estadoActual.ronda_actual_idx}|${maxSets}|` + partidos.map(p => {
+                    const r1 = (p.res1 !== undefined && p.res1 !== null) ? p.res1 : '';
+                    const r2 = (p.res2 !== undefined && p.res2 !== null) ? p.res2 : '';
+                    return `${p.mesa}:${p.jugador1}-${p.jugador2}:${r1}-${r2}`;
+                }).join(',');
                 if (clavePartidosRenderizados !== nuevaClave) {
                     renderizarPartidosAdmin();
                     clavePartidosRenderizados = nuevaClave;
@@ -463,6 +740,7 @@
                     fetchOpts.body = JSON.stringify(payload);
                 }
                 const res = await fetch(url, fetchOpts);
+                setEstadoConexion(true);
                 const data = await res.json().catch(() => ({}));
                 if (res.ok) {
                     if (data && data.estado) {
@@ -473,6 +751,7 @@
                 }
                 return { ok: res.ok, skipped: false, status: res.status, data };
             } catch (e) {
+                setEstadoConexion(false);
                 console.error("Error en acción admin:", url, e);
                 return { ok: false, skipped: false, status: 0, data: {} };
             } finally {
@@ -498,12 +777,14 @@
                         : `/api/estado?v=${ultimaVersion}`;
                 }
                 const res = await fetch(url, { cache: 'no-store' });
+                setEstadoConexion(true);
                 if (res.status === 304) return;
                 if (!res.ok) return;
 
                 const data = await res.json();
                 aplicarEstado(data, forzar);
             } catch (e) {
+                setEstadoConexion(false);
                 console.error("Error en fetchEstado admin:", e);
             } finally {
                 fetchEnCurso = false;
@@ -938,12 +1219,13 @@
             }
         }
 
-        function generarOpcionesSets(valorActual, maxSets) {
-            let opts = `<option value="" ${valorActual===""?"selected":""}>-</option>`;
+        function generarBotonesSets(mesa, lado, valorActual, maxSets) {
+            let html = '';
             for (let s = 0; s <= maxSets; s++) {
-                opts += `<option value="${s}" ${valorActual===s?"selected":""}>${s}</option>`;
+                const activo = (valorActual === s) ? ' sel' : '';
+                html += `<button type="button" class="set-btn${activo}" onclick="seleccionarSet(${mesa}, ${lado}, ${s})">${s}</button>`;
             }
-            return opts;
+            return html;
         }
 
         function renderizarPartidosAdmin() {
@@ -951,74 +1233,88 @@
             const partidos = (estadoActual && estadoActual.ronda_actual && estadoActual.ronda_actual.partidos) || [];
             const maxSets = (estadoActual && estadoActual.max_sets) || 2;
             partidos.forEach((p) => {
-                let val1 = p.res1 !== undefined && p.res1 !== null ? p.res1 : "";
-                let val2 = p.res2 !== undefined && p.res2 !== null ? p.res2 : "";
+                const val1 = (p.res1 !== undefined && p.res1 !== null && p.res1 !== "") ? parseInt(p.res1, 10) : "";
+                const val2 = (p.res2 !== undefined && p.res2 !== null && p.res2 !== "") ? parseInt(p.res2, 10) : "";
                 const numMesa = Math.max(1, Math.min(4, p.mesa || 1));
+                const g1 = (val1 !== "" && val2 !== "" && val1 > val2);
+                const g2 = (val1 !== "" && val2 !== "" && val2 > val1);
+                const term = g1 || g2;
 
+                const etiquetaAmistoso = p.amistoso ? ' · AMISTOSO' : '';
                 html += `
-                    <div class="partido mesa-${numMesa}" id="tarjeta-mesa-${p.mesa}">
-                        <div class="mesa-titulo">MESA ${p.mesa}</div>
-
-                        <div class="vs-fila" style="margin: 5px 0;">
-                            <div style="text-align: center; flex: 1;">
-                                <div style="font-family: 'Barlow Condensed', system-ui, sans-serif; color: #ffffff; margin-bottom: 6px; font-size: 1.5rem; font-weight: 800; letter-spacing: 0.04em;">${escapeHtml(p.jugador1)}</div>
-                                <select id="res1-${p.mesa}" class="score-select" onchange="guardarResultado(${p.mesa})">
-                                    ${generarOpcionesSets(val1, maxSets)}
-                                </select>
-                            </div>
-
-                            <span style="color: #ff1744; font-size: 1.05rem; font-weight: 900; padding: 0 10px;">VS</span>
-
-                            <div style="text-align: center; flex: 1;">
-                                <div style="font-family: 'Barlow Condensed', system-ui, sans-serif; color: #ffffff; margin-bottom: 6px; font-size: 1.5rem; font-weight: 800; letter-spacing: 0.04em;">${escapeHtml(p.jugador2)}</div>
-                                <select id="res2-${p.mesa}" class="score-select" onchange="guardarResultado(${p.mesa})">
-                                    ${generarOpcionesSets(val2, maxSets)}
-                                </select>
-                            </div>
+                    <div class="partido mesa-${numMesa}${term ? ' partido-terminado' : ''}" id="tarjeta-mesa-${p.mesa}">
+                        <div class="partido-top">
+                            <span class="mesa-titulo">MESA ${p.mesa}${etiquetaAmistoso}${term ? ' · ✓' : ''}</span>
+                            <span id="feedback-${p.mesa}" class="partido-feedback">Guardado ✓</span>
                         </div>
-                        <div id="feedback-${p.mesa}" style="text-align: center; color: #00e676; font-size: 0.85rem; font-weight: 800; margin-top: 6px; opacity: 0; transition: opacity 0.25s;">Guardado ✓</div>
+                        <div class="jugador-score-fila">
+                            <span class="jugador-score-nombre${g1 ? ' win' : ''}">${escapeHtml(p.jugador1)}</span>
+                            <div class="sets-pills">${generarBotonesSets(p.mesa, 1, val1, maxSets)}</div>
+                        </div>
+                        <div class="jugador-score-fila">
+                            <span class="jugador-score-nombre${g2 ? ' win' : ''}">${escapeHtml(p.jugador2)}</span>
+                            <div class="sets-pills">${generarBotonesSets(p.mesa, 2, val2, maxSets)}</div>
+                        </div>
                     </div>`;
             });
             document.getElementById('contenedor-partidos').innerHTML = html || "<span class='nota-suave'>No hay partidos activos en esta ronda.</span>";
         }
 
-        async function guardarResultado(mesa) {
-            let res1 = document.getElementById(`res1-${mesa}`).value;
-            let res2 = document.getElementById(`res2-${mesa}`).value;
+        async function seleccionarSet(mesa, lado, valor) {
+            const partidos = (estadoActual && estadoActual.ronda_actual && estadoActual.ronda_actual.partidos) || [];
+            const partido = partidos.find(p => p.mesa === mesa);
+            if (!partido) return;
 
-            const res = await fetch('/api/guardar_resultado', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({
-                    mesa: mesa,
-                    res1: res1 !== "" ? parseInt(res1, 10) : "",
-                    res2: res2 !== "" ? parseInt(res2, 10) : ""
-                })
-            });
-            if (res.ok) {
-                const data = await res.json().catch(() => null);
-                if (data && data.session_id === ultimaSesion && typeof data.version === 'number') {
-                    if (ultimaVersion === null || data.version > ultimaVersion) {
-                        ultimaVersion = data.version;
+            const actual1 = (partido.res1 !== undefined && partido.res1 !== null && partido.res1 !== "") ? parseInt(partido.res1, 10) : "";
+            const actual2 = (partido.res2 !== undefined && partido.res2 !== null && partido.res2 !== "") ? parseInt(partido.res2, 10) : "";
+
+            // Tocar el mismo número seleccionado lo desmarca (vuelve a vacío)
+            const nuevo1 = (lado === 1) ? (actual1 === valor ? "" : valor) : actual1;
+            const nuevo2 = (lado === 2) ? (actual2 === valor ? "" : valor) : actual2;
+
+            // Actualización optimista inmediata para respuesta instantánea al pulgar
+            partido.res1 = nuevo1;
+            partido.res2 = nuevo2;
+            renderizarPartidosAdmin();
+            clavePartidosRenderizados = "";
+
+            try {
+                const res = await fetch('/api/guardar_resultado', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        mesa: mesa,
+                        res1: nuevo1,
+                        res2: nuevo2
+                    })
+                });
+                setEstadoConexion(true);
+                if (res.ok) {
+                    const data = await res.json().catch(() => null);
+                    if (data && data.session_id === ultimaSesion && typeof data.version === 'number') {
+                        if (ultimaVersion === null || data.version > ultimaVersion) {
+                            ultimaVersion = data.version;
+                        }
+                    }
+                    if (data && estadoActual && typeof data.hay_resultados === 'boolean') {
+                        estadoActual.hay_resultados = data.hay_resultados;
+                        actualizarBotonTablaTV();
                     }
                 }
-                if (data && estadoActual && typeof data.hay_resultados === 'boolean') {
-                    estadoActual.hay_resultados = data.hay_resultados;
-                    actualizarBotonTablaTV();
-                }
+            } catch (e) {
+                setEstadoConexion(false);
+                console.error("Error guardando resultado:", e);
+                return;
             }
 
-            let feedback = document.getElementById(`feedback-${mesa}`);
-            let tarjeta = document.getElementById(`tarjeta-mesa-${mesa}`);
-
-            tarjeta.style.borderColor = "#00ff66";
-            feedback.style.opacity = "1";
-
-            setTimeout(() => {
-                tarjeta.style.borderColor = "";
-                tarjeta.style.borderLeftColor = "";
-                feedback.style.opacity = "0";
-            }, 1500);
+            const feedback = document.getElementById(`feedback-${mesa}`);
+            if (feedback) {
+                feedback.style.opacity = "1";
+                setTimeout(() => {
+                    const fb = document.getElementById(`feedback-${mesa}`);
+                    if (fb) fb.style.opacity = "0";
+                }, 1200);
+            }
         }
 
         document.addEventListener('visibilitychange', () => {

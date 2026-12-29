@@ -638,6 +638,125 @@ def generar_fixture_perfecto(jugadores, max_mesas=4):
     return empaquetar_partidos_en_rondas(jugadores, partidos_totales, max_mesas=max_mesas)
 
 
+def rellenar_mesas_libres_fixture(fixture, jugadores, max_mesas=4, desde_idx=0):
+    """En modo libre, completa mesas vacías en rondas incompletas (desde desde_idx) con partidos
+    amistosos entre los jugadores en banca, evitando repetir rivales seguidos y rotando mesas."""
+    if not fixture or len(jugadores) < 4:
+        return fixture
+
+    objetivo = min(max_mesas, len(jugadores) // 2)
+    if objetivo < 2:
+        return fixture
+
+    cruces_veces = {}
+    mesas_usadas = {j: {} for j in jugadores}
+    descansos = {j: 0 for j in jugadores}
+    racha_descanso = {j: 0 for j in jugadores}
+    cruces_ronda_anterior = set()
+
+    for r_idx, ronda in enumerate(fixture):
+        # Si estamos en una ronda editable y hay mesas libres con >=2 jugadores descansando, rellenamos
+        if r_idx >= desde_idx:
+            ocupados = {
+                j for p in ronda['partidos'] for j in (p['jugador1'], p['jugador2'])
+            }
+            descansan_actual = [j for j in ronda.get('descansan', []) if j in jugadores and j not in ocupados]
+            mesas_ocupadas = {p.get('mesa') for p in ronda['partidos'] if p.get('mesa')}
+
+            while len(ronda['partidos']) < objetivo and len(descansan_actual) >= 2:
+                # Elegimos el mejor par entre quienes iban a descansar
+                mejor_par = None
+                mejor_score = None
+                for i in range(len(descansan_actual)):
+                    for k in range(i + 1, len(descansan_actual)):
+                        j1, j2 = descansan_actual[i], descansan_actual[k]
+                        par_ord = tuple(sorted([j1, j2]))
+                        score = (
+                            1 if par_ord in cruces_ronda_anterior else 0,
+                            cruces_veces.get(par_ord, 0),
+                            -(racha_descanso.get(j1, 0) + racha_descanso.get(j2, 0)),
+                            -(descansos.get(j1, 0) + descansos.get(j2, 0)),
+                            random.random(),
+                        )
+                        if mejor_score is None or score < mejor_score:
+                            mejor_score = score
+                            mejor_par = (j1, j2)
+
+                if not mejor_par:
+                    break
+
+                j1, j2 = mejor_par
+                if random.choice([True, False]):
+                    j1, j2 = j2, j1
+
+                mesas_libres = [m for m in range(1, max_mesas + 1) if m not in mesas_ocupadas]
+                if not mesas_libres:
+                    break
+                random.shuffle(mesas_libres)
+                mejor_mesa = min(
+                    mesas_libres,
+                    key=lambda m: mesas_usadas.get(j1, {}).get(m, 0) + mesas_usadas.get(j2, {}).get(m, 0)
+                )
+
+                ronda['partidos'].append({
+                    "jugador1": j1,
+                    "jugador2": j2,
+                    "mesa": mejor_mesa,
+                    "amistoso": True,
+                })
+                mesas_ocupadas.add(mejor_mesa)
+                descansan_actual = [j for j in descansan_actual if j not in (j1, j2)]
+
+            ronda['partidos'].sort(key=lambda p: p.get('mesa', 0))
+            ronda['descansan'] = descansan_actual
+
+        # Actualizamos historial acumulado con todos los partidos de esta ronda
+        ocupados_ronda = set()
+        cruces_esta_ronda = set()
+        for p in ronda['partidos']:
+            j1, j2 = p['jugador1'], p['jugador2']
+            par_ord = tuple(sorted([j1, j2]))
+            cruces_veces[par_ord] = cruces_veces.get(par_ord, 0) + 1
+            cruces_esta_ronda.add(par_ord)
+            ocupados_ronda.add(j1)
+            ocupados_ronda.add(j2)
+            mesa = p.get('mesa')
+            if mesa:
+                if j1 in mesas_usadas:
+                    mesas_usadas[j1][mesa] = mesas_usadas[j1].get(mesa, 0) + 1
+                if j2 in mesas_usadas:
+                    mesas_usadas[j2][mesa] = mesas_usadas[j2].get(mesa, 0) + 1
+
+        descansaron_set = set(ronda.get('descansan') or [])
+        for j in jugadores:
+            if j in ocupados_ronda:
+                racha_descanso[j] = 0
+            elif j in descansaron_set:
+                descansos[j] = descansos.get(j, 0) + 1
+                racha_descanso[j] = racha_descanso.get(j, 0) + 1
+
+        cruces_ronda_anterior = cruces_esta_ronda
+
+    return fixture
+
+
+def limpiar_amistosos_futuros():
+    """Al activarse modo torneo (se cargan sets), retira partidos amistosos de rondas futuras."""
+    fixture = estado_global.get('fixture') or []
+    idx = estado_global.get('ronda_actual_idx', 0)
+    jugadores = list(estado_global.get('jugadores') or [])
+
+    for r_idx in range(idx + 1, len(fixture)):
+        ronda = fixture[r_idx]
+        oficiales = [p for p in ronda['partidos'] if not p.get('amistoso')]
+        if len(oficiales) != len(ronda['partidos']):
+            ronda['partidos'] = oficiales
+            ocupados = {j for p in oficiales for j in (p['jugador1'], p['jugador2'])}
+            ronda['descansan'] = [j for j in jugadores if j not in ocupados]
+
+    actualizar_rondas_desde_fixture()
+
+
 def reconstruir_desde_indice(indice_inicio):
     """Conserva las rondas anteriores a indice_inicio y re-empaqueta únicamente los cruces
     aún no disputados entre los jugadores activos, garantizando cero repeticiones."""
@@ -656,7 +775,8 @@ def reconstruir_desde_indice(indice_inicio):
         ocupados_ronda = set()
         for p in ronda['partidos']:
             j1, j2 = p['jugador1'], p['jugador2']
-            cruces_realizados.add(tuple(sorted([j1, j2])))
+            if not p.get('amistoso'):
+                cruces_realizados.add(tuple(sorted([j1, j2])))
             ocupados_ronda.add(j1)
             ocupados_ronda.add(j2)
             mesa = p.get('mesa')
@@ -697,6 +817,13 @@ def reconstruir_desde_indice(indice_inicio):
 
     estado_global['fixture'] = rondas_conservadas + nuevas_futuras
     estado_global['hay_resultados'] = hay_resultados_cargados(estado_global['fixture'])
+    if not estado_global['hay_resultados'] and not estado_global.get('en_desempate'):
+        rellenar_mesas_libres_fixture(
+            estado_global['fixture'],
+            jugadores,
+            max_mesas=max_mesas,
+            desde_idx=len(rondas_conservadas),
+        )
     if estado_global['fixture'] and estado_global['ronda_actual_idx'] >= len(estado_global['fixture']):
         estado_global['ronda_actual_idx'] = len(estado_global['fixture']) - 1
     actualizar_rondas_desde_fixture()
@@ -744,6 +871,7 @@ def iniciar_nueva_vuelta_interna(incrementar_vuelta=True):
     _ultimo_desempate_info = None
     max_mesas = estado_global.get('max_mesas', 4)
     estado_global['fixture'] = generar_fixture_perfecto(estado_global['jugadores'], max_mesas=max_mesas)
+    rellenar_mesas_libres_fixture(estado_global['fixture'], estado_global['jugadores'], max_mesas=max_mesas, desde_idx=0)
     estado_global['estado'] = 'jugando'
     estado_global['ronda_actual_idx'] = 0
     estado_global['posiciones'] = []
@@ -1068,6 +1196,12 @@ def remezclar():
                 estado_global['jugadores'],
                 max_mesas=estado_global.get('max_mesas', 4)
             )
+            rellenar_mesas_libres_fixture(
+                estado_global['fixture'],
+                estado_global['jugadores'],
+                max_mesas=estado_global.get('max_mesas', 4),
+                desde_idx=0,
+            )
             actualizar_rondas_desde_fixture()
         elif not ronda_tiene_resultados(ronda_actual):
             # En Ronda 2+ sin sets en la ronda actual: preservamos pasadas y remezclamos desde la actual
@@ -1251,7 +1385,10 @@ def guardar_resultado():
                     estado_global['desempate_info']['jugadores'],
                 )
             else:
+                tenia_resultados = estado_global.get('hay_resultados', False)
                 estado_global['hay_resultados'] = hay_resultados_cargados(estado_global['fixture'])
+                if estado_global['hay_resultados'] and not tenia_resultados:
+                    limpiar_amistosos_futuros()
                 estado_global['posiciones'] = calcular_posiciones(estado_global['fixture'])
             marcar_cambio()
 
@@ -1285,6 +1422,10 @@ def calcular_posiciones(fixture):
                 tabla[j1] = {'victorias': 0, 'sets_favor': 0}
             if j2 not in tabla:
                 tabla[j2] = {'victorias': 0, 'sets_favor': 0}
+
+            # Los partidos amistosos de relleno de mesa libre no alteran el puntaje oficial del torneo
+            if p.get('amistoso'):
+                continue
 
             try:
                 if p.get('res1') not in ["", None]:

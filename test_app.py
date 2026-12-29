@@ -393,14 +393,20 @@ def test_sumar_jugador_en_vivo_sin_repetir_cruces(client):
     }
     assert "E" in prox_jugadores
 
-    # En todo el fixture completo: cero repeticiones y los 10 cruces únicos de 5 jugadores completos
-    todos_cruces = [
+    # En todo el fixture completo: cero repeticiones en partidos oficiales y los 10 cruces únicos completos
+    cruces_oficiales = [
         tuple(sorted([p['jugador1'], p['jugador2']]))
         for ronda in estado_global['fixture']
         for p in ronda['partidos']
+        if not p.get('amistoso')
     ]
-    assert len(todos_cruces) == len(set(todos_cruces)), "Se repitió un cruce tras sumar jugador en vivo"
-    assert len(todos_cruces) == 10, f"Debían quedar 10 cruces totales para 5 jugadores, quedaron {len(todos_cruces)}"
+    assert len(cruces_oficiales) == len(set(cruces_oficiales)), "Se repitió un cruce oficial tras sumar jugador en vivo"
+    assert len(cruces_oficiales) == 10, f"Debían quedar 10 cruces oficiales para 5 jugadores, quedaron {len(cruces_oficiales)}"
+
+    # En modo libre, todas las rondas futuras ocupan las 2 mesas (con 5 jugadores solo descansa 1)
+    for ronda in estado_global['fixture'][2:]:
+        assert len(ronda['partidos']) == 2
+        assert len(ronda['descansan']) == 1
 
 
 # TEST 19: Retirar un jugador en vivo limpia rondas futuras sin romper las pasadas
@@ -418,15 +424,19 @@ def test_retirar_jugador_en_vivo(client):
         assert "E" not in ronda['descansan']
         for p in ronda['partidos']:
             assert "E" not in (p['jugador1'], p['jugador2'])
+        # Con 4 jugadores y 2 mesas en modo libre, nadie queda mirando
+        assert len(ronda['partidos']) == 2
+        assert len(ronda['descansan']) == 0
 
-    # Ningún cruce se repite y los 4 restantes completan sus 6 cruces entre sí
-    cruces = [
+    # Ningún cruce oficial se repite y los 4 restantes completan sus 6 cruces entre sí
+    cruces_oficiales = [
         tuple(sorted([p['jugador1'], p['jugador2']]))
         for ronda in estado_global['fixture']
         for p in ronda['partidos']
+        if not p.get('amistoso')
     ]
-    assert len(cruces) == len(set(cruces))
-    cruces_restantes = {c for c in cruces if 'E' not in c}
+    assert len(cruces_oficiales) == len(set(cruces_oficiales))
+    cruces_restantes = {c for c in cruces_oficiales if 'E' not in c}
     assert len(cruces_restantes) == 6
 
     # No permite bajar de 2 jugadores activos
@@ -838,3 +848,43 @@ def test_http11_keepalive_real():
         server.shutdown()
         server.server_close()
         hilo.join(timeout=2)
+
+
+# TEST 31: Relleno inteligente de mesas libres en modo libre y protección en modo torneo
+def test_relleno_mesas_libres_y_proteccion_torneo(client):
+    # 8 jugadores en 3 mesas = 28 partidos (9 rondas de 3 + 1 ronda final incompleta que en modo libre se rellena)
+    estado_global['jugadores'] = ["J1", "J2", "J3", "J4", "J5", "J6", "J7", "J8"]
+    client.post('/api/iniciar', json={'max_mesas': 3})
+
+    # En modo libre, TODAS las rondas ocupan las 3 mesas (nunca quedan mesas vacías)
+    for ronda in estado_global['fixture']:
+        assert len(ronda['partidos']) == 3
+        assert len(ronda['descansan']) == 2
+
+    # Existen exactamente 28 partidos oficiales únicos + 2 amistosos de relleno en la última ronda
+    oficiales = [p for r in estado_global['fixture'] for p in r['partidos'] if not p.get('amistoso')]
+    amistosos = [p for r in estado_global['fixture'] for p in r['partidos'] if p.get('amistoso')]
+    assert len(oficiales) == 28
+    assert len(amistosos) == 2
+
+    # Si alguien carga un set (se activa modo torneo), los amistosos futuros se limpian automáticamente
+    mesa = estado_global['ronda_actual']['partidos'][0]['mesa']
+    client.post('/api/guardar_resultado', json={'mesa': mesa, 'res1': 2, 'res2': 0})
+    assert estado_global['hay_resultados'] is True
+    amistosos_futuros = [
+        p for r in estado_global['fixture'][1:] for p in r['partidos'] if p.get('amistoso')
+    ]
+    assert len(amistosos_futuros) == 0
+
+    # Y calcular_posiciones ignora cualquier partido marcado como amistoso
+    fixture_mixto = [{
+        "numero": 1,
+        "partidos": [
+            {"mesa": 1, "jugador1": "A", "jugador2": "B", "res1": 2, "res2": 0, "ganador": "A"},
+            {"mesa": 2, "jugador1": "C", "jugador2": "D", "res1": 2, "res2": 0, "ganador": "C", "amistoso": True},
+        ],
+        "descansan": [],
+    }]
+    pos = {x['jugador']: x['stats'] for x in calcular_posiciones(fixture_mixto)}
+    assert pos['A']['victorias'] == 1 and pos['A']['sets_favor'] == 2
+    assert pos['C']['victorias'] == 0 and pos['C']['sets_favor'] == 0
