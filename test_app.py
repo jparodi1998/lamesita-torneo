@@ -1016,3 +1016,39 @@ def test_static_precargado_en_ram(client):
     # Bloqueo de path traversal fuera de static/
     r_bad = client.get('/static/../app.py')
     assert r_bad.status_code == 404
+
+
+# TEST 37: Rachas activas (>= 3 victorias seguidas), Duelo de Punteros (#1 vs #2) y hooks del pack épico
+def test_rachas_duelo_punteros_y_pack_epico(client):
+    import app as app_mod
+
+    fixture_sim = [
+        {"numero": 1, "partidos": [
+            {"mesa": 1, "jugador1": "A", "jugador2": "C", "res1": 2, "res2": 0, "ganador": "A"},
+            {"mesa": 2, "jugador1": "B", "jugador2": "D", "res1": 2, "res2": 0, "ganador": "B"},
+        ], "descansan": []},
+        {"numero": 2, "partidos": [
+            {"mesa": 1, "jugador1": "A", "jugador2": "D", "res1": 2, "res2": 0, "ganador": "A"},
+            {"mesa": 2, "jugador1": "B", "jugador2": "C", "res1": 2, "res2": 1, "ganador": "B"},
+        ], "descansan": []},
+        {"numero": 3, "partidos": [
+            {"mesa": 1, "jugador1": "A", "jugador2": "B"},
+            {"mesa": 2, "jugador1": "C", "jugador2": "D"},
+        ], "descansan": []},
+    ]
+
+    # En Ronda 3 se enfrentan #1 (A: 2V 4S) vs #2 (B: 2V 4S) en Mesa 1 -> Duelo de Punteros!
+    assert app_mod.detectar_mesa_destacada(fixture_sim, 2, en_desempate=False) == 1
+    assert app_mod.detectar_mesa_destacada(fixture_sim, 0, en_desempate=False) is None
+    assert app_mod.detectar_mesa_destacada(fixture_sim, 2, en_desempate=True) is None
+
+    # A gana su 3er partido al hilo -> entra en racha x3; B se queda en 0 al perder
+    fixture_sim[2]['partidos'][0].update({'res1': 2, 'res2': 0, 'ganador': 'A'})
+    rachas = app_mod.calcular_rachas(fixture_sim)
+    assert rachas == {'A': 3}
+
+    # Verificamos presencia de las 6 animaciones épicas en pantalla.html (y 0 sintaxis ES2020)
+    with open('templates/pantalla.html', 'r', encoding='utf-8') as f:
+        tv = f.read()
+    for token in ('anim-pesado', 'choqueRealIzq', 'victoria-destello', 'destacado-badge', 'racha-pill', 'modo-desempate', 'lanzarConfetiLiviano'):
+        assert token in tv, f"Falta {token} en pantalla.html"

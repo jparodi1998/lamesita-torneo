@@ -426,6 +426,8 @@ def crear_estado_inicial(habituales=None):
         "desempate_info": None,
         "empate_podio": None,
         "aviso": None,
+        "rachas": {},
+        "mesa_destacada": None,
         "fixture": [],
         "ronda_actual_idx": 0,
         "ronda_actual": None,
@@ -926,6 +928,61 @@ def reconstruir_rondas_futuras():
     reconstruir_desde_indice(idx + 1)
 
 
+def calcular_rachas(fixture, hasta_idx=None):
+    """Calcula rachas activas de victorias oficiales consecutivas (>= 3) por jugador."""
+    rachas = {}
+    rondas = fixture if hasta_idx is None else (fixture or [])[:hasta_idx + 1]
+    for ronda in rondas:
+        for p in ronda.get('partidos', []):
+            if p.get('amistoso'):
+                continue
+            ganador = p.get('ganador')
+            if not ganador:
+                continue
+            j1, j2 = p.get('jugador1'), p.get('jugador2')
+            perdedor = j2 if ganador == j1 else j1
+            rachas[ganador] = rachas.get(ganador, 0) + 1
+            rachas[perdedor] = 0
+    return {j: r for j, r in rachas.items() if r >= 3}
+
+
+def detectar_mesa_destacada(fixture, ronda_idx, en_desempate=False):
+    """Detecta si en la ronda actual se enfrentan el 1º y el 2º de la tabla acumulada previa."""
+    if en_desempate or not fixture or ronda_idx <= 0 or ronda_idx >= len(fixture):
+        return None
+    rondas_previas = fixture[:ronda_idx]
+    if not hay_resultados_cargados(rondas_previas):
+        return None
+    pos_prev = calcular_posiciones(rondas_previas)
+    if len(pos_prev) < 2:
+        return None
+    top1, top2 = pos_prev[0], pos_prev[1]
+    if top1['stats']['victorias'] <= 0 or top2['stats']['victorias'] <= 0:
+        return None
+    par_punteros = {top1['jugador'], top2['jugador']}
+    for p in fixture[ronda_idx].get('partidos', []):
+        if p.get('amistoso'):
+            continue
+        if {p.get('jugador1'), p.get('jugador2')} == par_punteros:
+            return p.get('mesa')
+    return None
+
+
+def actualizar_extras_epicos():
+    fixture = estado_global.get('fixture') or []
+    idx = estado_global.get('ronda_actual_idx', 0)
+    en_des = bool(estado_global.get('en_desempate'))
+    if estado_global.get('estado') == 'finalizado':
+        estado_global['rachas'] = {} if en_des else calcular_rachas(fixture)
+        estado_global['mesa_destacada'] = None
+    elif estado_global.get('estado') == 'jugando':
+        estado_global['rachas'] = {} if en_des else calcular_rachas(fixture, hasta_idx=idx)
+        estado_global['mesa_destacada'] = detectar_mesa_destacada(fixture, idx, en_desempate=en_des)
+    else:
+        estado_global['rachas'] = {}
+        estado_global['mesa_destacada'] = None
+
+
 def actualizar_rondas_desde_fixture():
     idx = estado_global['ronda_actual_idx']
     fixture = estado_global['fixture']
@@ -939,6 +996,7 @@ def actualizar_rondas_desde_fixture():
         estado_global['ronda_actual'] = None
         estado_global['numero_ronda'] = 0
         estado_global['proxima_ronda'] = None
+    actualizar_extras_epicos()
 
 
 def iniciar_nueva_vuelta_interna(incrementar_vuelta=True):
@@ -1244,6 +1302,8 @@ def volver_lobby():
         estado_global['desempate_info'] = None
         estado_global['empate_podio'] = None
         estado_global['aviso'] = None
+        estado_global['rachas'] = {}
+        estado_global['mesa_destacada'] = None
         estado_global['ip_local'] = get_ip()
         marcar_cambio()
         return _respuesta_ok_con_estado()
@@ -1417,6 +1477,7 @@ def avanzar():
                     estado_global['empate_podio'] = detectar_empate_podio(
                         estado_global['posiciones'], estado_global['hay_resultados']
                     )
+                actualizar_extras_epicos()
             marcar_cambio()
         elif estado_global['estado'] == 'finalizado' and not estado_global.get('hay_resultados'):
             # Modo libre (sin puntos): tapar la cámara o avanzar arranca automáticamente una nueva vuelta
@@ -1500,6 +1561,7 @@ def guardar_resultado():
                 if estado_global['hay_resultados'] and not tenia_resultados:
                     limpiar_amistosos_futuros()
                 estado_global['posiciones'] = calcular_posiciones(estado_global['fixture'])
+            actualizar_extras_epicos()
             marcar_cambio()
 
         return _respuesta_json_comprimible({

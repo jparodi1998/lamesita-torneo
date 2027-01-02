@@ -384,9 +384,6 @@
             justify-content: space-between;
             min-height: 0;
             contain: layout style paint;
-            opacity: 0;
-            transform: translateY(18px);
-            animation: cardSlideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
         /* Número gigante fantasma 01..04 en el fondo (estático, 0% CPU) */
         .mesa-card::after {
@@ -403,23 +400,191 @@
             z-index: 0;
             letter-spacing: -0.04em;
         }
-        .mesa-card:nth-child(1) { animation-delay: 0.04s; }
-        .mesa-card:nth-child(2) { animation-delay: 0.11s; }
-        .mesa-card:nth-child(3) { animation-delay: 0.18s; }
-        .mesa-card:nth-child(4) { animation-delay: 0.25s; }
         .mesa-card.sin-animacion {
             opacity: 1;
             transform: none;
             animation: none;
         }
-        @keyframes cardSlideIn {
-            to { opacity: 1; transform: translateY(0); }
+
+        /* CHOQUE PESADO DE JUGADORES (100% transform + opacity, 0% CPU al terminar) */
+        .anim-pesado .mesa-card {
+            opacity: 0;
+            animation: cardImpactoShake 0.68s ease-out forwards;
+            animation-delay: var(--d, 0.04s);
         }
+        @keyframes cardImpactoShake {
+            0%   { opacity: 0; transform: translate3d(0, 0, 0); }
+            24%  { opacity: 1; transform: translate3d(0, 0, 0); }
+            44%  { opacity: 1; transform: translate3d(0, 0, 0); }
+            50%  { opacity: 1; transform: translate3d(-4px, 2px, 0) scale(1.012); }
+            57%  { opacity: 1; transform: translate3d(4px, -2px, 0) scale(1.006); }
+            65%  { opacity: 1; transform: translate3d(-2px, 1px, 0); }
+            74%  { opacity: 1; transform: translate3d(1px, 0, 0); }
+            100% { opacity: 1; transform: translate3d(0, 0, 0); }
+        }
+        .anim-pesado .j-izq {
+            opacity: 0;
+            will-change: transform, opacity;
+            animation: choqueRealIzq 0.66s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation-delay: calc(var(--d, 0.04s) + 0.03s);
+        }
+        @keyframes choqueRealIzq {
+            0%   { opacity: 0; transform: translate3d(-34%, 0, 0) scaleX(1.04); }
+            18%  { opacity: 1; transform: translate3d(-18%, 0, 0) scaleX(1.06); }
+            44%  { opacity: 1; transform: translate3d(32%, 0, 0) scaleX(0.90) scaleY(1.08); }
+            54%  { opacity: 1; transform: translate3d(26%, 0, 0) scaleX(0.94); }
+            78%  { opacity: 1; transform: translate3d(-6%, 0, 0) scaleX(1.02); }
+            100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+        }
+        .anim-pesado .j-der {
+            opacity: 0;
+            will-change: transform, opacity;
+            animation: choqueRealDer 0.66s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation-delay: calc(var(--d, 0.04s) + 0.03s);
+        }
+        @keyframes choqueRealDer {
+            0%   { opacity: 0; transform: translate3d(34%, 0, 0) scaleX(1.04); }
+            18%  { opacity: 1; transform: translate3d(18%, 0, 0) scaleX(1.06); }
+            44%  { opacity: 1; transform: translate3d(-32%, 0, 0) scaleX(0.90) scaleY(1.08); }
+            54%  { opacity: 1; transform: translate3d(-26%, 0, 0) scaleX(0.94); }
+            78%  { opacity: 1; transform: translate3d(6%, 0, 0) scaleX(1.02); }
+            100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+        }
+        .anim-pesado .centro-slot {
+            opacity: 0;
+            transform: scale(0.1);
+            will-change: transform, opacity;
+            animation: vsExplosion 0.46s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            animation-delay: calc(var(--d, 0.04s) + 0.30s);
+        }
+        @keyframes vsExplosion {
+            0%   { opacity: 0; transform: scale(0.1); }
+            35%  { opacity: 1; transform: scale(1.36); }
+            68%  { opacity: 1; transform: scale(0.92); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .choque-chispa {
+            position: absolute;
+            top: 6%;
+            bottom: 6%;
+            left: 50%;
+            width: 6px;
+            margin-left: -3px;
+            background: linear-gradient(180deg, transparent, var(--mesa-color), #ffffff, var(--mesa-color), transparent);
+            opacity: 0;
+            transform: scaleY(0.05);
+            pointer-events: none;
+            z-index: 2;
+        }
+        .anim-pesado .choque-chispa {
+            animation: chispaImpacto 0.42s ease-out forwards;
+            animation-delay: calc(var(--d, 0.04s) + 0.30s);
+        }
+        @keyframes chispaImpacto {
+            0%   { opacity: 0; transform: scaleY(0.05) scaleX(1.8); }
+            25%  { opacity: 1; transform: scaleY(1) scaleX(1.4); }
+            100% { opacity: 0; transform: scaleY(1.2) scaleX(0.5); }
+        }
+        .choque-onda {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 90px;
+            height: 90px;
+            margin-left: -45px;
+            margin-top: -45px;
+            border-radius: 50%;
+            border: 4px solid var(--mesa-color);
+            opacity: 0;
+            transform: scale(0.2);
+            pointer-events: none;
+            z-index: 2;
+            will-change: transform, opacity;
+        }
+        .anim-pesado .choque-onda {
+            animation: ondaExpansiva 0.46s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            animation-delay: calc(var(--d, 0.04s) + 0.30s);
+        }
+        @keyframes ondaExpansiva {
+            0%   { opacity: 0.95; transform: scale(0.25); }
+            100% { opacity: 0; transform: scale(2.9); }
+        }
+
+        /* DESTELLO DE VICTORIA AL CERRAR UNA MESA (0.55s 1-shot) */
+        .victoria-destello {
+            position: absolute;
+            top: -10%;
+            bottom: -10%;
+            left: 0;
+            width: 42%;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 102, 0.34), rgba(255, 213, 79, 0.45), transparent);
+            opacity: 0;
+            transform: translate3d(-140%, 0, 0) skewX(-22deg);
+            pointer-events: none;
+            z-index: 4;
+            will-change: transform, opacity;
+        }
+        .mesa-card.destello-on .victoria-destello {
+            animation: barridoVictoria 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes barridoVictoria {
+            0%   { opacity: 0.95; transform: translate3d(-140%, 0, 0) skewX(-22deg); }
+            100% { opacity: 0; transform: translate3d(320%, 0, 0) skewX(-22deg); }
+        }
+
+        /* DUELO DE PUNTEROS (#1 vs #2) */
+        .mesa-card.mesa-destacada {
+            background: linear-gradient(108deg, rgba(255, 187, 0, 0.19) 0%, #110d05 38%, #050811 100%);
+            border-color: rgba(255, 187, 0, 0.85);
+            border-left-color: var(--accent-gold);
+        }
+        .destacado-badge {
+            background: linear-gradient(180deg, #ffd84d 0%, #e6a200 100%);
+            color: #04101f;
+            font-weight: 900;
+            padding: clamp(4px, 0.5vh, 7px) clamp(18px, 2.6vw, 32px);
+            font-size: clamp(1.1rem, 2.2vw, 1.85rem);
+            letter-spacing: 0.09em;
+            clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
+            text-transform: uppercase;
+        }
+
+        /* RACHA EN VIVO (🔥 x3+) */
+        .racha-pill {
+            display: inline-flex;
+            align-items: center;
+            background: linear-gradient(180deg, #ff7b00 0%, #cc3300 100%);
+            color: #ffffff;
+            font-size: clamp(0.95rem, 1.85vw, 1.45rem);
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            padding: 2px 10px;
+            border-radius: 999px;
+            margin-left: 8px;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+        .jugador-sub-fila {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: nowrap;
+            max-width: 100%;
+            margin-top: clamp(4px, 0.55vh, 9px);
+        }
+        .jugador-sub-fila .jugador-apodo { margin-top: 0; }
 
         .mesa-card.mesa-terminada {
             background: linear-gradient(108deg, rgba(0, 255, 102, 0.18) 0%, #071e15 44%, #05140e 100%);
             border-color: var(--accent-green);
             border-left-color: var(--accent-green);
+        }
+        .ganador-tag-mini.ganador-pop {
+            animation: ganadorElastico 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        @keyframes ganadorElastico {
+            0%   { opacity: 0; transform: scale(1.45); }
+            100% { opacity: 1; transform: scale(1); }
         }
 
         .mesa-top {
@@ -777,6 +942,47 @@
             background: linear-gradient(100deg, rgba(255, 187, 0, 0.13) 0%, #070d1a 55%);
             border-color: rgba(255, 187, 0, 0.5);
         }
+        .podio-cascada {
+            opacity: 0;
+            transform: translate3d(0, 24px, 0) scale(0.96);
+            animation: podioEntrada 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation-delay: var(--pd, 0s);
+        }
+        .podio-row.podio-1.podio-cascada {
+            animation-name: podioCampeonEntrada;
+            animation-duration: 0.56s;
+        }
+        @keyframes podioEntrada {
+            to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+        }
+        @keyframes podioCampeonEntrada {
+            0%   { opacity: 0; transform: translate3d(0, 28px, 0) scale(0.86); }
+            65%  { opacity: 1; transform: translate3d(0, -4px, 0) scale(1.04); }
+            100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+        }
+
+        /* CONFETI LIVIANO DE PODIO (24 piezas, 2.8s y se auto-elimina del DOM) */
+        .confeti-capa {
+            position: fixed;
+            inset: 0;
+            z-index: 9500;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .confeti-p {
+            position: absolute;
+            top: -24px;
+            width: 12px;
+            height: 22px;
+            border-radius: 3px;
+            will-change: transform, opacity;
+            animation: confetiCaida var(--cd, 2.6s) cubic-bezier(0.2, 0.6, 0.4, 1) var(--cdel, 0s) forwards;
+        }
+        @keyframes confetiCaida {
+            0%   { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
+            85%  { opacity: 1; }
+            100% { opacity: 0; transform: translate3d(var(--cx, 20px), 108vh, 0) rotate(var(--cr, 540deg)); }
+        }
         .podio-jugador-col {
             display: flex;
             flex-direction: column;
@@ -906,6 +1112,19 @@
         }
         .estadio-linea.cyan { background: linear-gradient(90deg, transparent, #00f0ff 20%, #00f0ff 80%, transparent); }
         .estadio-linea.red  { background: linear-gradient(90deg, transparent, #ff0055 20%, #ff0055 80%, transparent); }
+        #flash-cortina.modo-desempate {
+            background: radial-gradient(circle at 50% 50%, #2b1d04 0%, #060503 72%);
+        }
+        #flash-cortina.modo-desempate .estadio-linea {
+            background: linear-gradient(90deg, transparent, #ffbb00 20%, #fff3b0 50%, #ffbb00 80%, transparent);
+            height: 7px;
+        }
+        #flash-cortina.modo-desempate .cortina-sub { color: #ffd54f; }
+        #flash-cortina.modo-desempate .cartel-epico {
+            background: linear-gradient(180deg, #ffd84d 0%, #d98200 100%);
+            color: #050811;
+        }
+        #flash-cortina.modo-desempate .cortina-hint { color: #ffffff; }
         #flash-cortina.activo .estadio-linea { transform: scaleX(1); }
 
         .estadio-contenido {
@@ -1058,9 +1277,9 @@
         <div class="estadio-linea cyan"></div>
         <div class="estadio-contenido">
             <img src="/static/Logo-LMI.png" class="cortina-logo" alt="LMI" onerror="this.style.display='none';">
-            <div class="cortina-sub">LA MESITA ARENA</div>
+            <div class="cortina-sub" id="cortina-sub">LA MESITA ARENA</div>
             <div class="cartel-epico" id="texto-cortina">RONDA 1</div>
-            <div class="cortina-hint">¡A LAS MESAS!</div>
+            <div class="cortina-hint" id="cortina-hint">¡A LAS MESAS!</div>
         </div>
         <div class="estadio-linea red"></div>
     </div>
@@ -1184,11 +1403,13 @@
                 if (boxW <= 0 || enfH <= 0) return;
 
                 const maxW = Math.max(70, Math.floor(boxW * 0.95));
+                const subFila = box.querySelector('.jugador-sub-fila');
                 const apodo = box.querySelector('.jugador-apodo');
                 ajustarApodoEnBox(apodo, maxW, enfH);
 
                 const tagG = box.querySelector('.ganador-tag-mini');
-                const extraH = (apodo ? (apodo.offsetHeight + 10) : 0) + (tagG ? (tagG.offsetHeight + 4) : 0);
+                const extraH = (subFila ? (subFila.offsetHeight + 10) : (apodo ? (apodo.offsetHeight + 10) : 0))
+                    + (tagG ? (tagG.offsetHeight + 4) : 0);
                 const maxH = Math.max(30, Math.min(220, Math.floor((enfH - extraH) * 0.90)));
 
                 // Arrancamos al máximo alto de la tarjeta para que nombres cortos llenen el máximo espacio
@@ -1228,7 +1449,9 @@
         const elJuego = document.getElementById('pantalla-juego');
         const elFinalizado = document.getElementById('pantalla-finalizado');
         const elCortina = document.getElementById('flash-cortina');
+        const elCortinaSub = document.getElementById('cortina-sub');
         const elTextoCortina = document.getElementById('texto-cortina');
+        const elCortinaHint = document.getElementById('cortina-hint');
         const elContenedorPrincipal = document.getElementById('contenedor-principal');
         const elDescansan = document.getElementById('descansan-info');
         const elProxima = document.getElementById('proxima-info');
@@ -1286,6 +1509,7 @@
         let avisoTimer = null;
         let cortinaTimer = null;
         let renderRondaTimer = null;
+        let confetiYaLanzadoPara = null;
         let qrGenerado = false;
         let estadoActualStr = "";
         let hayResultadosActual = false;
@@ -1323,16 +1547,47 @@
             });
         }
 
+        function lanzarConfetiLiviano() {
+            const vieja = document.getElementById('confeti-capa');
+            if (vieja) vieja.remove();
+            const capa = document.createElement('div');
+            capa.id = 'confeti-capa';
+            capa.className = 'confeti-capa';
+            const colores = ['#00f0ff', '#ffbb00', '#00ff66', '#ff0055', '#ffffff'];
+            let html = '';
+            for (let i = 0; i < 24; i++) {
+                const left = (3 + ((i * 39) % 94)).toFixed(1);
+                const dx = ((i % 2 === 0 ? 1 : -1) * (18 + (i * 11) % 55)).toFixed(0);
+                const rot = (360 + (i * 73) % 540).toFixed(0);
+                const dur = (2.15 + (i % 5) * 0.16).toFixed(2);
+                const del = ((i % 7) * 0.08).toFixed(2);
+                const col = colores[i % colores.length];
+                html += `<div class="confeti-p" style="left:${left}%;background:${col};--cx:${dx}px;--cr:${rot}deg;--cd:${dur}s;--cdel:${del}s;"></div>`;
+            }
+            capa.innerHTML = html;
+            document.body.appendChild(capa);
+            setTimeout(() => {
+                if (capa.parentNode) capa.remove();
+            }, 3300);
+        }
+
         function mostrarCortinaEpica(numeroRonda, numeroVuelta, desempateInfo) {
             clearTimeout(cortinaTimer);
             if (desempateInfo) {
+                elCortina.classList.add('modo-desempate');
+                if (elCortinaSub) elCortinaSub.textContent = `⚔️ MUERTE SÚBITA · ${desempateInfo.puesto}º PUESTO`;
                 elTextoCortina.textContent = numeroRonda === 1
-                    ? `⚔️ DESEMPATE ${desempateInfo.puesto}º`
-                    : `⚔️ DESEMPATE · R${numeroRonda}`;
+                    ? `${(desempateInfo.formato || 'DESEMPATE').toUpperCase()}`
+                    : `DESEMPATE · R${numeroRonda}`;
+                const duelosTxt = (desempateInfo.jugadores || []).join('  VS  ');
+                if (elCortinaHint) elCortinaHint.textContent = duelosTxt || '¡TODO O NADA!';
             } else {
+                elCortina.classList.remove('modo-desempate');
+                if (elCortinaSub) elCortinaSub.textContent = 'LA MESITA ARENA';
                 elTextoCortina.textContent = (numeroVuelta > 1 && numeroRonda === 1)
                     ? `¡VUELTA ${numeroVuelta}!`
                     : `RONDA ${numeroRonda}`;
+                if (elCortinaHint) elCortinaHint.textContent = '¡A LAS MESAS!';
             }
             elCortina.classList.remove('activo');
             void elCortina.offsetWidth;
@@ -1340,7 +1595,7 @@
             cortinaTimer = setTimeout(() => {
                 elCortina.classList.remove('activo');
                 cortinaTimer = null;
-            }, 1050);
+            }, 1020);
         }
 
         function actualizarProgresoHeader(ratio) {
@@ -1400,12 +1655,20 @@
                 </div>`;
         }
 
-        function actualizarCardPuntajeEnSitio(card, p) {
+        function construirSubJugadorHtml(apodoTxt, rachaNum) {
+            if (!apodoTxt && (!rachaNum || rachaNum < 3)) return "";
+            const ap = apodoTxt ? `<div class="jugador-apodo">${escapeHtml(apodoTxt)}</div>` : "";
+            const rc = (rachaNum && rachaNum >= 3) ? `<span class="racha-pill">🔥 x${rachaNum}</span>` : "";
+            return `<div class="jugador-sub-fila">${ap}${rc}</div>`;
+        }
+
+        function actualizarCardPuntajeEnSitio(card, p, mesaDestacada) {
             const tieneRes1 = (p.res1 !== undefined && p.res1 !== null && p.res1 !== "");
             const tieneRes2 = (p.res2 !== undefined && p.res2 !== null && p.res2 !== "");
             const tieneScore = tieneRes1 || tieneRes2;
             const terminado = Boolean(p.ganador);
-            const firmaScore = `${tieneRes1 ? p.res1 : ''}|${tieneRes2 ? p.res2 : ''}|${p.ganador || ''}`;
+            const esDestacada = (!terminado && mesaDestacada === p.mesa);
+            const firmaScore = `${tieneRes1 ? p.res1 : ''}|${tieneRes2 ? p.res2 : ''}|${p.ganador || ''}|${esDestacada ? 1 : 0}`;
             if (card.dataset.scoreSig === firmaScore) return;
 
             const teniaScore = card.dataset.tieneScore === '1';
@@ -1413,14 +1676,23 @@
             card.dataset.scoreSig = firmaScore;
             card.dataset.tieneScore = tieneScore ? '1' : '0';
 
-            if (terminado) card.classList.add('mesa-terminada');
-            else card.classList.remove('mesa-terminada');
+            card.classList.toggle('mesa-terminada', terminado);
+            card.classList.toggle('mesa-destacada', esDestacada);
+
+            // 💥 Destello de victoria 1-shot justo cuando se define el partido
+            if (!teniaTerm && terminado) {
+                card.classList.remove('destello-on');
+                void card.offsetWidth;
+                card.classList.add('destello-on');
+            }
 
             const slotDer = card.querySelector('.mesa-badge-der');
             if (slotDer) {
                 slotDer.innerHTML = terminado
                     ? `<div class="terminado-badge">TERMINADO ✓</div>`
-                    : (p.amistoso ? `<div class="amistoso-badge">AMISTOSO</div>` : "");
+                    : (esDestacada
+                        ? `<div class="destacado-badge">⭐ DUELO DE PUNTEROS</div>`
+                        : (p.amistoso ? `<div class="amistoso-badge">AMISTOSO</div>` : ""));
             }
 
             const slotCentro = card.querySelector('.centro-slot');
@@ -1440,7 +1712,7 @@
                 let tagEl = box.querySelector('.ganador-tag-mini');
                 if (esGanador && !tagEl) {
                     tagEl = document.createElement('div');
-                    tagEl.className = 'ganador-tag-mini';
+                    tagEl.className = 'ganador-tag-mini ganador-pop';
                     tagEl.textContent = '★ GANADOR';
                     box.insertBefore(tagEl, box.firstChild);
                 } else if (!esGanador && tagEl) {
@@ -1481,65 +1753,73 @@
             }
 
             const apodos = data.apodos || {};
-            const claseAnim = animar ? "" : " sin-animacion";
+            const rachas = data.rachas || {};
+            const mesaDestacada = data.mesa_destacada || null;
             const partidos = (data.ronda_actual && data.ronda_actual.partidos) || [];
             const cantMesas = Math.max(1, Math.min(4, partidos.length));
 
             const firmaEstructura = `${numeroVuelta}|${data.ronda_actual_idx}|${data.en_desempate ? 1 : 0}|` + partidos.map(p =>
-                `${p.mesa}:${p.jugador1}:${p.jugador2}:${apodos[p.jugador1] || ''}:${apodos[p.jugador2] || ''}:${p.amistoso ? 1 : 0}`
+                `${p.mesa}:${p.jugador1}:${p.jugador2}:${apodos[p.jugador1] || ''}:${apodos[p.jugador2] || ''}:${rachas[p.jugador1] || 0}:${rachas[p.jugador2] || 0}:${p.amistoso ? 1 : 0}`
             ).join(',');
 
             const cardsExistentes = elContenedorPrincipal.querySelectorAll('.mesa-card');
             if (!animar && firmaEstructura === ultimaEstructuraMesas && cardsExistentes.length === partidos.length) {
-                partidos.forEach((p, i) => actualizarCardPuntajeEnSitio(cardsExistentes[i], p));
+                partidos.forEach((p, i) => actualizarCardPuntajeEnSitio(cardsExistentes[i], p, mesaDestacada));
             } else {
                 ultimaEstructuraMesas = firmaEstructura;
-                let htmlPartidos = `<div class="arena-principal" data-mesas="${cantMesas}">`;
-                partidos.forEach(p => {
+                const claseArena = animar ? 'arena-principal anim-pesado' : 'arena-principal';
+                const claseCardAnim = animar ? '' : ' sin-animacion';
+                let htmlPartidos = `<div class="${claseArena}" data-mesas="${cantMesas}">`;
+                partidos.forEach((p, idxCard) => {
                     const numMesa = Math.max(1, Math.min(4, p.mesa || 1));
-                    const apodo1Txt = apodos[p.jugador1];
-                    const apodo2Txt = apodos[p.jugador2];
-                    const apodo1 = apodo1Txt ? `<div class="jugador-apodo">${escapeHtml(apodo1Txt)}</div>` : "";
-                    const apodo2 = apodo2Txt ? `<div class="jugador-apodo">${escapeHtml(apodo2Txt)}</div>` : "";
+                    const sub1 = construirSubJugadorHtml(apodos[p.jugador1], rachas[p.jugador1]);
+                    const sub2 = construirSubJugadorHtml(apodos[p.jugador2], rachas[p.jugador2]);
 
                     const tieneRes1 = (p.res1 !== undefined && p.res1 !== null && p.res1 !== "");
                     const tieneRes2 = (p.res2 !== undefined && p.res2 !== null && p.res2 !== "");
                     const tieneScore = tieneRes1 || tieneRes2;
                     const terminado = Boolean(p.ganador);
-                    const firmaScore = `${tieneRes1 ? p.res1 : ''}|${tieneRes2 ? p.res2 : ''}|${p.ganador || ''}`;
+                    const esDestacada = (!terminado && mesaDestacada === p.mesa);
+                    const firmaScore = `${tieneRes1 ? p.res1 : ''}|${tieneRes2 ? p.res2 : ''}|${p.ganador || ''}|${esDestacada ? 1 : 0}`;
 
                     const size1 = calcularTamanioLetra(p.jugador1, cantMesas, tieneScore);
                     const size2 = calcularTamanioLetra(p.jugador2, cantMesas, tieneScore);
+                    const delayCard = (0.04 + idxCard * 0.11).toFixed(2) + 's';
 
-                    const claseCard = `mesa-card mesa-${numMesa}${claseAnim}${terminado ? ' mesa-terminada' : ''}`;
+                    const claseCard = `mesa-card mesa-${numMesa}${claseCardAnim}${terminado ? ' mesa-terminada' : ''}${esDestacada ? ' mesa-destacada' : ''}`;
                     const claseJ1 = `jugador-nombre${p.ganador === p.jugador1 ? ' ganador-nombre' : ''}`;
                     const claseJ2 = `jugador-nombre${p.ganador === p.jugador2 ? ' ganador-nombre' : ''}`;
-                    const claseBox1 = `jugador-box${terminado && p.ganador !== p.jugador1 ? ' perdedor-box' : ''}`;
-                    const claseBox2 = `jugador-box${terminado && p.ganador !== p.jugador2 ? ' perdedor-box' : ''}`;
+                    const claseBox1 = `jugador-box j-izq${terminado && p.ganador !== p.jugador1 ? ' perdedor-box' : ''}`;
+                    const claseBox2 = `jugador-box j-der${terminado && p.ganador !== p.jugador2 ? ' perdedor-box' : ''}`;
                     const tagG1 = (p.ganador === p.jugador1) ? `<div class="ganador-tag-mini">★ GANADOR</div>` : "";
                     const tagG2 = (p.ganador === p.jugador2) ? `<div class="ganador-tag-mini">★ GANADOR</div>` : "";
                     const badgeDerecho = terminado
                         ? `<div class="terminado-badge">TERMINADO ✓</div>`
-                        : (p.amistoso ? `<div class="amistoso-badge">AMISTOSO</div>` : "");
+                        : (esDestacada
+                            ? `<div class="destacado-badge">⭐ DUELO DE PUNTEROS</div>`
+                            : (p.amistoso ? `<div class="amistoso-badge">AMISTOSO</div>` : ""));
                     const centroHtml = construirCentroPartidoHtml(p);
 
                     htmlPartidos += `
-                        <div class="${claseCard}" data-mesa-num="0${p.mesa}" data-score-sig="${escapeHtml(firmaScore)}" data-tiene-score="${tieneScore ? '1' : '0'}">
+                        <div class="${claseCard}" data-mesa-num="0${p.mesa}" data-score-sig="${escapeHtml(firmaScore)}" data-tiene-score="${tieneScore ? '1' : '0'}" style="--d:${delayCard};">
+                            <div class="victoria-destello"></div>
                             <div class="mesa-top">
                                 <div class="mesa-badge">MESA ${p.mesa}</div>
                                 <div class="mesa-badge-der">${badgeDerecho}</div>
                             </div>
                             <div class="enfrentamiento">
+                                <div class="choque-chispa"></div>
+                                <div class="choque-onda"></div>
                                 <div class="${claseBox1}">
                                     ${tagG1}
                                     <div class="${claseJ1}" style="font-size: ${size1};">${escapeHtml(p.jugador1)}</div>
-                                    ${apodo1}
+                                    ${sub1}
                                 </div>
                                 <div class="centro-slot">${centroHtml}</div>
                                 <div class="${claseBox2}">
                                     ${tagG2}
                                     <div class="${claseJ2}" style="font-size: ${size2};">${escapeHtml(p.jugador2)}</div>
-                                    ${apodo2}
+                                    ${sub2}
                                 </div>
                             </div>
                         </div>`;
@@ -1587,16 +1867,29 @@
             }
         }
 
-        function renderizarTablaPosiciones(posiciones, apodos) {
+        function renderizarTablaPosiciones(posiciones, apodos, rachas, enCascada) {
             const mapaApodos = apodos || {};
+            const mapaRachas = rachas || {};
+            const total = (posiciones || []).length;
             let htmlPodio = "";
             (posiciones || []).forEach((pos, idx) => {
                 const corona = idx === 0 ? "👑" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : ""));
                 const color = idx === 0 ? "#00ff66" : (idx === 1 ? "#00f0ff" : (idx === 2 ? "#ffbb00" : "#ffffff"));
                 const fontSize = idx === 0 ? "clamp(2.5rem, 5.4vw, 4.4rem)" : (idx < 3 ? "clamp(2.1rem, 4.4vw, 3.6rem)" : "clamp(1.7rem, 3.4vw, 2.7rem)");
                 const clasePodio = idx === 0 ? ' podio-1' : (idx === 1 ? ' podio-2' : (idx === 2 ? ' podio-3' : ''));
+                const claseCascada = enCascada ? ' podio-cascada' : '';
+                // En ceremonia de podio: entran primero el resto, luego 3º -> 2º -> 1º Campeón con suspenso!
+                let delaySec = 0;
+                if (enCascada) {
+                    if (idx === 0) delaySec = 0.68;
+                    else if (idx === 1) delaySec = 0.36;
+                    else if (idx === 2) delaySec = 0.14;
+                    else delaySec = Math.min(0.10, 0.04 * (total - idx));
+                }
                 const apodoTxt = mapaApodos[pos.jugador];
                 const apodoHtml = (apodoTxt && idx < 3) ? `<span class="podio-apodo">"${escapeHtml(apodoTxt)}"</span>` : "";
+                const rachaNum = mapaRachas[pos.jugador] || 0;
+                const rachaHtml = rachaNum >= 3 ? `<span class="racha-pill">🔥 x${rachaNum}</span>` : "";
                 const extraDes = (pos.stats && (pos.stats.desempate_v > 0 || pos.stats.desempate_s > 0))
                     ? ` <span style="font-size: 0.58em; color: #ffbb00;">· +${pos.stats.desempate_v}V Desemp.</span>`
                     : "";
@@ -1607,9 +1900,9 @@
                     : `${pos.stats.victorias} V`;
 
                 htmlPodio += `
-                <div class="podio-row${clasePodio}" style="border-left-color: ${color};">
+                <div class="podio-row${clasePodio}${claseCascada}" style="border-left-color: ${color};${enCascada ? ` --pd:${delaySec.toFixed(2)}s;` : ''}">
                     <div class="podio-jugador-col">
-                        <span style="color: ${color}; font-size: ${fontSize}; font-weight: 800; text-transform: uppercase;">${idx + 1}. ${corona} ${escapeHtml(pos.jugador)}</span>
+                        <span style="color: ${color}; font-size: ${fontSize}; font-weight: 800; text-transform: uppercase;">${idx + 1}. ${corona} ${escapeHtml(pos.jugador)}${rachaHtml}</span>
                         ${apodoHtml}
                     </div>
                     <span style="color: #ffffff; font-size: clamp(1.85rem, 3.9vw, 3.1rem); font-weight: 800; white-space: nowrap;">${recordTxt} <span style="font-size: 0.65em; color: #9fb3d9;">(${pos.stats.sets_favor} Sets)</span>${extraDes}</span>
@@ -1648,7 +1941,7 @@
 
             elTituloFinalizado.style.color = '#00f0ff';
             elTituloFinalizado.textContent = '📊 POSICIONES EN VIVO 📊';
-            elPodioContainer.innerHTML = renderizarTablaPosiciones(data.posiciones, data.apodos);
+            elPodioContainer.innerHTML = renderizarTablaPosiciones(data.posiciones, data.apodos, data.rachas, false);
         }
 
         function renderizarFinalizado(data) {
@@ -1662,16 +1955,25 @@
             const numeroVuelta = data.numero_vuelta || 1;
 
             if (data.hay_resultados) {
+                const claveConfeti = `${data.session_id || ''}-${numeroVuelta}-${(data.posiciones && data.posiciones[0] && data.posiciones[0].jugador) || ''}-${data.empate_podio ? 1 : 0}`;
+                const esEntradaNueva = (confetiYaLanzadoPara !== claveConfeti);
                 elTituloFinalizado.style.color = '#00ff66';
                 elTituloFinalizado.textContent = '🏆 POSICIONES FINALES 🏆';
-                let html = renderizarTablaPosiciones(data.posiciones, data.apodos);
+                let html = renderizarTablaPosiciones(data.posiciones, data.apodos, data.rachas, esEntradaNueva);
                 if (data.empate_podio) {
                     const emp = data.empate_podio;
                     const nombres = (emp.jugadores || []).map(escapeHtml).join(' · ');
                     html += `<div class="empate-alerta-tv">⚔️ EMPATE EN EL ${emp.puesto}º PUESTO (${escapeHtml(emp.formato)}): ${nombres}</div>`;
                 }
                 elPodioContainer.innerHTML = html;
+                if (esEntradaNueva && !data.empate_podio) {
+                    confetiYaLanzadoPara = claveConfeti;
+                    setTimeout(lanzarConfetiLiviano, 650);
+                } else if (esEntradaNueva) {
+                    confetiYaLanzadoPara = claveConfeti;
+                }
             } else {
+                confetiYaLanzadoPara = null;
                 elTituloFinalizado.style.color = '#00f0ff';
                 elTituloFinalizado.textContent = numeroVuelta > 1
                     ? `🎉 ¡VUELTA ${numeroVuelta} COMPLETADA! 🎉`
@@ -1736,6 +2038,8 @@
                 desempate_info: data.desempate_info,
                 empate_podio: data.empate_podio,
                 posiciones: data.posiciones,
+                rachas: data.rachas,
+                mesa_destacada: data.mesa_destacada,
                 total_rondas: (data.fixture || []).length
             });
             if (firmaCuerpo === ultimaFirmaCuerpo) return;
@@ -1771,11 +2075,13 @@
                     renderizarTablaParcial(data);
                 } else if (estadoActualStr === 'setup' || estadoActualStr === 'finalizado' || cambioDeRonda) {
                     ultimaClaveRonda = claveRonda;
+                    confetiYaLanzadoPara = null;
                     mostrarCortinaEpica(numeroRondaHumano, numeroVuelta, data.en_desempate ? data.desempate_info : null);
+                    // Disparamos el Choque Pesado justo cuando la cortina empieza a abrirse (820ms) para ver el impacto completo
                     renderRondaTimer = setTimeout(() => {
                         renderRondaTimer = null;
                         renderizarJuego(ultimoDataCache || data, true);
-                    }, 280);
+                    }, 820);
                 } else {
                     ultimaClaveRonda = claveRonda;
                     renderizarJuego(data, false);
