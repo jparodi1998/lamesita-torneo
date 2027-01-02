@@ -9,15 +9,17 @@
 #   1. Actualiza el repo si hay internet (git pull --ff-only).
 #   2. Verifica Python, dependencias (Flask/Werkzeug) y corre los tests (pytest).
 #   3. NO toca el hotspot (se deja intacto tal como funciona).
-#   4. Desactiva protector de pantalla (xscreensaver), compositor (picom) e
-#      inactividad de LXQt.
+#   4. Desactiva protector de pantalla (xscreensaver), compositor (picom),
+#      servicios de usuario innecesarios e inactividad de LXQt.
 #   5. Configura Firefox kiosk: caché 100% en RAM (512 MB), sin disco, sin
 #      árbol de accesibilidad/telemetría y sin "Restaurar sesión".
 #   6. Actualiza ~/arranque_mesita.sh (espera inteligente con curl, watchdog de
 #      app.py, systemd-inhibit contra suspensión y limpieza de xscreensaver).
 #   7. (Con sudo) Desactiva USB autosuspend para webcams/dongle Wi-Fi, fija
-#      CPU governor en performance (2.13 GHz), vm.swappiness=1 y bloquea sleep.
-#   8. Regenera diagnostico_club.txt sanitizado (sin contraseñas ni secretos).
+#      CPU governor en performance (2.13 GHz), vm.swappiness=1, deshabilita
+#      servicios de arranque lento offline y bloquea targets de sleep.
+#   8. Regenera diagnostico_club.txt sanitizado (boot, temperaturas, GPU,
+#      disco, top CPU/RAM, webcam y errores de arranque).
 # ==============================================================================
 
 set -u
@@ -181,6 +183,28 @@ done
 pkill -x picom >/dev/null 2>&1 || true
 pkill -x compton >/dev/null 2>&1 || true
 
+# 3e. Deshabilitar servicios de usuario innecesarios en kiosco offline (sin tocar audio PipeWire)
+USER_UNITS_LIMPIADOS=0
+if command -v systemctl >/dev/null 2>&1; then
+    for uunit in \
+        snap.firmware-updater.firmware-notifier.timer \
+        spice-vdagent.service \
+        obex.service \
+        mpris-proxy.service \
+        speech-dispatcher.socket \
+        launchpadlib-cache-clean.timer; do
+        if systemctl --user is-enabled "$uunit" >/dev/null 2>&1; then
+            systemctl --user disable --now "$uunit" >/dev/null 2>&1 || true
+            USER_UNITS_LIMPIADOS=$((USER_UNITS_LIMPIADOS + 1))
+        fi
+    done
+    if [ "$USER_UNITS_LIMPIADOS" -gt 0 ]; then
+        ok "Se deshabilitaron $USER_UNITS_LIMPIADOS servicio(s) innecesarios de usuario."
+    else
+        ok "Servicios de usuario innecesarios ya estaban deshabilitados."
+    fi
+fi
+
 # 3c. Ajustar lxqt-powermanagement.conf (sin inactividad, respetando pantalla completa)
 LXQT_PM_CONF="$HOME/.config/lxqt/lxqt-powermanagement.conf"
 if [ -f "$LXQT_PM_CONF" ]; then
@@ -322,6 +346,28 @@ pkill -x xscreensaver >/dev/null 2>&1 || true
 pkill -x xscreensaver-systemd >/dev/null 2>&1 || true
 pkill -x picom >/dev/null 2>&1 || true
 pkill -x compton >/dev/null 2>&1 || true
+
+# 3e. Deshabilitar servicios de usuario innecesarios en kiosco offline (sin tocar audio PipeWire)
+USER_UNITS_LIMPIADOS=0
+if command -v systemctl >/dev/null 2>&1; then
+    for uunit in \
+        snap.firmware-updater.firmware-notifier.timer \
+        spice-vdagent.service \
+        obex.service \
+        mpris-proxy.service \
+        speech-dispatcher.socket \
+        launchpadlib-cache-clean.timer; do
+        if systemctl --user is-enabled "$uunit" >/dev/null 2>&1; then
+            systemctl --user disable --now "$uunit" >/dev/null 2>&1 || true
+            USER_UNITS_LIMPIADOS=$((USER_UNITS_LIMPIADOS + 1))
+        fi
+    done
+    if [ "$USER_UNITS_LIMPIADOS" -gt 0 ]; then
+        ok "Se deshabilitaron $USER_UNITS_LIMPIADOS servicio(s) innecesarios de usuario."
+    else
+        ok "Servicios de usuario innecesarios ya estaban deshabilitados."
+    fi
+fi
 xset s off >/dev/null 2>&1 || true
 xset -dpms >/dev/null 2>&1 || true
 xset s noblank >/dev/null 2>&1 || true
@@ -395,8 +441,15 @@ ACTION=="add|bind", SUBSYSTEM=="usb", ENV{ID_USB_INTERFACES}=="*:0e01*:*", ATTR{
 ACTION=="add|bind", SUBSYSTEM=="usb", ATTR{idVendor}=="2357", ATTR{idProduct}=="0109", ATTR{power/control}="on", ATTR{power/autosuspend}="-1"'
 
 SYSCTL_RAM_FILE="/etc/sysctl.d/99-lamesita-ram.conf"
-SYSCTL_RAM_CONTENT='# La Mesita Arena: priorizar la RAM física (8 GB) y evitar swap en disco
-vm.swappiness=1'
+SYSCTL_RAM_CONTENT='# La Mesita Arena: priorizar la RAM física (8 GB) y reducir accesos al HDD mecánico
+vm.swappiness=1
+vm.vfs_cache_pressure=50'
+
+JOURNALD_RAM_FILE="/etc/systemd/journald.conf.d/99-lamesita-volatile.conf"
+JOURNALD_RAM_CONTENT='# La Mesita Arena: logs del sistema en RAM (máx. 64M) para evitar escrituras al HDD
+[Journal]
+Storage=volatile
+RuntimeMaxUse=64M'
 
 CPU_PERF_SERVICE="/etc/systemd/system/lamesita-cpu-performance.service"
 CPU_PERF_CONTENT='[Unit]
@@ -420,22 +473,31 @@ fi
 if [ ! -f "$SYSCTL_RAM_FILE" ] || [ "$(cat "$SYSCTL_RAM_FILE" 2>/dev/null)" != "$SYSCTL_RAM_CONTENT" ]; then
     NECESITA_SUDO=1
 fi
+if [ ! -f "$JOURNALD_RAM_FILE" ] || [ "$(cat "$JOURNALD_RAM_FILE" 2>/dev/null)" != "$JOURNALD_RAM_CONTENT" ]; then
+    NECESITA_SUDO=1
+fi
 if [ ! -f "$CPU_PERF_SERVICE" ] || [ "$(cat "$CPU_PERF_SERVICE" 2>/dev/null)" != "$CPU_PERF_CONTENT" ]; then
     NECESITA_SUDO=1
 fi
 if [ "$(systemctl is-enabled suspend.target 2>/dev/null || true)" != "masked" ]; then
     NECESITA_SUDO=1
 fi
+for boot_slow in NetworkManager-wait-online.service cloud-init-network.service; do
+    if [ "$(systemctl is-enabled "$boot_slow" 2>/dev/null || true)" = "enabled" ]; then
+        NECESITA_SUDO=1
+    fi
+done
 
 if [ "$NECESITA_SUDO" -eq 0 ]; then
-    ok "Regla udev USB, vm.swappiness=1, CPU performance y bloqueo de sleep ya estaban aplicados."
+    ok "Regla udev USB, vm.swappiness=1, CPU performance, boot rápido y bloqueo de sleep ya estaban aplicados."
     ESTADO_USB_SLEEP="ya_aplicado"
 else
     if [ "$(id -u)" -eq 0 ] || command -v sudo >/dev/null 2>&1; then
         echo "   Se va a pedir tu contraseña de Ubuntu (sudo) una sola vez para:"
         echo "   - Evitar que Linux suspenda webcams USB y el dongle Wi-Fi (regla udev)."
-        echo "   - Fijar vm.swappiness=1 para mantener Firefox/Python siempre en RAM física."
+        echo "   - Fijar vm.swappiness=1, vfs_cache_pressure=50 y logs journald en RAM (protege el HDD)."
         echo "   - Activar CPU governor 'performance' (2.13 GHz sin lag al animar)."
+        echo "   - Acelerar el arranque offline (sin NetworkManager-wait-online / cloud-init)."
         echo "   - Deshabilitar sleep/suspend/hibernate del sistema."
         if sudo -v 2>/dev/null; then
             printf '%s\n' "$UDEV_RULE_CONTENT" | sudo tee "$UDEV_RULE_FILE" >/dev/null
@@ -448,11 +510,19 @@ else
             done
             printf '%s\n' "$SYSCTL_RAM_CONTENT" | sudo tee "$SYSCTL_RAM_FILE" >/dev/null
             sudo sysctl -p "$SYSCTL_RAM_FILE" >/dev/null 2>&1 || true
+            sudo mkdir -p /etc/systemd/journald.conf.d >/dev/null 2>&1 || true
+            printf '%s\n' "$JOURNALD_RAM_CONTENT" | sudo tee "$JOURNALD_RAM_FILE" >/dev/null
+            sudo systemctl restart systemd-journald >/dev/null 2>&1 || true
             printf '%s\n' "$CPU_PERF_CONTENT" | sudo tee "$CPU_PERF_SERVICE" >/dev/null
             sudo systemctl daemon-reload >/dev/null 2>&1 || true
             sudo systemctl enable --now lamesita-cpu-performance.service >/dev/null 2>&1 || true
+            for boot_slow in NetworkManager-wait-online.service cloud-init-network.service; do
+                if [ "$(systemctl is-enabled "$boot_slow" 2>/dev/null || true)" = "enabled" ]; then
+                    sudo systemctl disable "$boot_slow" >/dev/null 2>&1 || true
+                fi
+            done
             sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target >/dev/null 2>&1 || true
-            ok "Regla udev USB, vm.swappiness=1, CPU performance y bloqueo de sleep aplicados."
+            ok "Regla udev USB, vm.swappiness=1, CPU performance, boot rápido y bloqueo de sleep aplicados."
             ESTADO_USB_SLEEP="aplicado_ok"
         else
             aviso "No se otorgó sudo; se omitió el bloque de sistema (el resto quedó aplicado)."
@@ -539,10 +609,61 @@ sanitizar() {
     systemctl is-enabled sleep.target suspend.target hibernate.target hybrid-sleep.target 2>/dev/null || true
     echo "[Regla udev USB, vm.swappiness y CPU governor]"
     [ -f "$UDEV_RULE_FILE" ] && cat "$UDEV_RULE_FILE" || echo "(no instalada)"
-    echo "vm.swappiness=$(cat /proc/sys/vm/swappiness 2>/dev/null || echo 'N/A')"
-    echo "cpu0_governor=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo 'N/A')"
-    echo "[Webcam (/dev/video* y USB power/control)]"
+    echo "vm.swappiness=$(cat /proc/sys/vm/swappiness 2>/dev/null || echo 'N/A') | vfs_cache_pressure=$(cat /proc/sys/vm/vfs_cache_pressure 2>/dev/null || echo 'N/A')"
+    [ -f "$JOURNALD_RAM_FILE" ] && echo "journald_volatile=ok" || echo "journald_volatile=no"
+    for cpud in /sys/devices/system/cpu/cpu[0-9]*/cpufreq; do
+        [ -d "$cpud" ] || continue
+        cname="$(basename "$(dirname "$cpud")")"
+        echo "  $cname: gov=$(cat "$cpud/scaling_governor" 2>/dev/null || echo '?') | cur_kHz=$(cat "$cpud/scaling_cur_freq" 2>/dev/null || echo '?') | avail=$(cat "$cpud/scaling_available_governors" 2>/dev/null || echo '?')"
+    done
+
+    echo ""
+    echo "--- DIAGNÓSTICO PROFUNDO PARA FUTURAS OPTIMIZACIONES ---"
+    echo "[Tiempos de arranque (systemd-analyze)]"
+    if command -v systemd-analyze >/dev/null 2>&1; then
+        systemd-analyze 2>&1 || true
+        systemd-analyze blame 2>/dev/null | head -n 18 || true
+    fi
+
+    echo ""
+    echo "[Tipo y modelo de disco (ROTA=1 HDD mecánico, ROTA=0 SSD)]"
+    lsblk -d -o NAME,MODEL,SIZE,ROTA,TRAN 2>/dev/null || true
+
+    echo ""
+    echo "[Temperaturas del CPU / sistema]"
+    if command -v sensors >/dev/null 2>&1; then
+        sensors 2>/dev/null || true
+    else
+        for tz in /sys/class/thermal/thermal_zone*; do
+            [ -f "$tz/temp" ] || continue
+            ttype="$(cat "$tz/type" 2>/dev/null || basename "$tz")"
+            tval="$(cat "$tz/temp" 2>/dev/null || echo '0')"
+            echo "  $ttype: ${tval} mC"
+        done
+    fi
+
+    echo ""
+    echo "[GPU, driver de video y OpenGL]"
+    if command -v lspci >/dev/null 2>&1; then
+        lspci -k 2>/dev/null | grep -A 3 -iE 'vga|3d|display' || true
+    fi
+    if command -v glxinfo >/dev/null 2>&1; then
+        DISPLAY="${DISPLAY:-:0}" glxinfo -B 2>/dev/null || true
+    else
+        echo "(glxinfo no instalado)"
+    fi
+
+    echo ""
+    echo "[Top 15 procesos por CPU y RAM]"
+    ps -eo pid,pcpu,pmem,rss,comm --sort=-pcpu 2>/dev/null | head -n 16 | sanitizar || true
+
+    echo ""
+    echo "[Detalle de webcam (formatos/FPS nativos si está enchufada)]"
     ls -la /dev/video* 2>/dev/null || echo "(sin /dev/video*)"
+    if command -v v4l2-ctl >/dev/null 2>&1 && ls /dev/video* >/dev/null 2>&1; then
+        v4l2-ctl --list-devices 2>/dev/null || true
+        v4l2-ctl --list-formats-ext 2>/dev/null | head -n 45 || true
+    fi
     for udev in /sys/bus/usb/devices/*/power/control; do
         [ -f "$udev" ] || continue
         udir="$(dirname "$(dirname "$udev")")"
@@ -551,6 +672,16 @@ sanitizar() {
         printf "  USB %-38s | power/control=%s | autosuspend=%s\n" \
             "$prod" "$(cat "$udev" 2>/dev/null || echo '?')" "$(cat "$udir/power/autosuspend_delay_ms" 2>/dev/null || echo '?')"
     done
+
+    echo ""
+    echo "[Errores del último arranque (journalctl -p err -b)]"
+    if command -v journalctl >/dev/null 2>&1; then
+        journalctl -p err -b -n 30 --no-pager 2>/dev/null | sanitizar || true
+    fi
+
+    echo ""
+    echo "[Últimas 30 líneas de /tmp/lamesita_app.log]"
+    [ -f /tmp/lamesita_app.log ] && tail -n 30 /tmp/lamesita_app.log | sanitizar || echo "(sin log aún)"
 } > "$DIAG_FILE"
 
 ok "Diagnóstico actualizado en: $DIAG_FILE ($(wc -l < "$DIAG_FILE") líneas)."

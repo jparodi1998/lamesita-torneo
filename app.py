@@ -1244,6 +1244,7 @@ def volver_lobby():
         estado_global['desempate_info'] = None
         estado_global['empate_podio'] = None
         estado_global['aviso'] = None
+        estado_global['ip_local'] = get_ip()
         marcar_cambio()
         return _respuesta_ok_con_estado()
 
