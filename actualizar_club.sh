@@ -9,13 +9,14 @@
 #   1. Actualiza el repo si hay internet (git pull --ff-only).
 #   2. Verifica Python, dependencias (Flask/Werkzeug) y corre los tests (pytest).
 #   3. NO toca el hotspot (se deja intacto tal como funciona).
-#   4. Desactiva protector de pantalla (xscreensaver) e inactividad de LXQt.
-#   5. Configura Firefox kiosk: caché 100% en RAM (512 MB), sin disco y sin
-#      "Restaurar sesión" ni pestañas de novedades.
+#   4. Desactiva protector de pantalla (xscreensaver), compositor (picom) e
+#      inactividad de LXQt.
+#   5. Configura Firefox kiosk: caché 100% en RAM (512 MB), sin disco, sin
+#      árbol de accesibilidad/telemetría y sin "Restaurar sesión".
 #   6. Actualiza ~/arranque_mesita.sh (espera inteligente con curl, watchdog de
 #      app.py, systemd-inhibit contra suspensión y limpieza de xscreensaver).
 #   7. (Con sudo) Desactiva USB autosuspend para webcams/dongle Wi-Fi, fija
-#      vm.swappiness=1 para priorizar la RAM física y bloquea targets de sleep.
+#      CPU governor en performance (2.13 GHz), vm.swappiness=1 y bloquea sleep.
 #   8. Regenera diagnostico_club.txt sanitizado (sin contraseñas ni secretos).
 # ==============================================================================
 
@@ -163,6 +164,23 @@ pkill -x xscreensaver >/dev/null 2>&1 || true
 pkill -x xscreensaver-systemd >/dev/null 2>&1 || true
 ok "xscreensaver detenido y deshabilitado."
 
+# Deshabilitar compositor de ventanas X11 (picom/compton) para que Firefox dibuje directo a la TV sin doble copia en CPU
+for comp_desk in /etc/xdg/autostart/*picom*.desktop /etc/xdg/autostart/*compton*.desktop; do
+    [ -f "$comp_desk" ] || continue
+    base_comp="$(basename "$comp_desk")"
+    dest_comp="$HOME/.config/autostart/$base_comp"
+    [ -f "$dest_comp" ] && cp "$dest_comp" "$BACKUP_DIR/$base_comp.bak" 2>/dev/null || true
+    cat > "$dest_comp" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Compositor Disabled
+Hidden=true
+EOF
+    ok "Compositor deshabilitado en autostart: $base_comp"
+done
+pkill -x picom >/dev/null 2>&1 || true
+pkill -x compton >/dev/null 2>&1 || true
+
 # 3c. Ajustar lxqt-powermanagement.conf (sin inactividad, respetando pantalla completa)
 LXQT_PM_CONF="$HOME/.config/lxqt/lxqt-powermanagement.conf"
 if [ -f "$LXQT_PM_CONF" ]; then
@@ -247,7 +265,13 @@ user_pref("browser.cache.disk.enable", false);
 user_pref("browser.cache.offline.enable", false);
 user_pref("browser.cache.memory.enable", true);
 user_pref("browser.cache.memory.capacity", 524288);
+user_pref("accessibility.force_disabled", 1);
+user_pref("general.smoothScroll", false);
+user_pref("browser.tabs.animate", false);
+user_pref("extensions.pocket.enabled", false);
 user_pref("toolkit.telemetry.enabled", false);
+user_pref("datareporting.healthreport.uploadEnabled", false);
+user_pref("browser.newtabpage.activity-stream.feeds.telemetry", false);
 // --- LA MESITA KIOSK END ---
 """
 
@@ -293,9 +317,11 @@ REPO_DIR="$REPO_DIR"
 PYTHON_BIN="$PYTHON_BIN"
 APP_LOG="/tmp/lamesita_app.log"
 
-# 1. Bloquear protector de pantalla y apagado de monitor
+# 1. Bloquear protector de pantalla, compositor X11 y apagado de monitor
 pkill -x xscreensaver >/dev/null 2>&1 || true
 pkill -x xscreensaver-systemd >/dev/null 2>&1 || true
+pkill -x picom >/dev/null 2>&1 || true
+pkill -x compton >/dev/null 2>&1 || true
 xset s off >/dev/null 2>&1 || true
 xset -dpms >/dev/null 2>&1 || true
 xset s noblank >/dev/null 2>&1 || true
@@ -359,9 +385,9 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# 6. BLINDAJE DE SISTEMA CON SUDO: ANTI-SUSPENSIÓN USB, SLEEP Y RAM (SWAPPINESS)
+# 6. BLINDAJE DE SISTEMA CON SUDO: USB, SLEEP, RAM (SWAPPINESS) Y CPU PERFORMANCE
 # ------------------------------------------------------------------------------
-titulo "6. Blindaje de sistema (USB webcam, bloqueo de sleep y prioridad RAM)"
+titulo "6. Blindaje de sistema (USB webcam, sleep, prioridad RAM y CPU performance)"
 UDEV_RULE_FILE="/etc/udev/rules.d/99-lamesita-usb-no-suspend.rules"
 UDEV_RULE_CONTENT='# La Mesita Arena: evita desconexiones de webcams USB y del dongle Wi-Fi TP-Link
 ACTION=="add|bind", SUBSYSTEM=="usb", ATTR{bDeviceClass}=="0e", ATTR{power/control}="on", ATTR{power/autosuspend}="-1"
@@ -372,6 +398,19 @@ SYSCTL_RAM_FILE="/etc/sysctl.d/99-lamesita-ram.conf"
 SYSCTL_RAM_CONTENT='# La Mesita Arena: priorizar la RAM física (8 GB) y evitar swap en disco
 vm.swappiness=1'
 
+CPU_PERF_SERVICE="/etc/systemd/system/lamesita-cpu-performance.service"
+CPU_PERF_CONTENT='[Unit]
+Description=La Mesita Arena - CPU Governor Performance (sin lag al animar)
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c '\''for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do [ -w "$g" ] && grep -qw performance "$(dirname "$g")/scaling_available_governors" 2>/dev/null && echo performance > "$g"; done; true'\''
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target'
+
 ESTADO_USB_SLEEP="sin_cambios"
 NECESITA_SUDO=0
 
@@ -381,18 +420,22 @@ fi
 if [ ! -f "$SYSCTL_RAM_FILE" ] || [ "$(cat "$SYSCTL_RAM_FILE" 2>/dev/null)" != "$SYSCTL_RAM_CONTENT" ]; then
     NECESITA_SUDO=1
 fi
+if [ ! -f "$CPU_PERF_SERVICE" ] || [ "$(cat "$CPU_PERF_SERVICE" 2>/dev/null)" != "$CPU_PERF_CONTENT" ]; then
+    NECESITA_SUDO=1
+fi
 if [ "$(systemctl is-enabled suspend.target 2>/dev/null || true)" != "masked" ]; then
     NECESITA_SUDO=1
 fi
 
 if [ "$NECESITA_SUDO" -eq 0 ]; then
-    ok "Regla udev USB, vm.swappiness=1 y bloqueo de sleep ya estaban aplicados."
+    ok "Regla udev USB, vm.swappiness=1, CPU performance y bloqueo de sleep ya estaban aplicados."
     ESTADO_USB_SLEEP="ya_aplicado"
 else
     if [ "$(id -u)" -eq 0 ] || command -v sudo >/dev/null 2>&1; then
         echo "   Se va a pedir tu contraseña de Ubuntu (sudo) una sola vez para:"
         echo "   - Evitar que Linux suspenda webcams USB y el dongle Wi-Fi (regla udev)."
         echo "   - Fijar vm.swappiness=1 para mantener Firefox/Python siempre en RAM física."
+        echo "   - Activar CPU governor 'performance' (2.13 GHz sin lag al animar)."
         echo "   - Deshabilitar sleep/suspend/hibernate del sistema."
         if sudo -v 2>/dev/null; then
             printf '%s\n' "$UDEV_RULE_CONTENT" | sudo tee "$UDEV_RULE_FILE" >/dev/null
@@ -405,8 +448,11 @@ else
             done
             printf '%s\n' "$SYSCTL_RAM_CONTENT" | sudo tee "$SYSCTL_RAM_FILE" >/dev/null
             sudo sysctl -p "$SYSCTL_RAM_FILE" >/dev/null 2>&1 || true
+            printf '%s\n' "$CPU_PERF_CONTENT" | sudo tee "$CPU_PERF_SERVICE" >/dev/null
+            sudo systemctl daemon-reload >/dev/null 2>&1 || true
+            sudo systemctl enable --now lamesita-cpu-performance.service >/dev/null 2>&1 || true
             sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target >/dev/null 2>&1 || true
-            ok "Regla udev USB, vm.swappiness=1 y bloqueo de sleep aplicados."
+            ok "Regla udev USB, vm.swappiness=1, CPU performance y bloqueo de sleep aplicados."
             ESTADO_USB_SLEEP="aplicado_ok"
         else
             aviso "No se otorgó sudo; se omitió el bloque de sistema (el resto quedó aplicado)."
@@ -491,9 +537,10 @@ sanitizar() {
     ps aux 2>/dev/null | grep -iE 'xscreensaver|lxqt-power|upowerd' | grep -v grep | sanitizar || echo "(ninguno)"
     echo "[systemd sleep/suspend targets]"
     systemctl is-enabled sleep.target suspend.target hibernate.target hybrid-sleep.target 2>/dev/null || true
-    echo "[Regla udev USB y vm.swappiness]"
+    echo "[Regla udev USB, vm.swappiness y CPU governor]"
     [ -f "$UDEV_RULE_FILE" ] && cat "$UDEV_RULE_FILE" || echo "(no instalada)"
     echo "vm.swappiness=$(cat /proc/sys/vm/swappiness 2>/dev/null || echo 'N/A')"
+    echo "cpu0_governor=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo 'N/A')"
     echo "[Webcam (/dev/video* y USB power/control)]"
     ls -la /dev/video* 2>/dev/null || echo "(sin /dev/video*)"
     for udev in /sys/bus/usb/devices/*/power/control; do
