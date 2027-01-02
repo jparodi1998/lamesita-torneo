@@ -10,11 +10,12 @@
 #   2. Verifica Python, dependencias (Flask/Werkzeug) y corre los tests (pytest).
 #   3. NO toca el hotspot (se deja intacto tal como funciona).
 #   4. Desactiva protector de pantalla (xscreensaver) e inactividad de LXQt.
-#   5. Configura Firefox kiosk para no mostrar "Restaurar sesión" ni novedades.
+#   5. Configura Firefox kiosk: caché 100% en RAM (512 MB), sin disco y sin
+#      "Restaurar sesión" ni pestañas de novedades.
 #   6. Actualiza ~/arranque_mesita.sh (espera inteligente con curl, watchdog de
 #      app.py, systemd-inhibit contra suspensión y limpieza de xscreensaver).
-#   7. (Con sudo) Desactiva USB autosuspend para webcams/dongle Wi-Fi y bloquea
-#      targets de suspensión del sistema.
+#   7. (Con sudo) Desactiva USB autosuspend para webcams/dongle Wi-Fi, fija
+#      vm.swappiness=1 para priorizar la RAM física y bloquea targets de sleep.
 #   8. Regenera diagnostico_club.txt sanitizado (sin contraseñas ni secretos).
 # ==============================================================================
 
@@ -240,7 +241,12 @@ ruta = sys.argv[1]
 bloque = """// --- LA MESITA KIOSK START ---
 user_pref("browser.sessionstore.resume_from_crash", false);
 user_pref("browser.sessionstore.max_resumed_crashes", 0);
+user_pref("browser.sessionstore.interval", 600000);
 user_pref("browser.startup.homepage_override.mstone", "ignore");
+user_pref("browser.cache.disk.enable", false);
+user_pref("browser.cache.offline.enable", false);
+user_pref("browser.cache.memory.enable", true);
+user_pref("browser.cache.memory.capacity", 524288);
 user_pref("toolkit.telemetry.enabled", false);
 // --- LA MESITA KIOSK END ---
 """
@@ -353,14 +359,18 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# 6. BLINDAJE DE SISTEMA CON SUDO: ANTI-SUSPENSIÓN USB (WEBCAM/WI-FI) Y SLEEP
+# 6. BLINDAJE DE SISTEMA CON SUDO: ANTI-SUSPENSIÓN USB, SLEEP Y RAM (SWAPPINESS)
 # ------------------------------------------------------------------------------
-titulo "6. Blindaje de sistema (USB autosuspend para cámara + bloqueo de sleep)"
+titulo "6. Blindaje de sistema (USB webcam, bloqueo de sleep y prioridad RAM)"
 UDEV_RULE_FILE="/etc/udev/rules.d/99-lamesita-usb-no-suspend.rules"
 UDEV_RULE_CONTENT='# La Mesita Arena: evita desconexiones de webcams USB y del dongle Wi-Fi TP-Link
 ACTION=="add|bind", SUBSYSTEM=="usb", ATTR{bDeviceClass}=="0e", ATTR{power/control}="on", ATTR{power/autosuspend}="-1"
 ACTION=="add|bind", SUBSYSTEM=="usb", ENV{ID_USB_INTERFACES}=="*:0e01*:*", ATTR{power/control}="on", ATTR{power/autosuspend}="-1"
 ACTION=="add|bind", SUBSYSTEM=="usb", ATTR{idVendor}=="2357", ATTR{idProduct}=="0109", ATTR{power/control}="on", ATTR{power/autosuspend}="-1"'
+
+SYSCTL_RAM_FILE="/etc/sysctl.d/99-lamesita-ram.conf"
+SYSCTL_RAM_CONTENT='# La Mesita Arena: priorizar la RAM física (8 GB) y evitar swap en disco
+vm.swappiness=1'
 
 ESTADO_USB_SLEEP="sin_cambios"
 NECESITA_SUDO=0
@@ -368,17 +378,21 @@ NECESITA_SUDO=0
 if [ ! -f "$UDEV_RULE_FILE" ] || [ "$(cat "$UDEV_RULE_FILE" 2>/dev/null)" != "$UDEV_RULE_CONTENT" ]; then
     NECESITA_SUDO=1
 fi
+if [ ! -f "$SYSCTL_RAM_FILE" ] || [ "$(cat "$SYSCTL_RAM_FILE" 2>/dev/null)" != "$SYSCTL_RAM_CONTENT" ]; then
+    NECESITA_SUDO=1
+fi
 if [ "$(systemctl is-enabled suspend.target 2>/dev/null || true)" != "masked" ]; then
     NECESITA_SUDO=1
 fi
 
 if [ "$NECESITA_SUDO" -eq 0 ]; then
-    ok "Regla udev anti-suspensión USB y bloqueo de sleep ya estaban aplicados."
+    ok "Regla udev USB, vm.swappiness=1 y bloqueo de sleep ya estaban aplicados."
     ESTADO_USB_SLEEP="ya_aplicado"
 else
     if [ "$(id -u)" -eq 0 ] || command -v sudo >/dev/null 2>&1; then
         echo "   Se va a pedir tu contraseña de Ubuntu (sudo) una sola vez para:"
         echo "   - Evitar que Linux suspenda webcams USB y el dongle Wi-Fi (regla udev)."
+        echo "   - Fijar vm.swappiness=1 para mantener Firefox/Python siempre en RAM física."
         echo "   - Deshabilitar sleep/suspend/hibernate del sistema."
         if sudo -v 2>/dev/null; then
             printf '%s\n' "$UDEV_RULE_CONTENT" | sudo tee "$UDEV_RULE_FILE" >/dev/null
@@ -389,11 +403,13 @@ else
                 [ -f "$ctrl" ] || continue
                 echo on | sudo tee "$ctrl" >/dev/null 2>&1 || true
             done
+            printf '%s\n' "$SYSCTL_RAM_CONTENT" | sudo tee "$SYSCTL_RAM_FILE" >/dev/null
+            sudo sysctl -p "$SYSCTL_RAM_FILE" >/dev/null 2>&1 || true
             sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target >/dev/null 2>&1 || true
-            ok "Regla udev USB instalada y sleep/suspend/hibernate enmascarados."
+            ok "Regla udev USB, vm.swappiness=1 y bloqueo de sleep aplicados."
             ESTADO_USB_SLEEP="aplicado_ok"
         else
-            aviso "No se otorgó sudo; se omitió la regla udev USB y el mask de sleep (el resto quedó aplicado)."
+            aviso "No se otorgó sudo; se omitió el bloque de sistema (el resto quedó aplicado)."
             ESTADO_USB_SLEEP="omitido_sin_sudo"
         fi
     else
@@ -475,8 +491,9 @@ sanitizar() {
     ps aux 2>/dev/null | grep -iE 'xscreensaver|lxqt-power|upowerd' | grep -v grep | sanitizar || echo "(ninguno)"
     echo "[systemd sleep/suspend targets]"
     systemctl is-enabled sleep.target suspend.target hibernate.target hybrid-sleep.target 2>/dev/null || true
-    echo "[Regla udev USB]"
+    echo "[Regla udev USB y vm.swappiness]"
     [ -f "$UDEV_RULE_FILE" ] && cat "$UDEV_RULE_FILE" || echo "(no instalada)"
+    echo "vm.swappiness=$(cat /proc/sys/vm/swappiness 2>/dev/null || echo 'N/A')"
     echo "[Webcam (/dev/video* y USB power/control)]"
     ls -la /dev/video* 2>/dev/null || echo "(sin /dev/video*)"
     for udev in /sys/bus/usb/devices/*/power/control; do

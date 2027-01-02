@@ -986,3 +986,33 @@ def test_limpiar_jugadores_y_record_gp(client):
     assert pos[p['jugador2']]['derrotas'] == 1
     assert pos[p['jugador2']]['sets_favor'] == 1
     assert pos[p['jugador2']]['sets_contra'] == 2
+
+
+# TEST 36: Caché completa de /static/ en RAM (gzip para JS/JSON, sin recomprimir binarios, ETag 304 y path seguro)
+def test_static_precargado_en_ram(client):
+    import app as app_mod
+
+    for esperado in ('Logo-LMI.png', 'manifest.json', 'js/qrious.min.js', 'fonts/BarlowCondensed-800-latin.woff2'):
+        assert esperado in app_mod._cache_static, f"Falta precargar en RAM: {esperado}"
+
+    # JS se sirve comprimido con gzip + ETag + Cache-Control 24h
+    r_js_raw = client.get('/static/js/qrious.min.js')
+    r_js_gz = client.get('/static/js/qrious.min.js', headers={'Accept-Encoding': 'gzip'})
+    assert r_js_raw.status_code == 200 and r_js_gz.status_code == 200
+    assert r_js_gz.headers.get('Content-Encoding') == 'gzip'
+    assert gzip.decompress(r_js_gz.data) == r_js_raw.data
+    assert 'max-age=86400' in (r_js_gz.headers.get('Cache-Control') or '')
+
+    etag = r_js_gz.headers.get('ETag')
+    assert etag
+    r_304 = client.get('/static/js/qrious.min.js', headers={'If-None-Match': etag})
+    assert r_304.status_code == 304
+
+    # PNG y WOFF2 se sirven desde RAM sin recomprimir
+    r_png = client.get('/static/Logo-LMI.png', headers={'Accept-Encoding': 'gzip'})
+    assert r_png.status_code == 200
+    assert r_png.headers.get('Content-Encoding') is None
+
+    # Bloqueo de path traversal fuera de static/
+    r_bad = client.get('/static/../app.py')
+    assert r_bad.status_code == 404

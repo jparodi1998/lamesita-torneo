@@ -2,6 +2,7 @@ import gzip
 import itertools
 import json
 import logging
+import mimetypes
 import os
 import random
 import socket
@@ -31,6 +32,7 @@ def get_ip():
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATES_DIR = os.path.join(BASE_DIR, 'templates')
+STATIC_DIR = os.path.join(BASE_DIR, 'static')
 PLAYERS_FILE = os.path.join(BASE_DIR, 'jugadores.json')
 DIAG_FILE = os.path.join(BASE_DIR, 'diagnostico_club.txt')
 
@@ -51,7 +53,7 @@ HABITUALES_DEFAULT = {
     "FEDE": "",
 }
 
-app = Flask(__name__, template_folder=TEMPLATES_DIR, static_folder=os.path.join(BASE_DIR, 'static'))
+app = Flask(__name__, template_folder=TEMPLATES_DIR, static_folder=STATIC_DIR)
 app.config['TEMPLATES_AUTO_RELOAD'] = False
 # Caché de 24 h para fuentes locales, logo, manifest y qrious.min.js
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 86400
@@ -59,9 +61,80 @@ app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 86400
 # Lock de hilos para que toques rápidos simultáneos bajo HTTP/1.1 Keep-Alive nunca corrompan el estado
 estado_lock = threading.RLock()
 
-# Cachés en RAM para evitar re-serializar JSON y re-comprimir HTML en el Pentium
+# Cachés en RAM para evitar re-serializar JSON, re-comprimir HTML y leer /static/ desde disco
 _cache_estado = {"clave": None, "raw": b"", "gzip": b""}
 _cache_templates = {}
+_cache_static = {}
+
+_EXT_COMPRIMIBLES = ('.js', '.json', '.css', '.svg', '.txt')
+_MIME_EXPLICITO = {
+    '.woff2': 'font/woff2',
+    '.js': 'application/javascript; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.png': 'image/png',
+    '.svg': 'image/svg+xml',
+}
+
+
+def _cargar_static_en_ram(rel_path):
+    """Carga un archivo de static/ en RAM (con gzip precomputado si es texto) sin volver a leer disco."""
+    rel_norm = rel_path.replace('\\', '/').lstrip('/')
+    ruta_abs = os.path.normpath(os.path.join(STATIC_DIR, rel_norm))
+    if os.path.commonpath([STATIC_DIR, ruta_abs]) != STATIC_DIR or not os.path.isfile(ruta_abs):
+        return None
+
+    entrada = _cache_static.get(rel_norm)
+    if entrada is not None:
+        return entrada
+
+    with open(ruta_abs, 'rb') as f:
+        raw = f.read()
+
+    ext = os.path.splitext(ruta_abs)[1].lower()
+    mime = _MIME_EXPLICITO.get(ext) or mimetypes.guess_type(ruta_abs)[0] or 'application/octet-stream'
+    gz = gzip.compress(raw, compresslevel=6) if (ext in _EXT_COMPRIMIBLES and len(raw) >= 512) else None
+    stat = os.stat(ruta_abs)
+    etag = f'"st-{int(stat.st_mtime)}-{len(raw)}"'
+
+    entrada = {'raw': raw, 'gzip': gz, 'mimetype': mime, 'etag': etag}
+    _cache_static[rel_norm] = entrada
+    return entrada
+
+
+def precargar_estaticos_en_ram():
+    """Precarga en RAM todos los archivos de static/ al iniciar el servidor."""
+    if not os.path.isdir(STATIC_DIR):
+        return
+    for raiz, _, archivos in os.walk(STATIC_DIR):
+        for nombre in archivos:
+            ruta = os.path.join(raiz, nombre)
+            rel = os.path.relpath(ruta, STATIC_DIR).replace('\\', '/')
+            _cargar_static_en_ram(rel)
+
+
+def _servir_static_en_ram(filename):
+    entrada = _cargar_static_en_ram(filename)
+    if entrada is None:
+        return Response(b'Not Found', status=404, mimetype='text/plain')
+
+    if_none_match = (request.headers.get('If-None-Match') or '').strip()
+    cache_hdrs = {
+        'ETag': entrada['etag'],
+        'Cache-Control': 'public, max-age=86400',
+    }
+    if if_none_match == entrada['etag']:
+        return Response(b'', status=304, headers=cache_hdrs)
+
+    return _respuesta_bytes_comprimible(
+        entrada['raw'],
+        entrada['gzip'],
+        mimetype=entrada['mimetype'],
+        extra_headers=cache_hdrs,
+    )
+
+
+app.view_functions['static'] = _servir_static_en_ram
+precargar_estaticos_en_ram()
 
 
 class _BoundedStream:
